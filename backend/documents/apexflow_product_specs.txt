@@ -1,0 +1,36 @@
+ApexFlow Technologies - Product Specification & API Reference
+
+1. Product Overview: The Workflow Automation Engine
+ApexFlow is an event-driven workflow automation platform that enables teams to automate repetitive tasks across multiple business tools. The engine operates on a "Trigger-Condition-Action" framework.
+
+2. Core Features
+* Visual Builder: A drag-and-drop UI to design automation pathways.
+* Integrations: Pre-built connectors for Slack, Jira, GitHub, Salesforce, and Google Workspace.
+* Custom Webhooks: Allows users to trigger workflows from any external app by sending a POST request to an ApexFlow webhook URL.
+* Conditional Branching: Support for "If/Else" statements and multi-path routing based on custom criteria.
+* Execution History: Real-time logging of workflow runs, highlighting input/output payloads and error details.
+
+3. Technical Architecture
+* Frontend: Built with React, TypeScript, and TailwindCSS, communicating via REST and WebSockets.
+* API Gateway & Backend: Powered by a Node.js/TypeScript service using Express.
+* Task Queue & Caching: Managed by Redis to handle asynchronous trigger processing and rate limiting.
+* Configuration Database: PostgreSQL stores user profiles, workspace configurations, and workflow definitions.
+* Logging Database: MongoDB stores high-volume execution run logs and telemetry.
+
+4. Core REST API Reference
+* Create Workflow
+  - Endpoint: `POST /api/v1/workflows`
+  - Headers: `Authorization: Bearer <API_TOKEN>`
+  - Request Body: JSON specifying trigger type, conditions, and action sequences.
+* Trigger Workflow Execution
+  - Endpoint: `POST /api/v1/workflows/:id/trigger`
+  - Parameters: `:id` is the unique UUID of the workflow.
+  - Returns: A 202 Accepted status with a `run_id` to track execution progress.
+* Retrieve Run Logs
+  - Endpoint: `GET /api/v1/workflows/:id/runs`
+  - Returns: An array of execution runs, including status (success/failed), runtime duration, and error codes.
+
+5. System Error Reference
+* Error 5012 (INTEGRATION_RATE_LIMIT): The downstream integration (e.g., Slack or Salesforce API) has rate-limited ApexFlow. The engine automatically retries execution with exponential backoff up to 5 times.
+* Error 4088 (PAYLOAD_TOO_LARGE): The trigger request payload exceeds the system limit of 5MB.
+* Error 3004 (CYCLIC_TRIGGER_LOOP): A workflow contains a cyclic connection where an action triggers its own trigger. The engine stops execution immediately to prevent infinite loops.

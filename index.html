@@ -1,0 +1,1197 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Production-grade, agentic RAG platform for portfolio intelligence with real-time chat, API tool-chaining, and deploy-ready frontend/backend/infrastructure stacks."
+    />
+    <meta
+      name="keywords"
+      content="RAG, Agentic AI, LangChain, ChromaDB, FAISS, Hugging Face, Ollama, Flask, React, Express, Kubernetes, Terraform"
+    />
+    <meta name="author" content="Siddharth Makwana" />
+    <title>ApexFlow Technologies - Platform Wiki</title>
+    <link rel="stylesheet" href="packages/styles.css" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🤖</text></svg>"
+    />
+
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css"
+      rel="stylesheet"
+    />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
+
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      :root {
+        --font-primary: "IBM Plex Sans", -apple-system, BlinkMacSystemFont,
+          "Segoe UI", sans-serif;
+        --font-display: "Space Grotesk", "IBM Plex Sans", sans-serif;
+      }
+
+      .navbar {
+        background: rgba(6, 12, 30, 0.96);
+        border-bottom: 1px solid rgba(79, 172, 254, 0.26);
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      }
+
+      .navbar .container {
+        position: relative;
+      }
+
+      .nav-brand {
+        font-size: 1.2rem;
+      }
+
+      .mobile-menu-toggle {
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        width: 46px;
+        height: 46px;
+        border-radius: 12px;
+        border: 1px solid rgba(79, 172, 254, 0.45);
+        background: linear-gradient(
+          145deg,
+          rgba(102, 126, 234, 0.14),
+          rgba(79, 172, 254, 0.12)
+        );
+      }
+
+      .mobile-menu-toggle:hover {
+        border-color: rgba(79, 172, 254, 0.85);
+        transform: translateY(-1px);
+      }
+
+      .nav-menu {
+        display: none !important;
+        position: absolute;
+        top: calc(100% + 0.7rem);
+        right: 0;
+        width: min(370px, calc(100vw - 2rem));
+        padding: 0.8rem;
+        border-radius: 14px;
+        border: 1px solid rgba(79, 172, 254, 0.3);
+        background: rgba(13, 21, 44, 0.98);
+        box-shadow: 0 22px 46px rgba(0, 0, 0, 0.42);
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.2rem;
+        z-index: 1100;
+      }
+
+      .nav-menu.active {
+        display: flex !important;
+      }
+
+      .nav-menu .nav-link {
+        display: block;
+        width: 100%;
+        padding: 0.68rem 0.8rem;
+        border-radius: 10px;
+      }
+
+      .hero-title,
+      .section-title,
+      .subsection-title,
+      .tech-category-title,
+      .step-content h4,
+      .feature-title {
+        font-family: var(--font-display);
+      }
+
+      .wiki-highlight {
+        border: 1px solid rgba(79, 172, 254, 0.35);
+        background: linear-gradient(
+          140deg,
+          rgba(102, 126, 234, 0.14),
+          rgba(79, 172, 254, 0.08)
+        );
+        padding: 1rem 1.1rem;
+        border-radius: 0.85rem;
+        margin: 1rem;
+      }
+
+      .wiki-highlight strong {
+        color: #d9ebff;
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="navbar">
+      <div class="container">
+        <div class="nav-brand">
+          <i class="fas fa-network-wired"></i>
+          <span>RAG Platform Wiki</span>
+        </div>
+        <ul class="nav-menu">
+          <li><a href="#hero" class="nav-link">Home</a></li>
+          <li><a href="#updates" class="nav-link">What Changed</a></li>
+          <li><a href="#architecture" class="nav-link">Architecture</a></li>
+          <li><a href="#platform" class="nav-link">Platform Stack</a></li>
+          <li><a href="#quickstart" class="nav-link">Quick Start</a></li>
+          <li><a href="#api" class="nav-link">APIs</a></li>
+          <li><a href="#operations" class="nav-link">Ops</a></li>
+          <li><a href="#resources" class="nav-link">Docs</a></li>
+          <li>
+            <a
+              href="https://github.com/Siddharthhhhhhokay/RAG-LangChain-AI-System"
+              class="nav-link"
+              target="_blank"
+              rel="noreferrer"
+            >
+              <i class="fab fa-github"></i> GitHub
+            </a>
+          </li>
+        </ul>
+        <button
+          class="mobile-menu-toggle"
+          id="mobileMenuToggle"
+          aria-label="Toggle menu"
+        >
+          <i class="fas fa-bars"></i>
+        </button>
+      </div>
+    </nav>
+
+    <div class="scroll-progress-container">
+      <div class="scroll-progress-bar" id="scrollProgressBar"></div>
+    </div>
+
+    <section id="hero" class="hero">
+      <div class="hero-background"></div>
+      <div class="container">
+        <div class="hero-content">
+          <div class="badge">Production-Grade Agentic RAG Platform</div>
+          <h1 class="hero-title">
+            RAG AI Portfolio Support
+            <span class="gradient-text">System Wiki</span>
+          </h1>
+          <p class="hero-description">
+            This page documents the latest architecture and operations model for
+            your upgraded project: a full-stack, deploy-ready, agentic RAG
+            platform with real-time chat, API tool-chaining, progressive
+            delivery, and infrastructure-as-code.
+          </p>
+          <div class="hero-buttons">
+            <a href="#quickstart" class="btn btn-primary">
+              <i class="fas fa-rocket"></i> Start Here
+            </a>
+            <a href="#architecture" class="btn btn-secondary">
+              <i class="fas fa-sitemap"></i> View Architecture
+            </a>
+            <a
+              href="https://github.com/Siddharthhhhhhokay/RAG-LangChain-AI-System"
+              class="btn btn-accent"
+              target="_blank"
+              rel="noreferrer"
+            >
+              <i class="fab fa-github"></i> Source
+            </a>
+          </div>
+          <div class="stats">
+            <div class="stat-item">
+              <div class="stat-value">3</div>
+              <div class="stat-label">Core Runtime Services</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-value">4</div>
+              <div class="stat-label">Retrieval Strategies</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-value">Canary + BG</div>
+              <div class="stat-label">Progressive Deployment Modes</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-value">AWS + OCI</div>
+              <div class="stat-label">Cloud IaC Targets</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="updates" class="section">
+      <div class="container">
+        <div class="section-header">
+          <h2 class="section-title">Key Features</h2>
+          <p class="section-description">
+            The RAG system now contains several key features that allows it to
+            operate in a production-grade environment.
+          </p>
+        </div>
+
+        <div class="features-grid">
+          <div class="feature-card">
+            <div
+              class="feature-icon"
+              style="background: linear-gradient(135deg, #0b5fff, #4facfe)"
+            >
+              <i class="fas fa-brain"></i>
+            </div>
+            <h3 class="feature-title">Agentic RAG Orchestration</h3>
+            <p class="feature-description">
+              Query understanding now drives backend tool selection and
+              follow-up API chaining, with traceability exposed in UI and
+              responses.
+            </p>
+            <ul class="feature-list">
+              <li>
+                <i class="fas fa-check"></i> Tool planning from entities +
+                context
+              </li>
+              <li>
+                <i class="fas fa-check"></i> Follow-up tool call expansion
+              </li>
+              <li><i class="fas fa-check"></i> API chain trace per response</li>
+            </ul>
+          </div>
+
+          <div class="feature-card">
+            <div
+              class="feature-icon"
+              style="background: linear-gradient(135deg, #ea6f1f, #f39849)"
+            >
+              <i class="fas fa-comments"></i>
+            </div>
+            <h3 class="feature-title">Production Chat Experience</h3>
+            <p class="feature-description">
+              Modern React + MUI chat app with session controls, stream
+              fallback, citation cards, and runtime telemetry.
+            </p>
+            <ul class="feature-list">
+              <li>
+                <i class="fas fa-check"></i> WebSocket streaming + REST fallback
+              </li>
+              <li><i class="fas fa-check"></i> Session create/load/delete</li>
+              <li><i class="fas fa-check"></i> Request and latency metadata</li>
+            </ul>
+          </div>
+
+          <div class="feature-card">
+            <div
+              class="feature-icon"
+              style="background: linear-gradient(135deg, #30cfd0, #330867)"
+            >
+              <i class="fas fa-server"></i>
+            </div>
+            <h3 class="feature-title">Hardened API Runtime</h3>
+            <p class="feature-description">
+              Flask API factory with validation, health/readiness probes,
+              optional gateway auth, request IDs, and API rate limiting.
+            </p>
+            <ul class="feature-list">
+              <li><i class="fas fa-check"></i> /livez, /readyz, /health</li>
+              <li><i class="fas fa-check"></i> OpenAI-compatible endpoint</li>
+              <li>
+                <i class="fas fa-check"></i> Upload and strategy endpoints
+              </li>
+            </ul>
+          </div>
+
+          <div class="feature-card">
+            <div
+              class="feature-icon"
+              style="background: linear-gradient(135deg, #a8edea, #fed6e3)"
+            >
+              <i class="fas fa-layer-group"></i>
+            </div>
+            <h3 class="feature-title">Multi-Layer Retrieval</h3>
+            <p class="feature-description">
+              Semantic, hybrid, multi-query, and decomposed strategies with
+              cross-encoder reranking and evidence-backed generation.
+            </p>
+            <ul class="feature-list">
+              <li>
+                <i class="fas fa-check"></i> Chroma + BM25 ensemble retrieval
+              </li>
+              <li><i class="fas fa-check"></i> Optional reranking pipeline</li>
+              <li>
+                <i class="fas fa-check"></i> Source citation response model
+              </li>
+            </ul>
+          </div>
+
+          <div class="feature-card">
+            <div
+              class="feature-icon"
+              style="background: linear-gradient(135deg, #4caf50, #8bc34a)"
+            >
+              <i class="fas fa-code-branch"></i>
+            </div>
+            <h3 class="feature-title">Release Engineering Upgrade</h3>
+            <p class="feature-description">
+              Kubernetes overlays now support rolling, canary, and blue-green
+              release workflows for AWS and OCI.
+            </p>
+            <ul class="feature-list">
+              <li><i class="fas fa-check"></i> Argo Rollouts integration</li>
+              <li>
+                <i class="fas fa-check"></i> Preview ingress for blue-green
+              </li>
+              <li><i class="fas fa-check"></i> Promote/abort runbooks</li>
+            </ul>
+          </div>
+
+          <div class="feature-card">
+            <div
+              class="feature-icon"
+              style="background: linear-gradient(135deg, #667eea, #764ba2)"
+            >
+              <i class="fas fa-terminal"></i>
+            </div>
+            <h3 class="feature-title">Unified Script Tooling</h3>
+            <p class="feature-description">
+              End-to-end automation scripts now cover setup, run, test, smoke,
+              format, docker lifecycle, and deploy wrappers.
+            </p>
+            <ul class="feature-list">
+              <li><i class="fas fa-check"></i> scripts/system.sh entrypoint</li>
+              <li>
+                <i class="fas fa-check"></i> Health and chat smoke commands
+              </li>
+              <li><i class="fas fa-check"></i> Repo-wide format command</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="architecture" class="section section-dark">
+      <div class="container">
+        <div class="section-header">
+          <h2 class="section-title">Current System Architecture</h2>
+          <p class="section-description">
+            Updated architecture reflecting the professionalized platform.
+          </p>
+        </div>
+
+        <div class="architecture-block">
+          <h3 class="subsection-title">
+            <i class="fas fa-sitemap"></i> Service Topology
+          </h3>
+          <div class="diagram-container">
+            <pre class="mermaid">
+graph TB
+    User[End User]
+
+    subgraph Client
+      FE[frontend\nReact + Vite + NGINX]
+    end
+
+    subgraph App
+      RAG[rag-app\nFlask + Socket.IO]
+      BE[backend\nExpress + Swagger]
+    end
+
+    subgraph Data
+      M[(MongoDB)]
+      C[(chroma_db)]
+      U[(uploads)]
+      L[(logs)]
+    end
+
+    User --> FE
+    FE --> RAG
+    RAG --> BE
+    BE --> M
+    RAG --> C
+    RAG --> U
+    RAG --> L
+            </pre>
+          </div>
+        </div>
+
+        <div class="architecture-block">
+          <h3 class="subsection-title">
+            <i class="fas fa-project-diagram"></i> Chat Processing And
+            Tool-Chaining Flow
+          </h3>
+          <div class="diagram-container">
+            <pre class="mermaid">
+sequenceDiagram
+    autonumber
+    participant User
+    participant FE as Frontend
+    participant API as RAG API
+    participant ENG as RAG Engine
+    participant AG as Agentic Orchestrator
+    participant BE as Backend API
+
+    User->>FE: submit query
+    FE->>API: POST /api/chat or socket event
+    API->>ENG: retrieve_documents(strategy)
+    ENG->>AG: plan + execute backend tool calls
+    AG->>BE: /api/team, /api/investments, /api/sectors...
+    BE-->>AG: structured domain payloads
+    AG-->>ENG: api_data + api_chain_trace
+    ENG-->>API: response + sources + metadata
+    API-->>FE: structured chat payload
+    FE-->>User: rendered answer + citations + trace
+            </pre>
+          </div>
+        </div>
+
+        <div class="architecture-block">
+          <h3 class="subsection-title">
+            <i class="fas fa-search"></i> Retrieval Strategy Router
+          </h3>
+          <div class="diagram-container">
+            <pre class="mermaid">
+flowchart TD
+    Q[Incoming query] --> S{Selected strategy}
+    S -->|semantic| A[Vector retrieval]
+    S -->|hybrid| B[Vector + BM25 ensemble]
+    S -->|multi_query| C[Generate query variants]
+    S -->|decomposed| D[Split into sub-queries]
+
+    C --> B
+    D --> B
+
+    A --> R{Reranking enabled?}
+    B --> R
+
+    R -->|yes| X[Cross-encoder rerank]
+    R -->|no| Y[Use retrieval scores]
+    X --> G[LLM response generation]
+    Y --> G
+            </pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="platform" class="section">
+      <div class="container">
+        <div class="section-header">
+          <h2 class="section-title">Platform Stack</h2>
+          <p class="section-description">
+            Core technologies currently used in this repository.
+          </p>
+        </div>
+
+        <div class="tech-categories">
+          <div class="tech-category">
+            <h3 class="tech-category-title">
+              <i class="fas fa-laptop-code"></i> Frontend
+            </h3>
+            <div class="tech-badges">
+              <span class="tech-badge" style="--badge-color: #61dafb"
+                ><i class="fab fa-react"></i> React 18</span
+              >
+              <span class="tech-badge" style="--badge-color: #3178c6"
+                ><i class="fas fa-code"></i> TypeScript</span
+              >
+              <span class="tech-badge" style="--badge-color: #007fff"
+                ><i class="fas fa-palette"></i> MUI</span
+              >
+              <span class="tech-badge" style="--badge-color: #5a29e4"
+                ><i class="fas fa-paper-plane"></i> Axios</span
+              >
+              <span class="tech-badge" style="--badge-color: #010101"
+                ><i class="fas fa-plug"></i> Socket.IO Client</span
+              >
+              <span class="tech-badge" style="--badge-color: #646cff"
+                ><i class="fas fa-bolt"></i> Vite</span
+              >
+              <span class="tech-badge" style="--badge-color: #009639"
+                ><i class="fas fa-server"></i> NGINX</span
+              >
+            </div>
+          </div>
+
+          <div class="tech-category">
+            <h3 class="tech-category-title">
+              <i class="fas fa-brain"></i> RAG Runtime
+            </h3>
+            <div class="tech-badges">
+              <span class="tech-badge" style="--badge-color: #000"
+                ><i class="fas fa-flask"></i> Flask</span
+              >
+              <span class="tech-badge" style="--badge-color: #111"
+                ><i class="fas fa-wifi"></i> Flask-SocketIO</span
+              >
+              <span class="tech-badge" style="--badge-color: #0b3d2e"
+                ><i class="fas fa-link"></i> LangChain</span
+              >
+              <span class="tech-badge" style="--badge-color: #222"
+                ><i class="fas fa-robot"></i> Ollama</span
+              >
+              <span class="tech-badge" style="--badge-color: #ffcc4d"
+                ><i class="fas fa-face-smile"></i> Hugging Face</span
+              >
+              <span class="tech-badge" style="--badge-color: #5a45ff"
+                ><i class="fas fa-database"></i> ChromaDB</span
+              >
+              <span class="tech-badge" style="--badge-color: #1d3557"
+                ><i class="fas fa-search"></i> FAISS</span
+              >
+              <span class="tech-badge" style="--badge-color: #4d4d4d"
+                ><i class="fas fa-layer-group"></i> BM25</span
+              >
+              <span class="tech-badge" style="--badge-color: #ee4c2c"
+                ><i class="fas fa-microchip"></i> PyTorch</span
+              >
+            </div>
+          </div>
+
+          <div class="tech-category">
+            <h3 class="tech-category-title">
+              <i class="fas fa-server"></i> Backend APIs
+            </h3>
+            <div class="tech-badges">
+              <span class="tech-badge" style="--badge-color: #339933"
+                ><i class="fab fa-node-js"></i> Node.js</span
+              >
+              <span class="tech-badge" style="--badge-color: #000"
+                ><i class="fas fa-server"></i> Express</span
+              >
+              <span class="tech-badge" style="--badge-color: #47a248"
+                ><i class="fas fa-database"></i> MongoDB</span
+              >
+              <span class="tech-badge" style="--badge-color: #85ea2d"
+                ><i class="fas fa-file-code"></i> Swagger</span
+              >
+              <span class="tech-badge" style="--badge-color: #3178c6"
+                ><i class="fas fa-code"></i> TypeScript</span
+              >
+            </div>
+          </div>
+
+          <div class="tech-category">
+            <h3 class="tech-category-title">
+              <i class="fas fa-tools"></i> Infra & Delivery
+            </h3>
+            <div class="tech-badges">
+              <span class="tech-badge" style="--badge-color: #2496ed"
+                ><i class="fab fa-docker"></i> Docker</span
+              >
+              <span class="tech-badge" style="--badge-color: #326ce5"
+                ><i class="fas fa-dharmachakra"></i> Kubernetes</span
+              >
+              <span class="tech-badge" style="--badge-color: #ef7b4d"
+                ><i class="fas fa-code-branch"></i> Argo Rollouts</span
+              >
+              <span class="tech-badge" style="--badge-color: #623ce4"
+                ><i class="fas fa-mountain"></i> Terraform</span
+              >
+              <span class="tech-badge" style="--badge-color: #ff9900"
+                ><i class="fab fa-aws"></i> AWS (EKS/ECR)</span
+              >
+              <span class="tech-badge" style="--badge-color: #c74634"
+                ><i class="fas fa-cloud"></i> OCI (OKE)</span
+              >
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="quickstart" class="section section-dark">
+      <div class="container">
+        <div class="section-header">
+          <h2 class="section-title">Quick Start Paths</h2>
+          <p class="section-description">
+            Use scripts first for consistency, then compose or manual as needed.
+          </p>
+        </div>
+
+        <div class="quickstart-tabs">
+          <div class="tabs">
+            <button class="tab-button active" data-tab="scripts">
+              <i class="fas fa-terminal"></i> Script CLI (Recommended)
+            </button>
+            <button class="tab-button" data-tab="docker">
+              <i class="fab fa-docker"></i> Docker Compose
+            </button>
+            <button class="tab-button" data-tab="manual">
+              <i class="fas fa-laptop-code"></i> Manual Local
+            </button>
+          </div>
+
+          <div class="tab-content active" id="scripts-tab">
+            <div class="steps">
+              <div class="step">
+                <div class="step-number">1</div>
+                <div class="step-content">
+                  <h4>Setup dependencies</h4>
+                  <pre><code class="language-bash">scripts/system.sh setup</code></pre>
+                </div>
+              </div>
+
+              <div class="step">
+                <div class="step-number">2</div>
+                <div class="step-content">
+                  <h4>Start local services</h4>
+                  <pre><code class="language-bash">scripts/system.sh dev-up --setup
+scripts/system.sh dev-status
+scripts/system.sh dev-logs all -f</code></pre>
+                </div>
+              </div>
+
+              <div class="step">
+                <div class="step-number">3</div>
+                <div class="step-content">
+                  <h4>Validate platform</h4>
+                  <pre><code class="language-bash">scripts/system.sh health
+scripts/system.sh smoke</code></pre>
+                </div>
+              </div>
+
+              <div class="step">
+                <div class="step-number">4</div>
+                <div class="step-content">
+                  <h4>Format and test</h4>
+                  <pre><code class="language-bash">scripts/system.sh format
+scripts/system.sh test</code></pre>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="tab-content" id="docker-tab">
+            <div class="steps">
+              <div class="step">
+                <div class="step-number">1</div>
+                <div class="step-content">
+                  <h4>Bring up stack</h4>
+                  <pre><code class="language-bash">docker compose up -d
+# or
+scripts/system.sh docker-up</code></pre>
+                </div>
+              </div>
+
+              <div class="step">
+                <div class="step-number">2</div>
+                <div class="step-content">
+                  <h4>Verify service endpoints</h4>
+                  <ul class="access-list">
+                    <li>
+                      <i class="fas fa-desktop"></i
+                      ><strong>Frontend:</strong> http://localhost:3000
+                    </li>
+                    <li>
+                      <i class="fas fa-flask"></i
+                      ><strong>RAG API:</strong> http://localhost:5000
+                    </li>
+                    <li>
+                      <i class="fas fa-server"></i
+                      ><strong>Backend Docs:</strong> http://localhost:3456/docs
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="step">
+                <div class="step-number">3</div>
+                <div class="step-content">
+                  <h4>Run smoke checks</h4>
+                  <pre><code class="language-bash">scripts/system.sh health
+scripts/system.sh smoke</code></pre>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="tab-content" id="manual-tab">
+            <div class="steps">
+              <div class="step">
+                <div class="step-number">1</div>
+                <div class="step-content">
+                  <h4>Backend</h4>
+                  <pre><code class="language-bash">cd backend
+cp .env.example .env
+npm install
+npm run dev</code></pre>
+                </div>
+              </div>
+
+              <div class="step">
+                <div class="step-number">2</div>
+                <div class="step-content">
+                  <h4>RAG app</h4>
+                  <pre><code class="language-bash">cd ..
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python run.py</code></pre>
+                </div>
+              </div>
+
+              <div class="step">
+                <div class="step-number">3</div>
+                <div class="step-content">
+                  <h4>Frontend</h4>
+                  <pre><code class="language-bash">cd frontend
+npm install
+npm run dev</code></pre>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="api" class="section">
+      <div class="container">
+        <div class="section-header">
+          <h2 class="section-title">API Surface</h2>
+          <p class="section-description">
+            Unified API layer for chat, sessions, tools, uploads, and backend
+            domain data.
+          </p>
+        </div>
+
+        <div class="demo-grid">
+          <div class="demo-card">
+            <div class="demo-header">
+              <i class="fas fa-flask"></i>
+              <h3>RAG API (Port 5000)</h3>
+            </div>
+            <div class="wiki-highlight">
+              <strong>Core routes:</strong> <code>/api/chat</code>,
+              <code>/api/chat/completions</code>, <code>/api/session</code>,
+              <code>/api/sessions</code>, <code>/api/upload</code>,
+              <code>/api/strategies</code>, <code>/api/system/info</code>,
+              <code>/api/tools</code>, plus probes <code>/health</code>,
+              <code>/livez</code>, <code>/readyz</code>.
+            </div>
+            <div class="api-examples">
+              <div class="api-example">
+                <h4>Chat request (REST)</h4>
+                <pre><code class="language-bash">curl -s -X POST http://localhost:5000/api/chat \
+  -H "Content-Type: application/json" \
+  -d '{
+    "query": "Summarize current portfolio opportunities and risks",
+    "strategy": "hybrid"
+  }'</code></pre>
+              </div>
+              <div class="api-example">
+                <h4>OpenAI-compatible request</h4>
+                <pre><code class="language-bash">curl -s -X POST http://localhost:5000/api/chat/completions \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "llama2",
+    "messages": [{"role":"user","content":"Give a portfolio health summary"}],
+    "strategy": "hybrid"
+  }'</code></pre>
+              </div>
+            </div>
+          </div>
+
+          <div class="demo-card">
+            <div class="demo-header">
+              <i class="fas fa-server"></i>
+              <h3>Backend API (Port 3456)</h3>
+            </div>
+            <div class="wiki-highlight">
+              <strong>Domain routes:</strong> team, investments, sectors,
+              consultations, documents ZIP export, and scrape simulation
+              endpoints used by agentic tool-calls.
+            </div>
+            <div class="api-examples">
+              <div class="api-example">
+                <h4>Get demo auth token</h4>
+                <pre><code class="language-bash">curl -s http://localhost:3456/auth/token</code></pre>
+              </div>
+              <div class="api-example">
+                <h4>Protected team profile lookup</h4>
+                <pre><code class="language-bash">TOKEN="psJN7z3J9q"
+curl -s "http://localhost:3456/api/team?name=John%20Doe" \
+  -H "Authorization: Bearer ${TOKEN}"</code></pre>
+              </div>
+              <div class="api-example">
+                <h4>API docs</h4>
+                <pre><code class="language-bash">open http://localhost:3456/docs
+# Unified contract in repo root:
+# openapi.yaml</code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="operations" class="section section-dark">
+      <div class="container">
+        <div class="section-header">
+          <h2 class="section-title">Deployment And Operations</h2>
+          <p class="section-description">
+            Deployment overlays, progressive delivery control, and cloud IaC are
+            now first-class.
+          </p>
+        </div>
+
+        <div class="architecture-block">
+          <h3 class="subsection-title">
+            <i class="fas fa-code-branch"></i> Progressive Release Control Flow
+          </h3>
+          <div class="diagram-container">
+            <pre class="mermaid">
+flowchart TD
+    Change[Release candidate] --> Build[Build and push immutable images]
+    Build --> Apply[rollout.sh apply strategy overlay]
+    Apply --> Observe[rollout status + probes + metrics]
+    Observe --> Smoke[smoke-test.sh]
+    Smoke --> Decision{Healthy?}
+    Decision -->|Yes| Promote[rollout promote]
+    Decision -->|No| Abort[rollout abort + rollback]
+            </pre>
+          </div>
+        </div>
+
+        <div class="strategy-comparison">
+          <div class="comparison-card">
+            <h4><i class="fas fa-sync-alt"></i> Rolling</h4>
+            <p>Simple, steady replacement for low-risk releases.</p>
+            <span class="tag">deploy/k8s/overlays/aws + oci</span>
+          </div>
+          <div class="comparison-card">
+            <h4><i class="fas fa-hourglass-half"></i> Canary</h4>
+            <p>Stepwise weighted exposure with pause/promote/abort controls.</p>
+            <span class="tag">Argo Rollouts</span>
+          </div>
+          <div class="comparison-card">
+            <h4><i class="fas fa-random"></i> Blue-Green</h4>
+            <p>Preview stack validation before explicit traffic cutover.</p>
+            <span class="tag">preview ingress + manual promotion</span>
+          </div>
+          <div class="comparison-card">
+            <h4><i class="fas fa-cloud"></i> Cloud IaC</h4>
+            <p>
+              AWS (EKS/ECR/VPC) and OCI (OKE/VCN) Terraform modules included.
+            </p>
+            <span class="tag">infra/terraform</span>
+          </div>
+        </div>
+
+        <div class="cta-box">
+          <h3><i class="fas fa-play-circle"></i> Operations Quick Commands</h3>
+          <p>
+            Use release scripts directly or through scripts/system.sh wrappers.
+          </p>
+          <pre><code class="language-bash"># rolling deploy (aws)
+deploy/scripts/rollout.sh rolling aws apply
+
+deploy/scripts/rollout.sh rolling aws status
+
+deploy/scripts/smoke-test.sh https://rag.example.com
+
+# canary control
+deploy/scripts/rollout.sh canary aws promote frontend
+deploy/scripts/rollout.sh canary aws abort frontend</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="resources" class="section">
+      <div class="container">
+        <div class="section-header">
+          <h2 class="section-title">Documentation Hub</h2>
+          <p class="section-description">
+            Everything below is aligned to the upgraded production project
+            state.
+          </p>
+        </div>
+
+        <div class="resources-grid">
+          <a href="README.md" class="resource-card">
+            <div class="resource-icon"><i class="fas fa-book"></i></div>
+            <h3>README Handbook</h3>
+            <p>
+              Comprehensive platform overview, stack badges, lifecycle, APIs,
+              and governance.
+            </p>
+          </a>
+
+          <a href="ARCHITECTURE.md" class="resource-card">
+            <div class="resource-icon"><i class="fas fa-sitemap"></i></div>
+            <h3>Architecture Reference</h3>
+            <p>
+              Deep system internals, state strategy, request flow, and release
+              control plane.
+            </p>
+          </a>
+
+          <a href="QUICKSTART.md" class="resource-card">
+            <div class="resource-icon"><i class="fas fa-rocket"></i></div>
+            <h3>Quickstart Runbook</h3>
+            <p>
+              Deterministic setup and validation flows for scripts, compose, and
+              manual mode.
+            </p>
+          </a>
+
+          <a href="frontend/README.md" class="resource-card">
+            <div class="resource-icon"><i class="fas fa-desktop"></i></div>
+            <h3>Frontend Handbook</h3>
+            <p>
+              Transport fallback behavior, UI contracts, production build and
+              NGINX runtime.
+            </p>
+          </a>
+
+          <a href="backend/README.md" class="resource-card">
+            <div class="resource-icon"><i class="fas fa-server"></i></div>
+            <h3>Backend Handbook</h3>
+            <p>
+              Route catalog, auth model, data schemas, container runtime, and
+              hardening guidance.
+            </p>
+          </a>
+
+          <a href="rag_system/README.md" class="resource-card">
+            <div class="resource-icon"><i class="fas fa-brain"></i></div>
+            <h3>RAG Service Handbook</h3>
+            <p>
+              Retrieval internals, orchestration logic, API contract, and
+              runtime configuration matrix.
+            </p>
+          </a>
+
+          <a href="deploy/README.md" class="resource-card">
+            <div class="resource-icon"><i class="fas fa-code-branch"></i></div>
+            <h3>Deploy Guide</h3>
+            <p>
+              Kubernetes overlays, runbooks, and promotion workflow for
+              production environments.
+            </p>
+          </a>
+
+          <a href="scripts/README.md" class="resource-card">
+            <div class="resource-icon"><i class="fas fa-terminal"></i></div>
+            <h3>Scripts Handbook</h3>
+            <p>
+              Unified automation commands including setup, dev, health, smoke,
+              format, and deploy wrappers.
+            </p>
+          </a>
+
+          <a href="resources/README.md" class="resource-card">
+            <div class="resource-icon">
+              <i class="fas fa-graduation-cap"></i>
+            </div>
+            <h3>Learning Resources</h3>
+            <p>
+              Notebook curriculum and reference assets for RAG/ML/NLP learning
+              paths.
+            </p>
+          </a>
+        </div>
+
+        <div class="learning-resources">
+          <h3><i class="fas fa-link"></i> External Links</h3>
+          <p>Repository and issue workflow</p>
+          <div class="learning-grid">
+            <a
+              class="learning-item"
+              href="https://github.com/Siddharthhhhhhokay/RAG-LangChain-AI-System"
+              target="_blank"
+              rel="noreferrer"
+            >
+              <i class="fab fa-github"></i>
+              <span>Repository</span>
+            </a>
+            <a
+              class="learning-item"
+              href="https://github.com/Siddharthhhhhhokay/RAG-LangChain-AI-System/issues"
+              target="_blank"
+              rel="noreferrer"
+            >
+              <i class="fas fa-bug"></i>
+              <span>Issues</span>
+            </a>
+            <a
+              class="learning-item"
+              href="https://github.com/Siddharthhhhhhokay/RAG-LangChain-AI-System/pulls"
+              target="_blank"
+              rel="noreferrer"
+            >
+              <i class="fas fa-code-pull-request"></i>
+              <span>Pull Requests</span>
+            </a>
+            <a
+              class="learning-item"
+              href="https://github.com/Siddharthhhhhhokay/RAG-LangChain-AI-System/blob/master/openapi.yaml"
+              target="_blank"
+              rel="noreferrer"
+            >
+              <i class="fas fa-file-code"></i>
+              <span>OpenAPI Contract (Repo)</span>
+            </a>
+            <a
+              class="learning-item"
+              href="https://rag-langchain-ai-system.onrender.com/docs"
+              target="_blank"
+              rel="noreferrer"
+            >
+              <i class="fas fa-book-open"></i>
+              <span>Backend Swagger (Hosted)</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <div class="container">
+        <div class="footer-content">
+          <div class="footer-section">
+            <h4><i class="fas fa-network-wired"></i> RAG Platform</h4>
+            <p>
+              Agentic RAG system for portfolio support with production-ready
+              frontend, backend, RAG runtime, and deployment workflows.
+            </p>
+            <div class="social-links">
+              <a
+                href="https://github.com/Siddharthhhhhhokay"
+                target="_blank"
+                rel="noreferrer"
+                title="GitHub"
+              >
+                <i class="fab fa-github"></i>
+              </a>
+            </div>
+          </div>
+
+          <div class="footer-section">
+            <h4>Wiki Sections</h4>
+            <ul class="footer-links">
+              <li><a href="#updates">What Changed</a></li>
+              <li><a href="#architecture">Architecture</a></li>
+              <li><a href="#platform">Platform Stack</a></li>
+              <li><a href="#quickstart">Quick Start</a></li>
+              <li><a href="#operations">Operations</a></li>
+            </ul>
+          </div>
+
+          <div class="footer-section">
+            <h4>Primary Docs</h4>
+            <ul class="footer-links">
+              <li><a href="README.md">README</a></li>
+              <li><a href="ARCHITECTURE.md">Architecture</a></li>
+              <li><a href="QUICKSTART.md">Quickstart</a></li>
+              <li><a href="deploy/docs/README.md">Deploy Runbooks</a></li>
+              <li><a href="scripts/README.md">Scripts</a></li>
+            </ul>
+          </div>
+
+          <div class="footer-section">
+            <h4>Project Links</h4>
+            <ul class="footer-links">
+              <li>
+                <a
+                  href="https://github.com/Siddharthhhhhhokay/RAG-LangChain-AI-System"
+                  target="_blank"
+                  rel="noreferrer"
+                  >Repository</a
+                >
+              </li>
+              <li>
+                <a
+                  href="https://github.com/Siddharthhhhhhokay/RAG-LangChain-AI-System/issues"
+                  target="_blank"
+                  rel="noreferrer"
+                  >Issue Tracker</a
+                >
+              </li>
+              <li>
+                <a
+                  href="https://github.com/Siddharthhhhhhokay/RAG-LangChain-AI-System/pulls"
+                  target="_blank"
+                  rel="noreferrer"
+                  >Pull Requests</a
+                >
+              </li>
+              <li>
+                <a href="LICENSE" target="_blank" rel="noreferrer">License</a>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="footer-bottom">
+          <p>
+            &copy; 2026 RAG AI Portfolio Support. Maintained by
+            <a
+              href="https://github.com/Siddharthhhhhhokay"
+              target="_blank"
+              rel="noreferrer"
+              >Siddharth Makwana</a
+            >.
+          </p>
+          <p class="footer-tech">
+            Built with React, Flask, LangChain, Ollama, Express, MongoDB,
+            Kubernetes, and Terraform.
+          </p>
+        </div>
+      </div>
+    </footer>
+
+    <button id="backToTop" class="back-to-top" aria-label="Back to top">
+      <i class="fas fa-arrow-up"></i>
+    </button>
+
+    <script src="packages/script.js"></script>
+    <script>
+      mermaid.initialize({
+        startOnLoad: true,
+        theme: "dark",
+        themeVariables: {
+          primaryColor: "#0b5fff",
+          primaryTextColor: "#fff",
+          primaryBorderColor: "#4facfe",
+          lineColor: "#4facfe",
+          secondaryColor: "#ea6f1f",
+          tertiaryColor: "#764ba2",
+          fontSize: "15px",
+          fontFamily: "IBM Plex Sans, sans-serif",
+        },
+        flowchart: {
+          useMaxWidth: false,
+          htmlLabels: true,
+          curve: "basis",
+          padding: 20,
+        },
+        sequence: {
+          useMaxWidth: false,
+          width: 150,
+        },
+      });
+
+      window.addEventListener("load", () => {
+        setTimeout(() => {
+          const mermaidDiagrams = document.querySelectorAll(".mermaid svg");
+          mermaidDiagrams.forEach((svg) => {
+            if (!svg.getAttribute("viewBox")) {
+              const bbox = svg.getBBox();
+              svg.setAttribute(
+                "viewBox",
+                `${bbox.x} ${bbox.y} ${bbox.width} ${bbox.height}`,
+              );
+            }
+          });
+        }, 700);
+      });
+    </script>
+  </body>
+</html>

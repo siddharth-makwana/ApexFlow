@@ -1,0 +1,26 @@
+ApexFlow Technologies - Employee Handbook
+
+Welcome to ApexFlow Technologies! We are a 100% remote-first SaaS company dedicated to building the future of automated workflow management for distributed teams. This handbook outlines our core operating policies, benefits, and remote work guidelines.
+
+1. Remote Work Policy
+ApexFlow operates as a fully remote team. Employees are empowered to work from anywhere in the world, provided they have a stable high-speed internet connection and a secure work environment.
+* Core Collaboration Hours: While we support asynchronous work, all team members are expected to be available for meetings and real-time collaboration during our core hours: 10:00 AM to 3:00 PM Eastern Standard Time (EST).
+* Remote Office Stipend: ApexFlow provides a monthly remote work stipend of $150 to cover home internet costs, co-working space memberships, or home office supplies.
+
+2. Time Off and Vacation Policy
+We believe that regular rest is critical to high performance and avoiding burnout.
+* Unlimited Paid Time Off (PTO): ApexFlow offers a flexible, unlimited PTO policy. There is no maximum limit on the number of days you can take off.
+* Mandatory Minimum: To ensure everyone takes rest, all employees must take a mandatory minimum of 15 days of PTO per calendar year.
+* Requesting Time Off: For any planned time off exceeding 2 consecutive business days, you must submit a request in the HR portal at least two weeks in advance. Approvals are managed by your department lead to ensure operational coverage.
+
+3. Health & Wellness Benefits
+ApexFlow is committed to supporting our employees' physical and mental health.
+* Health Insurance: We offer comprehensive medical, dental, and vision coverage for all full-time employees and their dependents.
+* Wellness Allowance: A monthly wellness allowance of $50 is provided to help cover gym memberships, meditation apps, yoga classes, or mental health counseling.
+
+4. Communication & Tools
+We rely heavily on structured tools to keep our remote team aligned and productive:
+* Slack: Used for real-time chat, announcements, and casual virtual team watercooler talk.
+* Confluence & Notion: Used for technical documentation, policies, and project briefs.
+* Jira: Used for tracking development sprints, support tickets, and roadmap initiatives.
+* GitHub: Used for source code version control, pull requests, and code reviews.
