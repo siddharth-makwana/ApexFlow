@@ -675,11 +675,13 @@ Return one sub-query per line."""
     ) -> str:
         # Relevance gate: drop chunks the reranker scores as unrelated. If nothing
         # relevant is left and no tool returned data, there is nothing to ground an answer.
-        relevant = [
-            (doc, score)
-            for doc, score in zip(retrieval_result.documents, retrieval_result.scores)
-            if not self.reranker or score >= self.config.min_relevance_score
-        ]
+        # Gate on the best chunk: if even the top chunk is unrelated nothing can ground an
+        # answer; otherwise keep all retrieved chunks (multi-doc answers need lower-ranked ones).
+        docs_scored = list(zip(retrieval_result.documents, retrieval_result.scores))
+        grounded = not self.reranker or any(
+            score >= self.config.min_relevance_score for _, score in docs_scored
+        )
+        relevant = docs_scored if grounded else []
         has_tool_data = any(bool(v) for v in api_data.values())  # [] / {} carry no evidence
         if not relevant and not has_tool_data:
             return NO_ANSWER_TEXT
@@ -699,7 +701,7 @@ Return one sub-query per line."""
         api_summary = ""
         if api_data:
             api_summary = "External Data:\n" + "\n".join(
-                f"- {key}: {str(value)[:200]}..." for key, value in api_data.items()
+                f"- {key}: {str(value)[:1500]}" for key, value in api_data.items()
             )
         api_trace_summary = ""
         if api_trace:

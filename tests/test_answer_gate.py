@@ -45,3 +45,19 @@ def test_model_decline_is_normalised():
     e = make_engine()
     e.llm = FakeListLLM(responses=["Hmm. I don't have that information in the provided documents. Also, PTO exists."])
     assert e.generate_response("q", result([3.0]), {}) == NO_ANSWER_TEXT
+
+
+def test_lower_ranked_chunks_are_kept_when_top_chunk_is_relevant():
+    from langchain_core.language_models.fake import FakeListLLM
+
+    seen = {}
+
+    class Spy(FakeListLLM):
+        def _call(self, prompt, *a, **k):
+            seen["prompt"] = prompt
+            return "answer"
+
+    e = make_engine()
+    e.llm = Spy(responses=["answer"])
+    e.generate_response("q", result([3.0, -2.5]), {})
+    assert "[Document 2]" in seen["prompt"]  # multi-doc needs the second, lower-scored chunk
