@@ -5,7 +5,9 @@ import uuid
 from http import HTTPStatus
 from typing import Any, Dict, Tuple
 
-from flask import Flask, g, jsonify, request
+import json
+
+from flask import Flask, Response, g, jsonify, request
 from flask_cors import CORS
 from flask_socketio import SocketIO, emit, join_room, leave_room
 from loguru import logger
@@ -181,6 +183,9 @@ def create_app(settings: AppSettings | None = None) -> Tuple[Flask, SocketIO]:
                         "requestBody": {"required": True},
                     }
                 },
+                "/api/chat/stream": {
+                    "post": {"summary": "Streaming chat (SSE: tool_call, sources, token, done, error)"}
+                },
                 "/api/chat/completions": {
                     "post": {
                         "summary": "OpenAI-compatible chat completions endpoint",
@@ -212,6 +217,8 @@ def create_app(settings: AppSettings | None = None) -> Tuple[Flask, SocketIO]:
                 session_id=payload.session_id,
                 model=payload.model,
                 private=payload.private,
+                user_id=payload.user_id,
+                use_cache=payload.use_cache,
             )
 
             return (
@@ -235,6 +242,37 @@ def create_app(settings: AppSettings | None = None) -> Tuple[Flask, SocketIO]:
         except Exception as exc:
             logger.exception("Error in chat endpoint")
             return _error(str(exc), HTTPStatus.INTERNAL_SERVER_ERROR)
+
+    @app.post("/api/chat/stream")
+    def chat_stream():
+        """Server-sent events with typed events: tool_call, sources, token, done, error."""
+        try:
+            payload = ChatRequest.model_validate(request.get_json(silent=True) or {})
+            events = chat_service.stream_chat(
+                query=payload.query, strategy=payload.strategy, session_id=payload.session_id,
+                model=payload.model, private=payload.private, user_id=payload.user_id,
+            )
+        except ValidationError as exc:
+            return _error(exc.errors()[0].get("msg", "Invalid request payload"), HTTPStatus.BAD_REQUEST)
+        except ValueError as exc:
+            return _error(str(exc), HTTPStatus.BAD_REQUEST)
+
+        def sse():
+            try:
+                for event, data in events:
+                    yield f"event: {event}\ndata: {json.dumps(data, default=str)}\n\n"
+            finally:
+                events.close()  # client gone (Stop / tab closed): free the model
+
+        return Response(
+            sse(),
+            mimetype="text/event-stream",
+            headers={
+                "Cache-Control": "no-cache, no-transform",  # no-transform: proxies must not compress
+                "X-Accel-Buffering": "no",  # nginx: do not buffer this response
+                "Connection": "keep-alive",
+            },
+        )
 
     @app.post("/api/chat/completions")
     def chat_completions():

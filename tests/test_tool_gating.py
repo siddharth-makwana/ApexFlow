@@ -23,3 +23,12 @@ def test_person_vs_company_split():
 def test_single_capitalised_words_are_not_entities():
     e = engine.extract_entities("What does ApexFlow Error 5012 mean in Slack?")
     assert e["persons"] == [] and e["companies"] == []
+
+
+def test_dedupe_calls_handles_list_valued_params():
+    from rag_system.services.agentic_orchestrator import AgenticApiOrchestrator, PlannedToolCall
+
+    calls = [PlannedToolCall(tool="t", params={"names": ["a", "b"]}, reason="r"),
+             PlannedToolCall(tool="t", params={"names": ["a", "b"]}, reason="r"),
+             PlannedToolCall(tool="t", params={"names": ["c"]}, reason="r")]
+    assert len(AgenticApiOrchestrator._dedupe_calls(calls)) == 2

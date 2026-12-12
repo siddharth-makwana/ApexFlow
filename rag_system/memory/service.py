@@ -81,6 +81,13 @@ class MemoryService:
                 self._states.move_to_end(session_id)
             return st
 
+    def has_history(self, session_id: Optional[str]) -> bool:
+        if not session_id or self.mode == "off":
+            return False
+        with self._lock:
+            st = self._states.get(session_id)
+        return bool(st and st.turns)
+
     def forget(self, session_id: str) -> None:
         with self._lock:
             self._states.pop(session_id, None)

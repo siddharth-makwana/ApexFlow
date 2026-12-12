@@ -132,6 +132,22 @@ class ModelRouter:
                     break
         raise NoModelAvailable("; ".join(errors) or "no enabled model")
 
+    def stream_with_spec(
+        self,
+        messages: List[Message],
+        model_id: Optional[str] = None,
+        *,
+        private: bool = False,
+        tools: Optional[List[ToolSchema]] = None,
+        temperature: float = 0.7,
+    ) -> Iterator[Tuple[ModelSpec, Chunk]]:
+        """Like stream() but also says which model produced each chunk (fallbacks change it)."""
+        run = self._run(self._chain(model_id, private), messages, tools, temperature)
+        try:
+            yield from run
+        finally:
+            run.close()  # propagate an abort down to the provider's HTTP response
+
     def stream(
         self,
         messages: List[Message],
@@ -141,7 +157,9 @@ class ModelRouter:
         tools: Optional[List[ToolSchema]] = None,
         temperature: float = 0.7,
     ) -> Iterator[Chunk]:
-        for _, chunk in self._run(self._chain(model_id, private), messages, tools, temperature):
+        for _, chunk in self.stream_with_spec(
+            messages, model_id, private=private, tools=tools, temperature=temperature
+        ):
             yield chunk
 
     def complete(

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import asdict, dataclass
 from typing import Any, Dict, Iterable, List, Tuple
@@ -300,7 +301,8 @@ class AgenticApiOrchestrator:
         out: List[PlannedToolCall] = []
         seen = set()
         for call in calls:
-            key = (call.tool, tuple(sorted(call.params.items())))
+            # params can hold lists/dicts (the planner is a small LLM): hash a canonical JSON form
+            key = (call.tool, json.dumps(call.params, sort_keys=True, default=str))
             if key in seen:
                 continue
             seen.add(key)

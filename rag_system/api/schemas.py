@@ -13,6 +13,9 @@ class ChatRequest(BaseModel):
     session_id: Optional[str] = None
     model: Optional[str] = None
     private: bool = False
+    # Anonymous client id (no auth until Step 4): scopes long-term facts. Not a security boundary.
+    user_id: Optional[str] = Field(default=None, max_length=64)
+    use_cache: bool = True
 
 
 class OpenAIChatMessage(BaseModel):

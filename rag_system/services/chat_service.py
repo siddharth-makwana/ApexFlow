@@ -119,6 +119,7 @@ class ChatService:
         use_cache: bool = True,
         model: str | None = None,
         private: bool = False,
+        user_id: str | None = None,
     ) -> Dict[str, Any]:
         clean_query = (query or "").strip()
         if not clean_query:
@@ -140,6 +141,10 @@ class ChatService:
             session_id, clean_query, retrieval_strategy, f"{model_id}|{private}"
         )
 
+        # A follow-up's text means something different each turn ("and for Tier 3?"), and facts
+        # change answers: only cache context-free requests.
+        engine = self._engine
+        use_cache = use_cache and not user_id and not (engine and engine.memory.has_history(session_id))
         if use_cache:
             cached = self._response_cache.get(cache_key)
             if cached is not None:
@@ -155,7 +160,7 @@ class ChatService:
         token = set_request_context(ctx)
         try:
             result = self.get_engine().query(
-                clean_query, strategy=retrieval_strategy, session_id=session_id
+                clean_query, strategy=retrieval_strategy, session_id=session_id, user_id=user_id
             )
         except NoModelAvailable as exc:
             raise ValueError(f"No model available: {exc}") from exc
@@ -181,7 +186,8 @@ class ChatService:
             },
         }
 
-        self._response_cache.set(cache_key, result)
+        if use_cache:
+            self._response_cache.set(cache_key, result)
 
         if session_id:
             self._session_store.append_message(
@@ -195,6 +201,130 @@ class ChatService:
             "session_id": session_id,
             "result": result,
         }
+
+    # ------------------------------------------------------------------ streaming
+    def _validated(self, query, strategy, model, private):
+        clean_query = (query or "").strip()
+        if not clean_query:
+            raise ValueError("Query is required")
+        if len(clean_query) > self._settings.max_query_chars:
+            raise ValueError(f"Query exceeds max length ({self._settings.max_query_chars} characters)")
+        retrieval_strategy = RetrievalStrategy.from_value(strategy)
+        model_id = model or self._router.registry.default_id or ""
+        spec = self._router.registry.get(model_id)
+        if spec is None:
+            raise ValueError(f"Unknown model '{model_id}'")
+        if private and not spec.local:
+            raise ValueError(f"'{model_id}' is a cloud model; Private mode is on")
+        return clean_query, retrieval_strategy, model_id
+
+    def stream_chat(
+        self,
+        query: str,
+        strategy: str = "hybrid",
+        session_id: str | None = None,
+        model: str | None = None,
+        private: bool = False,
+        user_id: str | None = None,
+    ):
+        """Validate eagerly (so bad input is a plain 400), then return a generator of
+        (event, data) pairs: tool_call*, sources, token*, done | error.
+
+        The request context is set INSIDE the generator body. A lazily iterated generator runs
+        after the view returns, so a context set around the call would already be reset and the
+        tool-planning call would silently fall back to the default model, ignoring Private mode."""
+        clean_query, retrieval_strategy, model_id = self._validated(query, strategy, model, private)
+        return self._stream(clean_query, retrieval_strategy, session_id, model_id, private, user_id)
+
+    def _stream(self, query, strategy, session_id, model_id, private, user_id):
+        start = time.perf_counter()
+        ctx = RequestContext(model_id=model_id, private=private)
+        timings = profiling.start()
+        token = set_request_context(ctx)
+        gen = None
+        try:
+            engine = self.get_engine()
+            prep = engine.prepare(query, strategy, True, session_id, user_id)
+            for item in prep.api_trace:
+                yield "tool_call", {"tool": item.get("tool"), "params": item.get("params"),
+                                    "status": item.get("status")}
+            described = engine.describe(prep, strategy)
+            yield "sources", {"sources": described["sources"], "search_query": prep.search_query,
+                              "rewritten": prep.rewritten}
+
+            ttft_ms = None
+            if prep.prompt is None:
+                text = prep.early_answer or ""
+                ttft_ms = round((time.perf_counter() - start) * 1000, 2)
+                yield "token", {"text": text}
+            else:
+                parts = []
+                gen = self._router.stream_with_spec(
+                    [{"role": "user", "content": prep.prompt}], model_id, private=private,
+                    temperature=self._settings.llm_temperature,
+                )
+                with profiling.stage("llm_call"):
+                    for spec, chunk in gen:
+                        if ctx.models_used[-1:] != [spec.id]:
+                            ctx.models_used.append(spec.id)
+                            if spec.id != model_id:
+                                ctx.fallbacks_used.append(model_id)
+                        if chunk.usage:
+                            ctx.input_tokens += chunk.usage.input_tokens
+                            ctx.output_tokens += chunk.usage.output_tokens
+                            ctx.cost += (chunk.usage.input_tokens * spec.cost_per_1k_input
+                                         + chunk.usage.output_tokens * spec.cost_per_1k_output) / 1000
+                        if chunk.text:
+                            if ttft_ms is None:
+                                ttft_ms = round((time.perf_counter() - start) * 1000, 2)
+                            parts.append(chunk.text)
+                            yield "token", {"text": chunk.text}
+                text = "".join(parts)
+
+            # Only a completed answer is remembered/saved: a cancelled stream never gets here.
+            final_text = engine.finalize_answer(text)
+            engine.commit_turn(session_id, user_id, query, final_text)
+            if session_id:
+                self._session_store.append_message(
+                    session_id=session_id, query=query, response=final_text, strategy=strategy.value
+                )
+            yield "done", {
+                "final_text": final_text,  # canonical: the client replaces its buffer with this
+                "metadata": {
+                    "latency_ms": round((time.perf_counter() - start) * 1000, 2),
+                    "ttft_ms": ttft_ms,
+                    "timestamp": self._now_iso(),
+                    "timings": timings.as_dict(),
+                    "search_query": prep.search_query,
+                    "rewritten": prep.rewritten,
+                    "memory": described["memory"],
+                    "num_documents": described["num_documents"],
+                    "api_chain_calls": len(prep.api_trace),
+                    "model": {
+                        "requested": model_id,
+                        "used": sorted(set(ctx.models_used)),
+                        "fallbacks_used": sorted(set(ctx.fallbacks_used)),
+                        "private": private,
+                        "input_tokens": ctx.input_tokens,
+                        "output_tokens": ctx.output_tokens,
+                        "cost": round(ctx.cost, 6),
+                    },
+                },
+            }
+        except GeneratorExit:
+            raise  # client pressed Stop / disconnected; finally closes the model stream
+        except NoModelAvailable as exc:
+            yield "error", {"message": f"No model available: {exc}"}
+        except Exception as exc:  # noqa: BLE001
+            logger.exception("stream_chat failed")
+            yield "error", {"message": str(exc)}
+        finally:
+            if gen is not None:
+                gen.close()  # closes the provider HTTP response so the model stops generating
+            try:
+                reset_request_context(token)
+            except ValueError:  # resumed on another context; nothing leaks, the var is per-request
+                pass
 
     def process_openai_completion(
         self,
