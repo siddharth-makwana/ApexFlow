@@ -147,6 +147,18 @@ Needs Docker (Opik self-hosted), Ollama with `llama3.2:1b`, the project venv, an
 - Unit tests: `.venv/bin/python -m pytest tests -q` (judge tests need opik, otherwise skipped).
 - Delete `chroma_db/` if retrieval looks odd (it is gitignored runtime data).
 
+## Groq-judged eval attempt (2026-12-13): NOT completed, no Groq numbers exist
+Gemini free daily quota was already spent, so the judge was switched (user's instruction) to Groq free tier
+`openai/gpt-oss-20b` (`--judge groq-free --judge-rpm 8`, key from `~/.apexflow.env`, which also holds GEMINI_API_KEY).
+Plan: same harness and judge on the after-fixes commit `60f533d` (git-archived into the scratchpad, harness files
+copied in) and on the Step 2 code. Run 1 (after-fixes) reached case 27/30 after ~24 min and the judge stopped the run:
+Groq reported `tokens per day (TPD): Limit 200000, Used 199590`. One run costs about 7.3K judge tokens per case, i.e.
+~220K tokens, so **a full 30-case judged run does not fit in Groq's 200K/day for this model**, let alone two.
+Run 2 (Step 2) was never started. The partial run wrote no result file. Nothing was switched to a paid model.
+Options: trim judge context (top 3 chunks), split a run across days with resume support, or use the local 1B judge
+(weak, not comparable). Gemini numbers stay in `COMPARISON.txt`; Groq numbers (when they exist) must be labelled separately.
+Code: `eval/judge.py` `FreeTierJudge` (Groq TPM hint honoured, TPD or waits > 90 s abort the run, retries exhausted abort).
+
 ## Step 2 known gaps
 - nginx stream route untested on real nginx; summaries are in process (lost on restart); facts extraction relies on a
   first-person regex then the 1B model (not measured for precision); background summarising competes with the next
