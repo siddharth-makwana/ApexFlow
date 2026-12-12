@@ -1,0 +1,39 @@
+name: eval-smoke
+# Deterministic retrieval + answer-gate regression check. No LLM, no judge, no secrets, no paid services.
+# Fails the build if eval/thresholds.json is violated. The nightly job runs every retrieval case.
+on:
+  pull_request:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: pip
+      - name: Install CPU-only torch, then the app requirements
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt pytest
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-${{ hashFiles('rag_system/config.py') }}
+      - name: Unit tests
+        run: python -m pytest tests -q
+      - name: Retrieval smoke gate (PR) / full retrieval gate (nightly)
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then python eval/smoke.py --full; else python eval/smoke.py; fi
+        env:
+          TOKENIZERS_PARALLELISM: "false"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-runs
+          path: eval/results/runs/

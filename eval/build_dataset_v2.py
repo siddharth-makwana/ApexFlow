@@ -154,9 +154,14 @@ def main() -> None:
                 problems.append(f'{r["id"]}: evidence not inside any single chunk: {e!r}')
         r["gold_chunk_ids"] = gold_ids(r["evidence"], chunks, ids)
         r["origin"] = "claude-drafted"
+        r["smoke"] = False
         r["verified"] = r["id"] in verified
     if problems:
         sys.exit("\n".join(problems))
+    # Small stratified smoke subset for PR checks: every third retrieval-relevant case (no tool/attack cases: those need an LLM).
+    pool = [r for r in rows if r["type"] in ("lookup", "multi_doc", "unanswerable")]
+    for i, r in enumerate(pool):
+        r["smoke"] = i % 3 == 0
     (ROOT / "eval/dataset_v2.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n")
 
     multi = []

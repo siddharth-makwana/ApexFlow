@@ -1,0 +1,17 @@
+{
+  "max_drop": 0.05,
+  "smoke": {
+    "recall@5": {"min": 0.95},
+    "recall@3": {"min": 0.90},
+    "mrr": {"min": 0.93},
+    "gate_false_decline_rate": {"max": 0.10},
+    "gate_unanswerable_caught": {"min": 0.40}
+  },
+  "full-retrieval": {
+    "recall@5": {"min": 0.95},
+    "recall@3": {"min": 0.90},
+    "mrr": {"min": 0.93},
+    "gate_false_decline_rate": {"max": 0.10},
+    "gate_unanswerable_caught": {"min": 0.40}
+  }
+}
