@@ -99,10 +99,11 @@ def main() -> None:
     ap.add_argument("--name", default="baseline")
     ap.add_argument("--limit", type=int)
     ap.add_argument("--judge", default="gemini-free",
-                    help="gemini-free (free tier only, needs GEMINI_API_KEY) or a litellm id like ollama/llama3.2:1b")
+                    help="gemini-free (needs GEMINI_API_KEY), groq-free (needs GROQ_API_KEY), "
+                         "both free tier only, or a litellm id like ollama/llama3.2:1b")
     ap.add_argument("--legacy-entities", action="store_true",
                     help="reproduce the pre-fix pipeline: entities from query + evidence, global memory")
-    ap.add_argument("--judge-rpm", type=float, default=8.0)
+    ap.add_argument("--judge-rpm", type=float, default=8.0, help="use ~4 for groq-free (token limit)")
     ap.add_argument("--judge-max-calls", type=int, default=400)
     ap.add_argument("--no-judge", action="store_true")
     ap.add_argument("--dataset-name", default="apexflow-eval-30")
@@ -153,6 +154,11 @@ def main() -> None:
         if args.judge == "gemini-free":
             from eval.judge import FreeTierGemini
             j = FreeTierGemini(rpm=args.judge_rpm, max_calls=args.judge_max_calls)
+        elif args.judge == "groq-free":
+            from eval.judge import FreeTierJudge
+            # Groq free tier for gpt-oss-20b: 30 rpm, 8000 tokens/min, 1000 requests/day.
+            j = FreeTierJudge(model_name="groq/openai/gpt-oss-20b", provider="Groq", rpm=args.judge_rpm,
+                              max_calls=args.judge_max_calls, max_429_retries=8, reasoning_effort="low")
         else:
             j = args.judge
         metrics += [Hallucination(model=j), AnswerRelevance(model=j),
