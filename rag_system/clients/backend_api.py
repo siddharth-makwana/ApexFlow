@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import inspect
 from typing import Any, Dict, List
 
 import requests
@@ -130,7 +131,12 @@ class BackendApiClient:
         if handler is None:
             raise ValueError(f"Unsupported backend tool: {tool}")
 
-        return handler(**kwargs)
+        # LLM-planned params may carry extras (e.g. "reason"); pass only the schema's args.
+        allowed = set(inspect.signature(handler).parameters)
+        dropped = sorted(set(kwargs) - allowed)
+        if dropped:
+            logger.debug("run_tool {}: dropping non-schema args {}", tool, dropped)
+        return handler(**{k: v for k, v in kwargs.items() if k in allowed})
 
     def fetch_entity_data(self, entities: Dict[str, List[str]]) -> Dict[str, Any]:
         """Legacy convenience method kept for compatibility."""
