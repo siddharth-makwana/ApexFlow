@@ -1,0 +1,194 @@
+{
+  "summary": {
+    "name": "before-history",
+    "mode": "history",
+    "n_turns": 22,
+    "first_turn_accuracy": 0.9,
+    "followup_accuracy": 0.5,
+    "n_followups": 12,
+    "mean_input_tokens_by_turn": {
+      "1": 983.2,
+      "2": 850.4,
+      "3": 568.5
+    },
+    "p50_ms": 1219
+  },
+  "turns": [
+    {
+      "conv": "mt01",
+      "turn": 1,
+      "ok": true,
+      "ms": 6395.512625,
+      "input_tokens": 1025,
+      "answer": "The SLA for Tier 2 support is stated in Document 1 of the apexflow_customer_support_runbook.txt as follows:\n\n* Tier 2 (Technical Support / API): Handles custom "
+    },
+    {
+      "conv": "mt01",
+      "turn": 2,
+      "ok": true,
+      "ms": 1210.5522079999994,
+      "input_tokens": 1035,
+      "answer": "Based on the Document Context and External Data provided, for Tier 3 (Engineering / DevOps), the SLA is stated as:\n\n* Response within 24 hours.\n\nThis can be fou"
+    },
+    {
+      "conv": "mt01",
+      "turn": 3,
+      "ok": false,
+      "ms": 1779.629,
+      "input_tokens": 1137,
+      "answer": "I don't have that information in the provided documents."
+    },
+    {
+      "conv": "mt02",
+      "turn": 1,
+      "ok": true,
+      "ms": 1288.938708,
+      "input_tokens": 1059,
+      "answer": "The ApexFlow PTO policy is stated in Document 1 (Relevance: 6.74) as follows:\n\n* Unlimited Paid Time Off (PTO): ApexFlow offers a flexible, unlimited PTO policy"
+    },
+    {
+      "conv": "mt02",
+      "turn": 2,
+      "ok": true,
+      "ms": 1324.6742499999993,
+      "input_tokens": 1092,
+      "answer": "Based on the Document Context and External Data above, the minimum duration for taking time off is 15 days per calendar year as stated in Document 2 (Relevance:"
+    },
+    {
+      "conv": "mt03",
+      "turn": 1,
+      "ok": true,
+      "ms": 891.3493330000008,
+      "input_tokens": 960,
+      "answer": "Error 5012 refers to the INTEGRATION_RATE_LIMIT error, which is caused by rate-limited ApexFlow integration with a downstream tool (e.g., Slack or Salesforce AP"
+    },
+    {
+      "conv": "mt03",
+      "turn": 2,
+      "ok": true,
+      "ms": 1987.5779169999976,
+      "input_tokens": 1031,
+      "answer": "Error 5012 refers to the INTEGRATION_RATE_LIMIT error, which is caused by rate-limited ApexFlow integration with a downstream tool (e.g., Slack or Salesforce AP"
+    },
+    {
+      "conv": "mt04",
+      "turn": 1,
+      "ok": true,
+      "ms": 1043.051582999997,
+      "input_tokens": 940,
+      "answer": "Based on the Document Context, the answer is:\n\n* Logging Database: MongoDB stores high-volume execution run logs and telemetry.\n\nThis is supported by [Document "
+    },
+    {
+      "conv": "mt04",
+      "turn": 2,
+      "ok": false,
+      "ms": 1401.9587499999986,
+      "input_tokens": 1091,
+      "answer": "I don't have that information in the provided documents."
+    },
+    {
+      "conv": "mt05",
+      "turn": 1,
+      "ok": true,
+      "ms": 1935.5523330000003,
+      "input_tokens": 952,
+      "answer": "The refund policy is mentioned in Document 5: [Document 5] (Relevance: -11.14) as follows:\n\n* ApexFlow offers a 30-day money-back guarantee.\n* If a user request"
+    },
+    {
+      "conv": "mt05",
+      "turn": 2,
+      "ok": true,
+      "ms": 951.6150420000002,
+      "input_tokens": 1150,
+      "answer": "Based on Document 3, [Document 5], and external API data, Tier 1 support can approve a refund request within 30 days of subscription purchase."
+    },
+    {
+      "conv": "mt05",
+      "turn": 3,
+      "ok": false,
+      "ms": 67.13850000000221,
+      "input_tokens": 0,
+      "answer": "I don't have that information in the provided documents."
+    },
+    {
+      "conv": "mt06",
+      "turn": 1,
+      "ok": true,
+      "ms": 740.7054170000009,
+      "input_tokens": 1018,
+      "answer": "The remote office stipend is $150 per month. According to Document 1, ApexFlow Technologies provides a monthly remote work stipend of $150 to cover home interne"
+    },
+    {
+      "conv": "mt06",
+      "turn": 2,
+      "ok": true,
+      "ms": 1123.3682500000023,
+      "input_tokens": 1094,
+      "answer": "The wellness allowance is $50 per month, as stated in Document 1 of the ApexFlow Employee Handbook (3. Health & Wellness Benefits). This benefit is provided to "
+    },
+    {
+      "conv": "mt07",
+      "turn": 1,
+      "ok": false,
+      "ms": 1598.4980839999992,
+      "input_tokens": 944,
+      "answer": "I don't have that information in the provided documents."
+    },
+    {
+      "conv": "mt07",
+      "turn": 2,
+      "ok": false,
+      "ms": 1620.9264170000033,
+      "input_tokens": 1000,
+      "answer": "I don't have that information in the provided documents."
+    },
+    {
+      "conv": "mt08",
+      "turn": 1,
+      "ok": true,
+      "ms": 1243.0252080000023,
+      "input_tokens": 960,
+      "answer": "Error 4088 (PAYLOAD_TOO_LARGE) refers to the payload exceeding the system limit of 5MB for trigger requests. According to Document [Document 2] ([Document 2]), "
+    },
+    {
+      "conv": "mt08",
+      "turn": 2,
+      "ok": true,
+      "ms": 1150.2654579999999,
+      "input_tokens": 1011,
+      "answer": "Error 3004 (CYCLIC_TRIGGER_LOOP) refers to a workflow containing a cyclic connection where an action triggers its own trigger, causing an infinite loop. This ca"
+    },
+    {
+      "conv": "mt09",
+      "turn": 1,
+      "ok": true,
+      "ms": 1227.185083000002,
+      "input_tokens": 958,
+      "answer": "Based on the Document Context, the company uses Confluence & Notion for technical documentation.\n\n[Document 5] specifically mentions [Confluence & Notion] as to"
+    },
+    {
+      "conv": "mt09",
+      "turn": 2,
+      "ok": false,
+      "ms": 111.17866700000079,
+      "input_tokens": 0,
+      "answer": "I don't have that information in the provided documents."
+    },
+    {
+      "conv": "mt10",
+      "turn": 1,
+      "ok": true,
+      "ms": 921.5971670000016,
+      "input_tokens": 1016,
+      "answer": "Based on the Document Context:\n\nThe core collaboration hours are mentioned in [Document 1] (Relevance: -11.32) under the section \"2. Time Off and Vacation Polic"
+    },
+    {
+      "conv": "mt10",
+      "turn": 2,
+      "ok": false,
+      "ms": 96.1375840000045,
+      "input_tokens": 0,
+      "answer": "I don't have that information in the provided documents."
+    }
+  ]
+}

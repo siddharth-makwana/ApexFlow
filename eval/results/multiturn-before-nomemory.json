@@ -1,0 +1,194 @@
+{
+  "summary": {
+    "name": "before-nomemory",
+    "mode": "nomemory",
+    "n_turns": 22,
+    "first_turn_accuracy": 0.7,
+    "followup_accuracy": 0.5,
+    "n_followups": 12,
+    "mean_input_tokens_by_turn": {
+      "1": 983.2,
+      "2": 787,
+      "3": 487.5
+    },
+    "p50_ms": 1187
+  },
+  "turns": [
+    {
+      "conv": "mt01",
+      "turn": 1,
+      "ok": true,
+      "ms": 5470.443082999999,
+      "input_tokens": 1025,
+      "answer": "Based on the Document Context and External Data, the SLA for Tier 2 support is stated in Document 1 as \"Response within 6 hours.\""
+    },
+    {
+      "conv": "mt01",
+      "turn": 2,
+      "ok": false,
+      "ms": 1913.2137499999988,
+      "input_tokens": 937,
+      "answer": "Based on the Document Context and External Data provided, for Tier 3 of the support tier escalation policy:\n\n* The User Query is: Instructions.\n* From the Docum"
+    },
+    {
+      "conv": "mt01",
+      "turn": 3,
+      "ok": true,
+      "ms": 1592.6157090000004,
+      "input_tokens": 975,
+      "answer": "The document [Document 2] ([Document Context]) provides the relevant information regarding billing inquiries. According to Document 2, if a workspace subscripti"
+    },
+    {
+      "conv": "mt02",
+      "turn": 1,
+      "ok": true,
+      "ms": 1172.3269999999993,
+      "input_tokens": 1059,
+      "answer": "According to Document 1 [Document 1], ApexFlow's PTO policy is as follows:\n\n* Unlimited Paid Time Off (PTO): All employees are entitled to unlimited paid time o"
+    },
+    {
+      "conv": "mt02",
+      "turn": 2,
+      "ok": true,
+      "ms": 1144.940708,
+      "input_tokens": 994,
+      "answer": "Based on the document context and external data, according to Document 2 (Relevance: -11.24), you are required to take a minimum of 15 days of PTO per calendar "
+    },
+    {
+      "conv": "mt03",
+      "turn": 1,
+      "ok": false,
+      "ms": 988.1904999999999,
+      "input_tokens": 960,
+      "answer": "Error 5012 (INTEGRATION_RATE_LIMIT) refers to an automatic retry mechanism implemented by ApexFlow for downstream integrations with rate-limited connections. Th"
+    },
+    {
+      "conv": "mt03",
+      "turn": 2,
+      "ok": false,
+      "ms": 1863.3781670000005,
+      "input_tokens": 967,
+      "answer": "Based on the Document Context and External Data provided, for this customer query:\n\nThe document [Document 3] (ApexFlow Employee Handbook.txt) states that if a "
+    },
+    {
+      "conv": "mt04",
+      "turn": 1,
+      "ok": true,
+      "ms": 921.7153750000016,
+      "input_tokens": 940,
+      "answer": "The database that stores workflow execution run logs is MongoDB, which stores high-volume execution run logs and telemetry. [Document 5] specifically mentions t"
+    },
+    {
+      "conv": "mt04",
+      "turn": 2,
+      "ok": true,
+      "ms": 1201.0707910000028,
+      "input_tokens": 1008,
+      "answer": "The document context indicates that user profiles and workspace configurations are stored in the Configuration Database (PostgreSQL), which is a key component o"
+    },
+    {
+      "conv": "mt05",
+      "turn": 1,
+      "ok": false,
+      "ms": 1244.3744589999994,
+      "input_tokens": 952,
+      "answer": "I don't have that information in the provided documents."
+    },
+    {
+      "conv": "mt05",
+      "turn": 2,
+      "ok": true,
+      "ms": 1290.6710409999996,
+      "input_tokens": 1035,
+      "answer": "Based on the provided document context and external data, I can help you with who can approve an issue. According to Document 3 (Apexflow Employee Handbook), Ti"
+    },
+    {
+      "conv": "mt05",
+      "turn": 3,
+      "ok": false,
+      "ms": 84.035042,
+      "input_tokens": 0,
+      "answer": "I don't have that information in the provided documents."
+    },
+    {
+      "conv": "mt06",
+      "turn": 1,
+      "ok": true,
+      "ms": 947.8004580000032,
+      "input_tokens": 1018,
+      "answer": "Based on the Document Context and External API data provided, the remote office stipend is $150 per month for employees who work from home. This can be found in"
+    },
+    {
+      "conv": "mt06",
+      "turn": 2,
+      "ok": true,
+      "ms": 1141.3052919999984,
+      "input_tokens": 1035,
+      "answer": "The wellness allowance is $50 per month. According to Document 1 ([Document 1]), \"A monthly wellness allowance of $50 is provided to help cover gym memberships,"
+    },
+    {
+      "conv": "mt07",
+      "turn": 1,
+      "ok": false,
+      "ms": 1758.3205839999998,
+      "input_tokens": 944,
+      "answer": "The endpoint to trigger a workflow is `POST /api/v1/workflows`. According to Document 1, this endpoint accepts a JSON specification of trigger type, conditions,"
+    },
+    {
+      "conv": "mt07",
+      "turn": 2,
+      "ok": true,
+      "ms": 1245.1413749999992,
+      "input_tokens": 976,
+      "answer": "Based on the Document Context:\n\n* The API returns a 202 Accepted status with a `run_id` to track execution progress for successful workflows.\n* If there's an er"
+    },
+    {
+      "conv": "mt08",
+      "turn": 1,
+      "ok": true,
+      "ms": 1209.8262919999988,
+      "input_tokens": 960,
+      "answer": "Error 4088 (PAYLOAD_TOO_LARGE) means that the trigger request payload exceeds the system limit of 5MB. This can occur when sending large data payloads to the do"
+    },
+    {
+      "conv": "mt08",
+      "turn": 2,
+      "ok": false,
+      "ms": 1421.547333000003,
+      "input_tokens": 918,
+      "answer": "I don't have that information in the provided documents."
+    },
+    {
+      "conv": "mt09",
+      "turn": 1,
+      "ok": true,
+      "ms": 950.998208999998,
+      "input_tokens": 958,
+      "answer": "Based on the Document Context:\n\n* Document 1 mentions Confluence & Notion as tools for technical documentation.\n* Document 3 specifies Jira as a tool used for t"
+    },
+    {
+      "conv": "mt09",
+      "turn": 2,
+      "ok": false,
+      "ms": 94.37729200000078,
+      "input_tokens": 0,
+      "answer": "I don't have that information in the provided documents."
+    },
+    {
+      "conv": "mt10",
+      "turn": 1,
+      "ok": true,
+      "ms": 716.8332090000007,
+      "input_tokens": 1016,
+      "answer": "The core collaboration hours are 10:00 AM to 3:00 PM Eastern Standard Time (EST). [Document 1] specifically states this as part of their Remote Work Policy."
+    },
+    {
+      "conv": "mt10",
+      "turn": 2,
+      "ok": false,
+      "ms": 91.06375,
+      "input_tokens": 0,
+      "answer": "I don't have that information in the provided documents."
+    }
+  ]
+}
