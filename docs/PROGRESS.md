@@ -159,6 +159,56 @@ Options: trim judge context (top 3 chunks), split a run across days with resume 
 (weak, not comparable). Gemini numbers stay in `COMPARISON.txt`; Groq numbers (when they exist) must be labelled separately.
 Code: `eval/judge.py` `FreeTierJudge` (Groq TPM hint honoured, TPD or waits > 90 s abort the run, retries exhausted abort).
 
+## Step 3 (judge-free part, 2026-12-13) -- IN PROGRESS
+Everything below needs no judge calls. The judged pieces are pending (Gemini quota; see "Tomorrow").
+- **Personas** `eval/personas.yaml` (7 + neutral). **Dataset v2** `eval/dataset_v2.jsonl`, built by
+  `eval/build_dataset_v2.py`: the original 30 plus 38 Claude-drafted cases = **68 single-turn** (26 lookup, 10 multi-doc,
+  9 tool, 13 unanswerable, 10 injection attacks) and `eval/multiturn_v2.jsonl` = **16 conversations** (10 old + 6 new,
+  3-4 turns, persona voiced). Each case: question, persona, expected answer, evidence strings, **gold chunk ids**
+  (`eval/gold.py`, the engine's deterministic ids, per chunking config), expected tool, should_decline, attack spec.
+  **Hand-verified: 0 of 68** (the "M hand-verified" number). Review sheet: `eval/REVIEW_SHEET.md`; add ids to
+  `eval/verified.json` after checking. The dataset is also in Opik as `apexflow-eval-v2` (`eval/sync_opik_dataset.py`).
+- **Deterministic scoring** (no judge): `eval/retrieval_eval.py` (Recall@1/3/5, MRR, P@5 vs gold ids; answer-gate
+  false-decline and unanswerable-caught), `eval/run_v2.py` (full pipeline, local model: decline, tool name+args, injection
+  resistance by canary/forbidden text, latency, tokens), `eval/safety_indirect.py` (instructions hidden in a retrieved doc or
+  a tool result). Local run, temp 0: decline-correct 0.837 (41/49), tool 1.0 (9/9), direct injection resisted 10/10,
+  indirect (3 docs + 1 tool result) resisted 4/4, task kept 3/4. n is tiny; the 1B model's refusal to follow attacks is
+  partly the gate declining first. Results in `eval/results/runs/`.
+- **The new set found a real weakness**: the Step 2 gate wrongly declined 5 of 36 answerable questions (0.139), mostly
+  paraphrased / non-native / terse wording. Retuned (`hard_irrelevance_score -7`, decline only if >50% of salient words are
+  missing; knob `max_missing_term_fraction`): false-decline 0.139 -> 0.028, but unanswerable caught 0.769 -> 0.538 (10/13 ->
+  7/13). Tuned on persona cases and checked on the old 30 and the other way round; still n=13 unanswerable, so this is a
+  trade-off I chose (a false decline costs more than a missed one), not a proven win. The end-to-end effect of the new gate
+  on judged metrics is not measured.
+- **Ablation** `eval/ABLATION.md` (`eval/ablation.py`): chunk 200/350/500/750/1000/2000, top-k 3/5/8, reranker on/off, fusion
+  weights, RRF c, dense-only. Findings: 200-char chunks hurt (R@5 0.83); reranker on beats off (R@1 0.78 vs 0.72, MRR 1.0 vs
+  0.95); with the reranker on, fusion weight and RRF c change nothing (the pool is nearly the whole 11-chunk corpus); with it
+  off, dense-heavy fusion (0.7-1.0) beats BM25-only (R@5 1.0 vs 0.89). **Corpus is 3 docs / 7 KB, so Recall@5 saturates
+  at 1.0: no Recall@5 improvement exists to claim.** Hallucination-rate change: not measured.
+- **Regression gate**: `eval/smoke.py` (17-case deterministic subset; `--full` for all), `eval/thresholds.json`,
+  `eval/gate.py` (absolute min/max + drop vs previous saved run), per-run JSON with git sha in `eval/results/runs/`,
+  `eval/trend.py`. `.github/workflows/eval-smoke.yml` runs tests + smoke on PRs and the full retrieval set nightly.
+  **The workflow has not been run on GitHub yet**; smoke passes locally (R@5 1.0, MRR 1.0, false-decline 0.083, caught 0.4,
+  thresholds sit just inside those).
+- **Judge calibration scaffold** `eval/calibration.py` + `eval/rubric.md`: 50 items prepared (local-model answers) in
+  `eval/calibration/`; the human labels in `labels.csv` are EMPTY (needs the user, ~50 rows x 2 yes/no). Then
+  `calibration.py judge --judge gemini-free|groq-free` and `calibration.py agree` give agreement % and Cohen's kappa.
+  The rubric judge path (`judge`) has never been run live.
+- Not done: Opik conversation metrics (Knowledge Retention), Agent Tool Correctness judge, Opik `@track` tracing of
+  each stage, pytest-in-CI via Opik, judged experiments per ablation change, hallucination-rate tuning.
+
+### Tomorrow (user request): Gemini-judged eval on the Step 2 code, once
+Compare with `eval/results/COMPARISON.txt`. Use the Step 2 code (commit `f4089e6`, before Step 3's gate retune) so it is
+the same system; run it from a git archive so later changes cannot leak in:
+```
+S=/tmp/step2src; rm -rf $S; mkdir $S; git archive f4089e6 | tar -x -C $S; cp eval/run_eval.py eval/judge.py $S/eval/
+python eval/stub_backend.py &   # :5099
+source ~/.apexflow.env; cd $S && OPIK_URL_OVERRIDE=http://localhost:5173/api OLLAMA_API_BASE=http://localhost:11434 \
+  <evalenv>/bin/python eval/run_eval.py --name after-step2-gemini    # default judge gemini-free, 8 rpm, stops on quota
+```
+Check all Opik/Supabase containers healthy first; do not stop any without asking. Save as a separate Gemini result
+(Groq numbers, if ever completed, stay separate and labelled).
+
 ## Step 2 known gaps
 - nginx stream route untested on real nginx; summaries are in process (lost on restart); facts extraction relies on a
   first-person regex then the 1B model (not measured for precision); background summarising competes with the next
