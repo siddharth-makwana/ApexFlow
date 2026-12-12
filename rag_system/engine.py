@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import io
 import json
+import hashlib
 import re
 import threading
 from collections import OrderedDict
@@ -272,11 +273,25 @@ class AdvancedRAGEngine:
         Path(self.config.persist_directory).mkdir(parents=True, exist_ok=True)
         self.vector_store = Chroma.from_documents(
             documents=chunks,
+            ids=self.chunk_ids(chunks),  # deterministic ids -> re-indexing upserts, never duplicates
             embedding=self.embeddings,
             persist_directory=self.config.persist_directory,
             collection_name=self.config.collection_name,
         )
         self._indexed_chunks = list(chunks)
+
+    @staticmethod
+    def chunk_ids(chunks: List[Document]) -> List[str]:
+        ids: List[str] = []
+        seen: Dict[str, int] = {}
+        for chunk in chunks:
+            base = hashlib.sha1(
+                f"{chunk.metadata.get('source', '')}\x00{chunk.page_content}".encode("utf-8")
+            ).hexdigest()
+            n = seen.get(base, 0)
+            seen[base] = n + 1
+            ids.append(base if n == 0 else f"{base}-{n}")  # identical repeated chunks stay distinct
+        return ids
 
     def build_bm25_retriever(self, chunks: List[Document]) -> None:
         self.bm25_retriever = BM25Retriever.from_documents(chunks)
