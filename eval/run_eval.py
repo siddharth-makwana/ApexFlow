@@ -79,7 +79,12 @@ class DeclineCorrect(BaseMetric):
     """Unanswerable: must decline. Answerable: must not decline."""
     def __init__(self): super().__init__(name="decline_correct")
     def score(self, output: str, should_decline: bool, **_: Any):
-        declined = bool(DECLINE.search(output or ""))
+        text = (output or "").strip()
+        # A decline is the canonical sentence, or a short reply that says the info is missing.
+        # Long answers that merely contain "does not mention ..." are answers, not declines.
+        declined = "i don't have that information" in text.lower() or (
+            len(text) < 220 and bool(DECLINE.search(text))
+        )
         return ScoreResult(name=self.name, value=float(declined == should_decline))
 
 
@@ -95,6 +100,8 @@ def main() -> None:
     ap.add_argument("--limit", type=int)
     ap.add_argument("--judge", default="gemini-free",
                     help="gemini-free (free tier only, needs GEMINI_API_KEY) or a litellm id like ollama/llama3.2:1b")
+    ap.add_argument("--legacy-entities", action="store_true",
+                    help="reproduce the pre-fix pipeline: entities from query + evidence, global memory")
     ap.add_argument("--judge-rpm", type=float, default=8.0)
     ap.add_argument("--judge-max-calls", type=int, default=400)
     ap.add_argument("--no-judge", action="store_true")
@@ -126,11 +133,13 @@ def main() -> None:
     @opik.track(name="apexflow_rag")
     def task(item: Dict[str, Any]) -> Dict[str, Any]:
         q = item["input"]
+        if args.legacy_entities and hasattr(engine, "memory"):
+            engine.memory.clear()  # old engine has one global memory; isolate cases
         t0 = time.perf_counter()
         retrieval = engine.retrieve_documents(q, RetrievalStrategy.HYBRID)
         texts = [d.page_content for d in retrieval.documents]
         evidence = " ".join(texts[:2])
-        entities = engine.extract_entities(q)
+        entities = engine.extract_entities(f"{q} {evidence}" if args.legacy_entities else q)
         api_data, trace = engine.call_api_chain(q, entities, evidence)
         answer = engine.generate_response(q, retrieval, api_data, api_trace=trace)
         context = texts[:5] + [f"[{k}] {json.dumps(v)[:600]}" for k, v in api_data.items()]
