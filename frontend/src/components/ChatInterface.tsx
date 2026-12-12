@@ -42,6 +42,7 @@ import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
 import StorageRoundedIcon from "@mui/icons-material/StorageRounded";
 import LanRoundedIcon from "@mui/icons-material/LanRounded";
 import { io, type Socket } from "socket.io-client";
+import StopRoundedIcon from "@mui/icons-material/StopRounded";
 import { v4 as uuidv4 } from "uuid";
 
 import {
@@ -70,6 +71,8 @@ import type {
   SystemInfo,
 } from "../types/chat";
 import Message from "./Message";
+import { FramePacer, gapStdDev } from "../lib/framePacer";
+import { StreamUnavailableError, streamChat } from "../lib/sse";
 
 type SnackbarState = {
   open: boolean;
@@ -77,6 +80,8 @@ type SnackbarState = {
   severity: "success" | "info" | "warning" | "error";
 };
 
+const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "";
+const API_TOKEN = import.meta.env.VITE_API_GATEWAY_TOKEN as string | undefined;
 const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || window.location.origin;
 const STORAGE_KEYS = {
   strategy: "rag.ui.strategy",
@@ -84,6 +89,8 @@ const STORAGE_KEYS = {
   privateMode: "rag.ui.private",
   websocket: "rag.ui.websocket",
   session: "rag.ui.session",
+  pacer: "rag.ui.pacer",
+  client: "rag.ui.client",
 };
 
 const QUICK_PROMPTS = [
@@ -208,6 +215,16 @@ const writeStorage = (key: string, value: string): void => {
   window.localStorage.setItem(key, value);
 };
 
+// Anonymous per-browser id (no auth until Step 4): scopes long-term memory, not a security boundary.
+const getClientId = (): string => {
+  let id = readStorage(STORAGE_KEYS.client);
+  if (!id) {
+    id = uuidv4();
+    writeStorage(STORAGE_KEYS.client, id);
+  }
+  return id;
+};
+
 const ChatInterface = () => {
   const [messages, setMessages] = useState<ChatMessage[]>([
     buildSystemMessage(),
@@ -237,6 +254,12 @@ const ChatInterface = () => {
   const [systemInfo, setSystemInfo] = useState<SystemInfo | null>(null);
   const [backendTools, setBackendTools] = useState<string[]>([]);
 
+  const [pacerOn, setPacerOn] = useState(
+    readStorage(STORAGE_KEYS.pacer) !== "false",
+  );
+  const abortRef = useRef<AbortController | null>(null);
+  const pacerRef = useRef<FramePacer | null>(null);
+  const renderLogRef = useRef<number[]>([]);
   const [isSocketConnected, setIsSocketConnected] = useState(false);
   const [useWebsocket, setUseWebsocket] = useState(
     readStorage(STORAGE_KEYS.websocket) !== "false",
@@ -349,6 +372,13 @@ const ChatInterface = () => {
       );
     }
   }, []);
+
+  // Per-commit timestamps of the streamed text: lets render smoothness be measured in the browser.
+  useEffect(() => {
+    if (streamBuffer) {
+      renderLogRef.current.push(performance.now());
+    }
+  }, [streamBuffer]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -680,6 +710,7 @@ const ChatInterface = () => {
         sessionId,
         model: modelId || undefined,
         privateMode,
+        userId: getClientId(),
       });
 
       setMessages((prev) => [
@@ -698,6 +729,127 @@ const ChatInterface = () => {
     },
     [sessionId, strategy, modelId, privateMode],
   );
+
+  const sendViaStream = useCallback(
+    async (query: string) => {
+      const controller = new AbortController();
+      abortRef.current = controller;
+      renderLogRef.current = [];
+      setStreamBuffer("");
+      const sentAt = performance.now();
+      let firstTokenAt: number | null = null;
+      let received = false;
+      let sources: ChatResult["sources"] = [];
+      const trace: ApiTraceStep[] = [];
+      let final: { final_text: string; metadata: Record<string, unknown> } | null = null;
+      let serverError: string | null = null;
+
+      const pacer = new FramePacer({ enabled: pacerOn, onText: setStreamBuffer });
+      pacerRef.current = pacer;
+
+      const commit = (content: string, extra: ChatMessage["metadata"], stopped: boolean) => {
+        const commits = renderLogRef.current.length;
+        const metadata: ChatMessage["metadata"] = {
+          ...(final?.metadata as ChatMessage["metadata"]),
+          ...extra,
+          stopped,
+          paced: pacerOn,
+          client_ttft_ms: firstTokenAt === null ? undefined : Math.round(firstTokenAt - sentAt),
+          frame_gap_std_ms: Math.round(gapStdDev(renderLogRef.current) * 10) / 10,
+          frame_commits: commits,
+        };
+        // Exposed so smoothness can be measured in a real browser (paced vs unpaced).
+        const w = window as unknown as { __apexStreamLog?: unknown[] };
+        (w.__apexStreamLog ??= []).push({
+          paced: pacerOn,
+          stopped,
+          clientTtftMs: metadata.client_ttft_ms,
+          gapStdMs: metadata.frame_gap_std_ms,
+          commits,
+          frameTimes: [...renderLogRef.current],
+        });
+        setStreamBuffer("");
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: uuidv4(),
+            role: "assistant",
+            content,
+            timestamp: new Date().toISOString(),
+            sources,
+            metadata,
+            apiChainTrace: trace,
+          },
+        ]);
+      };
+
+      try {
+        await streamChat(
+          {
+            query,
+            strategy,
+            sessionId,
+            model: modelId || undefined,
+            privateMode,
+            userId: getClientId(),
+          },
+          (e) => {
+            received = true;
+            if (e.event === "tool_call") trace.push(e.data as ApiTraceStep);
+            else if (e.event === "sources") sources = e.data.sources as ChatResult["sources"];
+            else if (e.event === "token") {
+              if (firstTokenAt === null) firstTokenAt = performance.now();
+              pacer.push(e.data.text);
+            } else if (e.event === "done") final = e.data;
+            else if (e.event === "error") serverError = e.data.message;
+          },
+          controller.signal,
+          API_BASE,
+          API_TOKEN,
+        );
+      } catch (error) {
+        if ((error as Error).name === "AbortError") {
+          // Stop pressed: keep what the user already saw, mark it, and tell the server nothing.
+          const shown = pacer.text;
+          pacer.cancel();
+          if (shown) commit(shown, undefined, true);
+          else setStreamBuffer("");
+          return;
+        }
+        pacer.cancel();
+        setStreamBuffer("");
+        if (error instanceof StreamUnavailableError && !received) {
+          await sendViaRest(query); // stream route unreachable (old proxy?): fall back
+          return;
+        }
+        throw error;
+      } finally {
+        abortRef.current = null;
+      }
+
+      if (serverError) {
+        pacer.cancel();
+        setStreamBuffer("");
+        throw new Error(serverError);
+      }
+      if (final) {
+        const done: { final_text: string; metadata: Record<string, unknown> } = final;
+        // Let the pacer finish revealing, then swap in the server's canonical text (it may
+        // differ from the streamed text, e.g. a normalised "I don't have that information").
+        await new Promise<void>((resolve) => pacer.finish(resolve));
+        commit(done.final_text, undefined, false);
+      } else {
+        pacer.cancel();
+        setStreamBuffer("");
+        throw new Error("The response stream ended unexpectedly.");
+      }
+    },
+    [sessionId, strategy, modelId, privateMode, pacerOn, sendViaRest],
+  );
+
+  const handleStop = () => {
+    abortRef.current?.abort();
+  };
 
   const handleSend = async () => {
     const query = inputValue.trim();
@@ -723,22 +875,13 @@ const ChatInterface = () => {
       },
     ]);
 
-    const shouldUseSocket =
-      isOnline && useWebsocket && isSocketConnected && socketRef.current;
-
     try {
-      if (shouldUseSocket) {
-        socketRef.current?.emit("chat_message", {
-          query,
-          session_id: sessionId,
-          strategy,
-          model: modelId || undefined,
-          private: privateMode,
-        });
+      if (isOnline) {
+        await sendViaStream(query);
       } else {
         await sendViaRest(query);
-        setIsResponding(false);
       }
+      setIsResponding(false);
       await refreshSessions();
     } catch (error) {
       setIsResponding(false);
@@ -1222,6 +1365,18 @@ const ChatInterface = () => {
                 }
                 label="Private mode (local models only)"
               />
+              <FormControlLabel
+                control={
+                  <Switch
+                    checked={pacerOn}
+                    onChange={(e) => {
+                      setPacerOn(e.target.checked);
+                      writeStorage(STORAGE_KEYS.pacer, String(e.target.checked));
+                    }}
+                  />
+                }
+                label="Smooth streaming (frame pacer)"
+              />
             </Paper>
 
             <Paper
@@ -1407,15 +1562,27 @@ const ChatInterface = () => {
               onKeyDown={handleInputKeyDown}
               disabled={isResponding || isInitializing}
             />
-            <Button
-              variant="contained"
-              endIcon={<SendRoundedIcon />}
-              onClick={() => void handleSend()}
-              disabled={!inputValue.trim() || isResponding || isInitializing}
-              sx={{ minWidth: { xs: "100%", md: 140 } }}
-            >
-              Send
-            </Button>
+            {isResponding ? (
+              <Button
+                variant="outlined"
+                color="error"
+                endIcon={<StopRoundedIcon />}
+                onClick={handleStop}
+                sx={{ minWidth: { xs: "100%", md: 140 } }}
+              >
+                Stop
+              </Button>
+            ) : (
+              <Button
+                variant="contained"
+                endIcon={<SendRoundedIcon />}
+                onClick={() => void handleSend()}
+                disabled={!inputValue.trim() || isInitializing}
+                sx={{ minWidth: { xs: "100%", md: 140 } }}
+              >
+                Send
+              </Button>
+            )}
           </Stack>
         </Container>
       </Paper>

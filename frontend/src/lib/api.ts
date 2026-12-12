@@ -98,6 +98,7 @@ export async function sendChatMessage(input: {
   sessionId?: string;
   model?: string;
   privateMode?: boolean;
+  userId?: string;
 }): Promise<ChatResult> {
   try {
     const { data } = await client.post<{
@@ -109,6 +110,7 @@ export async function sendChatMessage(input: {
       session_id: input.sessionId,
       model: input.model,
       private: input.privateMode ?? false,
+      user_id: input.userId,
     });
     return data.result;
   } catch (error) {

@@ -19,6 +19,17 @@ export interface ChatMetadata {
   latency_ms?: number;
   timestamp?: string;
   api_chain_calls?: number;
+  // streaming
+  ttft_ms?: number; // server: request received -> first token
+  client_ttft_ms?: number; // browser: send -> first token event
+  stopped?: boolean; // user pressed Stop; the server saved nothing for this turn
+  paced?: boolean;
+  frame_gap_std_ms?: number; // std dev of gaps between rendered text updates
+  frame_commits?: number;
+  search_query?: string; // follow-up rewritten into a standalone question
+  rewritten?: boolean;
+  timings?: Record<string, unknown>;
+  model?: Record<string, unknown>;
 }
 
 export interface ChatResult {
