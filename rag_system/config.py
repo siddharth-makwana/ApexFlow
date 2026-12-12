@@ -47,8 +47,14 @@ class AppSettings(BaseSettings):
     # Cross-encoder logit below which a chunk is treated as unrelated (0 = relevance flips).
     min_relevance_score: float = 0.0
     # Below this the best chunk is clearly unrelated: decline outright.
-    hard_irrelevance_score: float = -8.0
+    hard_irrelevance_score: float = -7.0
+    # A weak best score (< min_relevance_score) still grounds an answer unless more than this fraction of the
+    # question's salient words are absent from every retrieved chunk. 0.0 = any missing word declines (Step 2).
+    max_missing_term_fraction: float = 0.5
 
+    # Hybrid fusion: weighted reciprocal-rank fusion over (dense, BM25). dense_weight 0 = BM25 only, 1 = dense only.
+    hybrid_dense_weight: float = 0.5
+    hybrid_rrf_c: int = 60
     enable_reranking: bool = True
     enable_hybrid_search: bool = True
 

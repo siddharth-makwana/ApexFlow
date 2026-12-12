@@ -45,17 +45,23 @@ GENERIC_TERMS = {  # question-frame words that say nothing about the topic
 }
 
 
-def missing_query_terms(query: str, texts: List[str]) -> List[str]:
-    """Salient query words that appear in none of the texts (crude plural/stem tolerant match)."""
+def query_term_coverage(query: str, texts: List[str]) -> Tuple[List[str], int]:
+    """(salient query words found in none of the texts, number of salient words). Crude stem-tolerant match."""
     blob = " ".join(texts).lower()
-    missing = []
+    missing: List[str] = []
+    total = 0
     for word in re.findall(r"[a-z0-9]+", query.lower().replace("'s", "")):
         if len(word) <= 2 or word in GENERIC_TERMS:
             continue
+        total += 1
         stem = word[:-1] if word.endswith("s") else word
         if stem[: max(4, len(stem) - 2)] not in blob:
             missing.append(word)
-    return missing
+    return missing, total
+
+
+def missing_query_terms(query: str, texts: List[str]) -> List[str]:
+    return query_term_coverage(query, texts)[0]
 
 
 @dataclass
@@ -103,7 +109,10 @@ class RAGConfig:
     top_k: int = 5
     similarity_threshold: float = 0.7
     min_relevance_score: float = 0.0
-    hard_irrelevance_score: float = -8.0
+    hard_irrelevance_score: float = -7.0
+    max_missing_term_fraction: float = 0.5
+    hybrid_dense_weight: float = 0.5
+    hybrid_rrf_c: int = 60
     enable_reranking: bool = True
     enable_hybrid_search: bool = True
 
@@ -135,6 +144,9 @@ class RAGConfig:
             similarity_threshold=settings.similarity_threshold,
             min_relevance_score=settings.min_relevance_score,
             hard_irrelevance_score=settings.hard_irrelevance_score,
+            max_missing_term_fraction=settings.max_missing_term_fraction,
+            hybrid_dense_weight=settings.hybrid_dense_weight,
+            hybrid_rrf_c=settings.hybrid_rrf_c,
             enable_reranking=settings.enable_reranking,
             enable_hybrid_search=settings.enable_hybrid_search,
             persist_directory=settings.vector_persist_directory,
@@ -359,7 +371,8 @@ class AdvancedRAGEngine:
         )
         self.ensemble_retriever = EnsembleRetriever(
             retrievers=[semantic_retriever, self.bm25_retriever],
-            weights=[0.5, 0.5],
+            weights=[self.config.hybrid_dense_weight, 1.0 - self.config.hybrid_dense_weight],
+            c=self.config.hybrid_rrf_c,
         )
 
     def add_documents(self, documents: List[Document]) -> int:
@@ -733,7 +746,10 @@ Return one sub-query per line."""
             return True
         if top < self.config.hard_irrelevance_score:
             return False
-        return not missing_query_terms(query, texts)
+        missing, total = query_term_coverage(query, texts)
+        if not missing:
+            return True
+        return len(missing) / max(1, total) <= self.config.max_missing_term_fraction
 
     PROMPT_TEMPLATE = """You are an intelligent assistant with access to document context and external API data.
 

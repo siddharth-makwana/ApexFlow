@@ -7,7 +7,7 @@ from rag_system.models import RetrievalResult, RetrievalStrategy
 
 def make_engine(reranker=True):
     e = AdvancedRAGEngine.__new__(AdvancedRAGEngine)
-    e.config = RAGConfig(min_relevance_score=0.0, hard_irrelevance_score=-8.0)
+    e.config = RAGConfig(min_relevance_score=0.0, hard_irrelevance_score=-8.0, max_missing_term_fraction=0.0)
     e.reranker = object() if reranker else None
     e.memory = MemoryService(mode="off")
     e.llm = None
@@ -84,3 +84,14 @@ def test_strong_score_always_passes_even_if_a_word_is_missing():
     e = make_engine()
     e.llm = FakeListLLM(responses=["ok"])
     assert e.generate_response("What is the SLA for phone support?", result([1.6], "Tier 2 SLA"), {}) == "ok"
+
+
+def test_default_gate_tolerates_paraphrase_but_not_mostly_missing_topics():
+    e = make_engine()
+    e.config = RAGConfig()  # tuned defaults: hard -7, missing fraction 0.5
+    text = "The company will pay a remote work stipend of $150 toward home internet costs"
+    # 'anything' of 5 salient words absent (paraphrase): still grounded
+    assert e.is_supported("Does the company pay anything toward my home internet?", [text], [-6.6])
+    # 4 of 5 salient words absent: declined
+    assert not e.is_supported("Where is the company office in New York? I want to visit", [text], [-5.0])
+    assert not e.is_supported("anything", [text], [-7.5])  # below the hard floor
