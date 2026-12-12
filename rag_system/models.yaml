@@ -27,22 +27,22 @@ models:
     local: true
     supports_tools: false
     fallbacks: []
-  - id: llama-groq
+  - id: groq-gpt-oss
     provider: groq
-    model: llama-3.3-70b-versatile
-    display_name: LLaMA 3.3 70B (Groq)
+    model: openai/gpt-oss-20b
+    display_name: GPT-OSS 20B (Groq)
     context_window: 131072
     supports_tools: true
     enabled: false          # flip to true once GROQ_API_KEY is set
     fallbacks: [llama-local]
-  - id: gemini-flash
+  - id: gemini-flash-lite
     provider: gemini
-    model: gemini-2.0-flash
-    display_name: Gemini Flash
+    model: gemini-3.5-flash-lite
+    display_name: Gemini 3.5 Flash-Lite
     context_window: 1000000
     supports_tools: true
     enabled: false
-    fallbacks: [llama-groq, llama-local]
+    fallbacks: [groq-gpt-oss, llama-local]
   - id: claude-haiku
     provider: anthropic
     model: claude-haiku-5-5

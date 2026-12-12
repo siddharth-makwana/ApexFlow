@@ -66,8 +66,9 @@ class ModelProvider(ABC):
             raise ProviderError(f"{self.name}: {exc}", retryable=True) from exc
         if resp.status_code >= 400:
             retryable = resp.status_code == 429 or resp.status_code >= 500
+            detail = str(getattr(resp, "text", ""))[:200].replace("\n", " ")
             raise ProviderError(
-                f"{self.name}: HTTP {resp.status_code}",
+                f"{self.name}: HTTP {resp.status_code} {detail}".strip(),
                 retryable=retryable,
                 status=resp.status_code,
             )
