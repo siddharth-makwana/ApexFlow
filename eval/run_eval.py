@@ -128,7 +128,7 @@ def main() -> None:
         retrieval = engine.retrieve_documents(q, RetrievalStrategy.HYBRID)
         texts = [d.page_content for d in retrieval.documents]
         evidence = " ".join(texts[:2])
-        entities = engine.extract_entities(f"{q} {evidence}")
+        entities = engine.extract_entities(q)
         api_data, trace = engine.call_api_chain(q, entities, evidence)
         answer = engine.generate_response(q, retrieval, api_data, api_trace=trace)
         context = texts[:5] + [f"[{k}] {json.dumps(v)[:600]}" for k, v in api_data.items()]

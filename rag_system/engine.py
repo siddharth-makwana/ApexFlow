@@ -30,6 +30,16 @@ from rag_system.profiling import stage
 from rag_system.services.agentic_orchestrator import AgenticApiOrchestrator
 
 
+QUESTION_WORDS = {"What", "Which", "Who", "Whose", "Where", "When", "How", "Why", "Tell", "Give",
+                  "Show", "Does", "Do", "Is", "Are", "Can", "Could", "Please", "List", "Find"}
+COMPANY_SUFFIXES = {"Labs", "Inc", "Corp", "LLC", "Ltd", "Technologies", "Capital", "Partners",
+                    "Group", "Ventures", "Systems", "Holdings", "Co", "Company", "Software"}
+ENTITY_BLACKLIST = {"Peakspan Masterclasses", "Peakspan Masterclass", "User Query", "Document Context"}
+TOOL_INTENT = re.compile(
+    r"\b(team members?|profile|investment|investments|invested|portfolio|sector|industry|consult\w*|scrape|website)\b",
+    re.I,
+)
+
 NO_ANSWER_TEXT = "I don't have that information in the provided documents."
 
 
@@ -456,35 +466,24 @@ Return one sub-query per line."""
             "urls": [],
         }
 
-        persons = re.findall(r"\b([A-Z][a-z]+(?:\s+[A-Z][a-z]+){1,2})\b", text)
-        person_blacklist = {
-            "Peakspan Masterclasses",
-            "Peakspan Masterclass",
-            "User Query",
-            "Document Context",
-        }
-        entities["persons"] = [
-            person for person in sorted(set(persons)) if person not in person_blacklist
-        ]
-
-        companies = re.findall(
-            r"\b([A-Z][a-zA-Z0-9&]+(?:\s+[A-Z][a-zA-Z0-9&]+){0,2})\b", text
-        )
-        company_blacklist = {
-            "What",
-            "Tell",
-            "How",
-            "PeakSpan",
-            "MasterClass",
-            "MasterClasses",
-            "Document",
-            "Source",
-            "Query",
-            "Response",
-        }
-        entities["companies"] = [
-            item for item in sorted(set(companies)) if item not in company_blacklist
-        ]
+        # Names must be multi-word and capitalised, e.g. "Dana Whitfield" / "Northwind Labs".
+        # Single capitalised words ("ApexFlow", "Error", "What") are never treated as entities.
+        candidates = re.findall(r"\b([A-Z][a-z]+(?:\s+[A-Z][a-zA-Z&]+){1,2})\b", text)
+        persons: List[str] = []
+        companies: List[str] = []
+        for cand in sorted(set(candidates)):
+            words = cand.split()
+            while words and words[0] in QUESTION_WORDS:  # "What Is Dana Whitfield" -> drop lead-ins
+                words = words[1:]
+            name = " ".join(words)
+            if len(words) < 2 or name in ENTITY_BLACKLIST:
+                continue
+            if words[-1] in COMPANY_SUFFIXES:
+                companies.append(name)
+            else:
+                persons.append(name)
+        entities["persons"] = persons[:3]
+        entities["companies"] = companies[:3]
 
         entities["urls"] = re.findall(r"https?://[^\s]+", text)
 
@@ -507,6 +506,15 @@ Return one sub-query per line."""
 
         return entities
 
+    @staticmethod
+    def needs_tools(query: str, entities: Dict[str, List[str]]) -> bool:
+        return bool(
+            entities.get("persons")
+            or entities.get("companies")
+            or entities.get("urls")
+            or TOOL_INTENT.search(query)
+        )
+
     def call_api_chain(
         self,
         query: str,
@@ -515,6 +523,12 @@ Return one sub-query per line."""
     ) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
         if not self.backend_client or not self.api_orchestrator:
             return {}, []
+
+        # Only call tools when the question itself names an entity or asks for tool data.
+        # Evidence text is deliberately ignored: it produced junk entities ("Create Workflow").
+        if not self.needs_tools(query, entities):
+            return {}, []
+        retrieval_context = ""
 
         with stage("tool_plan"):
             llm_seed_calls = self._plan_tool_calls_with_llm(
@@ -636,7 +650,7 @@ Return one sub-query per line."""
                 f"{doc.page_content}\n"
             )
 
-        context = "\n---\n".join(context_parts) or "(no relevant documents)"
+        context = "\n---\n".join(context_parts) or "(no documents matched; the answer is in External Data below)"
         history = self.memory.load_memory_variables({}).get(self.config.memory_key, "")
 
         api_summary = ""
@@ -735,7 +749,7 @@ Response:"""
             evidence = " ".join(
                 doc.page_content for doc in retrieval_result.documents[:2]
             )
-            entities = self.extract_entities(f"{query} {evidence}")
+            entities = self.extract_entities(query)
             api_data, api_trace = self.call_api_chain(
                 query=query,
                 entities=entities,
