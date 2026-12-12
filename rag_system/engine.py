@@ -30,6 +30,9 @@ from rag_system.profiling import stage
 from rag_system.services.agentic_orchestrator import AgenticApiOrchestrator
 
 
+NO_ANSWER_TEXT = "I don't have that information in the provided documents."
+
+
 @dataclass
 class RAGConfig:
     """Configuration for the advanced RAG engine."""
@@ -46,6 +49,7 @@ class RAGConfig:
 
     top_k: int = 5
     similarity_threshold: float = 0.7
+    min_relevance_score: float = 0.0
     enable_reranking: bool = True
     enable_hybrid_search: bool = True
 
@@ -69,6 +73,7 @@ class RAGConfig:
             chunk_overlap=settings.chunk_overlap,
             top_k=settings.top_k,
             similarity_threshold=settings.similarity_threshold,
+            min_relevance_score=settings.min_relevance_score,
             enable_reranking=settings.enable_reranking,
             enable_hybrid_search=settings.enable_hybrid_search,
             persist_directory=settings.vector_persist_directory,
@@ -612,17 +617,26 @@ Return one sub-query per line."""
         api_data: Dict[str, Any],
         api_trace: Optional[List[Dict[str, Any]]] = None,
     ) -> str:
+        # Relevance gate: drop chunks the reranker scores as unrelated. If nothing
+        # relevant is left and no tool returned data, there is nothing to ground an answer.
+        relevant = [
+            (doc, score)
+            for doc, score in zip(retrieval_result.documents, retrieval_result.scores)
+            if not self.reranker or score >= self.config.min_relevance_score
+        ]
+        has_tool_data = any(bool(v) for v in api_data.values())  # [] / {} carry no evidence
+        if not relevant and not has_tool_data:
+            return NO_ANSWER_TEXT
+
         context_parts = []
-        for index, (doc, score) in enumerate(
-            zip(retrieval_result.documents, retrieval_result.scores), start=1
-        ):
+        for index, (doc, score) in enumerate(relevant, start=1):
             context_parts.append(
                 f"[Document {index}] (Relevance: {score:.2f})\n"
                 f"Source: {doc.metadata.get('source', 'Unknown')}\n"
                 f"{doc.page_content}\n"
             )
 
-        context = "\n---\n".join(context_parts)
+        context = "\n---\n".join(context_parts) or "(no relevant documents)"
         history = self.memory.load_memory_variables({}).get(self.config.memory_key, "")
 
         api_summary = ""
@@ -651,9 +665,9 @@ Document Context:
 User Query: {query}
 
 Instructions:
-1. Use the provided evidence.
+1. Answer ONLY from the Document Context and External Data above; never use outside knowledge or guess.
 2. Cite documents as [Document X] when relevant.
-3. If information is unavailable, explicitly say so.
+3. The evidence must be about the exact thing asked (same product, plan, channel, tier or policy). If it only covers a related but different topic, or does not directly state the answer, reply exactly: "{no_answer}"
 4. Keep the answer concise and useful.
 
 Response:"""
@@ -666,6 +680,7 @@ Response:"""
                 "api_summary",
                 "api_trace_summary",
                 "query",
+                "no_answer",
             ],
         )
 
@@ -680,8 +695,11 @@ Response:"""
                     "api_summary": api_summary,
                     "api_trace_summary": api_trace_summary,
                     "query": query,
+                    "no_answer": NO_ANSWER_TEXT,
                 },
             )
+            if NO_ANSWER_TEXT.lower().rstrip(".") in response.lower():
+                response = NO_ANSWER_TEXT  # model declined (possibly with rambling around it)
             self.memory.save_context({"input": query}, {"output": response})
             return response
         except Exception as exc:

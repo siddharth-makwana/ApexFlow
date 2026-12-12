@@ -43,6 +43,8 @@ class AppSettings(BaseSettings):
     chunk_overlap: int = 200
     top_k: int = 5
     similarity_threshold: float = 0.7
+    # Cross-encoder logit below which a chunk is treated as unrelated (0 = relevance flips).
+    min_relevance_score: float = 0.0
 
     enable_reranking: bool = True
     enable_hybrid_search: bool = True
