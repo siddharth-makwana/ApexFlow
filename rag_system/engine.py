@@ -33,6 +33,28 @@ from rag_system.profiling import stage
 from rag_system.services.agentic_orchestrator import AgenticApiOrchestrator
 
 
+GENERIC_TERMS = {  # question-frame words that say nothing about the topic
+    "the", "and", "for", "with", "what", "which", "who", "whom", "how", "when", "where", "why", "does",
+    "did", "are", "was", "were", "can", "could", "should", "would", "will", "have", "has", "had", "its",
+    "this", "that", "these", "those", "from", "about", "into", "any", "some", "there", "their", "your",
+    "our", "mean", "means", "much", "many", "long", "last", "far", "tell", "give", "show", "explain",
+    "describe", "use", "used", "uses", "using", "work", "works", "company", "need", "needs",
+}
+
+
+def missing_query_terms(query: str, texts: List[str]) -> List[str]:
+    """Salient query words that appear in none of the texts (crude plural/stem tolerant match)."""
+    blob = " ".join(texts).lower()
+    missing = []
+    for word in re.findall(r"[a-z0-9]+", query.lower().replace("'s", "")):
+        if len(word) <= 2 or word in GENERIC_TERMS:
+            continue
+        stem = word[:-1] if word.endswith("s") else word
+        if stem[: max(4, len(stem) - 2)] not in blob:
+            missing.append(word)
+    return missing
+
+
 MAX_SESSIONS_IN_MEMORY = 500
 QUESTION_WORDS = {"What", "Which", "Who", "Whose", "Where", "When", "How", "Why", "Tell", "Give",
                   "Show", "Does", "Do", "Is", "Are", "Can", "Could", "Please", "List", "Find"}
@@ -64,6 +86,7 @@ class RAGConfig:
     top_k: int = 5
     similarity_threshold: float = 0.7
     min_relevance_score: float = 0.0
+    hard_irrelevance_score: float = -8.0
     enable_reranking: bool = True
     enable_hybrid_search: bool = True
 
@@ -88,6 +111,7 @@ class RAGConfig:
             top_k=settings.top_k,
             similarity_threshold=settings.similarity_threshold,
             min_relevance_score=settings.min_relevance_score,
+            hard_irrelevance_score=settings.hard_irrelevance_score,
             enable_reranking=settings.enable_reranking,
             enable_hybrid_search=settings.enable_hybrid_search,
             persist_directory=settings.vector_persist_directory,
@@ -665,6 +689,24 @@ Return one sub-query per line."""
         except Exception:
             return []
 
+    def is_supported(self, query: str, texts: List[str], scores: List[float]) -> bool:
+        """Could the retrieved chunks ground an answer to this query?
+
+        A single reranker threshold misfires on short on-topic questions ("What is the refund
+        policy?" scores -6) so two signals are used: a chunk clearly unrelated to everything
+        (best score below hard_irrelevance_score) never grounds an answer; a weak best score
+        (below min_relevance_score) only grounds one if every salient query word occurs in the
+        retrieved text. Strong scores always pass.
+        """
+        if not scores:
+            return False
+        top = max(scores)
+        if top >= self.config.min_relevance_score:
+            return True
+        if top < self.config.hard_irrelevance_score:
+            return False
+        return not missing_query_terms(query, texts)
+
     def generate_response(
         self,
         query: str,
@@ -678,8 +720,8 @@ Return one sub-query per line."""
         # Gate on the best chunk: if even the top chunk is unrelated nothing can ground an
         # answer; otherwise keep all retrieved chunks (multi-doc answers need lower-ranked ones).
         docs_scored = list(zip(retrieval_result.documents, retrieval_result.scores))
-        grounded = not self.reranker or any(
-            score >= self.config.min_relevance_score for _, score in docs_scored
+        grounded = not self.reranker or self.is_supported(
+            query, [d.page_content for d, _ in docs_scored], [sc for _, sc in docs_scored]
         )
         relevant = docs_scored if grounded else []
         has_tool_data = any(bool(v) for v in api_data.values())  # [] / {} carry no evidence
