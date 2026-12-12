@@ -37,6 +37,7 @@ class AppSettings(BaseSettings):
 
     embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
     llm_model: str = "llama2"
+    llm_temperature: float = 0.7  # set LLM_TEMPERATURE=0 for reproducible evals
     rerank_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
 
     chunk_size: int = 1000

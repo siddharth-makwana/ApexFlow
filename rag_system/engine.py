@@ -78,6 +78,7 @@ class RAGConfig:
 
     embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
     llm_model: str = "llama2"
+    llm_temperature: float = 0.7
     rerank_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
 
     chunk_size: int = 1000
@@ -105,6 +106,7 @@ class RAGConfig:
             api_token=settings.api_token,
             embedding_model=settings.embedding_model,
             llm_model=settings.llm_model,
+            llm_temperature=settings.llm_temperature,
             rerank_model=settings.rerank_model,
             chunk_size=settings.chunk_size,
             chunk_overlap=settings.chunk_overlap,
@@ -186,7 +188,7 @@ class AdvancedRAGEngine:
 
     def _init_llm(self) -> RegistryLLM:
         logger.info("Initializing registry-backed LLM")
-        return RegistryLLM(router=self.router, temperature=0.7)
+        return RegistryLLM(router=self.router, temperature=self.config.llm_temperature)
 
     def _init_reranker(self) -> CrossEncoder:
         logger.info("Loading re-ranker model: {}", self.config.rerank_model)
