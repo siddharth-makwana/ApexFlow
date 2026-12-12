@@ -93,7 +93,10 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--name", default="baseline")
     ap.add_argument("--limit", type=int)
-    ap.add_argument("--judge", default="ollama/llama3.2:1b")
+    ap.add_argument("--judge", default="gemini-free",
+                    help="gemini-free (free tier only, needs GEMINI_API_KEY) or a litellm id like ollama/llama3.2:1b")
+    ap.add_argument("--judge-rpm", type=float, default=8.0)
+    ap.add_argument("--judge-max-calls", type=int, default=400)
     ap.add_argument("--no-judge", action="store_true")
     ap.add_argument("--dataset-name", default="apexflow-eval-30")
     args = ap.parse_args()
@@ -138,14 +141,18 @@ def main() -> None:
 
     metrics: List[BaseMetric] = [Recall5(), MRR(), ToolCorrect(), DeclineCorrect(), LatencyMs()]
     if not args.no_judge:
-        j = args.judge
+        if args.judge == "gemini-free":
+            from eval.judge import FreeTierGemini
+            j = FreeTierGemini(rpm=args.judge_rpm, max_calls=args.judge_max_calls)
+        else:
+            j = args.judge
         metrics += [Hallucination(model=j), AnswerRelevance(model=j),
                     ContextPrecision(model=j), ContextRecall(model=j)]
 
     result = evaluate(
         dataset=ds, task=task, scoring_metrics=metrics, experiment_name=args.name,
         task_threads=1, project_name="apexflow", nb_samples=args.limit,
-        experiment_config={"judge": None if args.no_judge else args.judge,
+        experiment_config={"judge": None if args.no_judge else (j if isinstance(j, str) else j.model_name),
                            "retrieval": "hybrid", "rerank": engine.config.enable_reranking,
                            "chunk_size": engine.config.chunk_size, "top_k": engine.config.top_k},
     )
@@ -163,7 +170,7 @@ def main() -> None:
 
     def agg(vals): return {"mean": round(statistics.mean(vals), 3), "n": len(vals)}
     summary = {
-        "experiment": args.name, "judge": None if args.no_judge else args.judge,
+        "experiment": args.name, "judge": None if args.no_judge else (j if isinstance(j, str) else j.model_name),
         "n_cases": len(cases),
         "overall": {k: agg(v) for k, v in per_metric.items()},
         "by_type": {t: {k: agg(v) for k, v in m.items()} for t, m in per_type.items()},
