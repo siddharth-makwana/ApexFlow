@@ -71,10 +71,12 @@ def evaluate_retrieval(engine: Any, cases: List[Dict[str, Any]], strategy: str =
                 row[f"recall@{k}"] = float(all(any(g in got[:k] for g in grp) for grp in per_ev))
             ranks = [i + 1 for i, g in enumerate(got) if g in gold]
             row["mrr"] = 1.0 / ranks[0] if ranks else 0.0
+            top5 = got[:5]
+            row["prec@5"] = sum(g in gold for g in top5) / len(top5) if top5 else 0.0
             row["gold_n"] = len(gold)
         row["gated"] = not engine.is_supported(
             c["question"], [d.page_content for d in res.documents], list(res.scores)
-        ) if engine.reranker else None
+        ) if (engine.reranker and cfg.enable_reranking) else None  # no reranker scores -> no gate signal
         row["should_decline"] = c["should_decline"]
         rows.append(row)
 
@@ -89,6 +91,7 @@ def evaluate_retrieval(engine: Any, cases: List[Dict[str, Any]], strategy: str =
         "n_retrieval_cases": len(answerable),
         **{f"recall@{k}": mean(f"recall@{k}", answerable) for k in TOP_KS},
         "mrr": mean("mrr", answerable),
+        "prec@5": mean("prec@5", answerable),
         "gate_false_decline_rate": round(sum(r["gated"] for r in ans_all) / len(ans_all), 3) if ans_all else None,
         "gate_unanswerable_caught": round(sum(r["gated"] for r in una) / len(una), 3) if una else None,
         "n_chunks": len(chunks),
