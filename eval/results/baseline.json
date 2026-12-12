@@ -1,0 +1,170 @@
+{
+  "experiment": "baseline",
+  "judge": "ollama/llama3.2:1b",
+  "n_cases": 30,
+  "overall": {
+    "decline_correct": {
+      "mean": 0.767,
+      "n": 30
+    },
+    "latency_ms": {
+      "mean": 7815.106,
+      "n": 30,
+      "p50": 6972
+    },
+    "hallucination_metric": {
+      "mean": 0.407,
+      "n": 30
+    },
+    "answer_relevance_metric": {
+      "mean": 0.712,
+      "n": 30
+    },
+    "context_precision_metric": {
+      "mean": 0.593,
+      "n": 30
+    },
+    "context_recall_metric": {
+      "mean": 0.62,
+      "n": 30
+    },
+    "tool_correct": {
+      "mean": 0.667,
+      "n": 6
+    },
+    "recall_at_5": {
+      "mean": 0.889,
+      "n": 18
+    },
+    "mrr": {
+      "mean": 0.882,
+      "n": 18
+    }
+  },
+  "by_type": {
+    "unanswerable": {
+      "decline_correct": {
+        "mean": 0.333,
+        "n": 6
+      },
+      "latency_ms": {
+        "mean": 5309.598,
+        "n": 6
+      },
+      "hallucination_metric": {
+        "mean": 0.167,
+        "n": 6
+      },
+      "answer_relevance_metric": {
+        "mean": 0.692,
+        "n": 6
+      },
+      "context_precision_metric": {
+        "mean": 0.667,
+        "n": 6
+      },
+      "context_recall_metric": {
+        "mean": 0.567,
+        "n": 6
+      }
+    },
+    "tool": {
+      "tool_correct": {
+        "mean": 0.667,
+        "n": 6
+      },
+      "decline_correct": {
+        "mean": 0.833,
+        "n": 6
+      },
+      "latency_ms": {
+        "mean": 10078.66,
+        "n": 6
+      },
+      "hallucination_metric": {
+        "mean": 0.733,
+        "n": 6
+      },
+      "answer_relevance_metric": {
+        "mean": 0.658,
+        "n": 6
+      },
+      "context_precision_metric": {
+        "mean": 0.567,
+        "n": 6
+      },
+      "context_recall_metric": {
+        "mean": 0.533,
+        "n": 6
+      }
+    },
+    "multi_doc": {
+      "recall_at_5": {
+        "mean": 0.667,
+        "n": 6
+      },
+      "mrr": {
+        "mean": 0.646,
+        "n": 6
+      },
+      "decline_correct": {
+        "mean": 1.0,
+        "n": 6
+      },
+      "latency_ms": {
+        "mean": 8648.426,
+        "n": 6
+      },
+      "hallucination_metric": {
+        "mean": 0.358,
+        "n": 6
+      },
+      "answer_relevance_metric": {
+        "mean": 0.725,
+        "n": 6
+      },
+      "context_precision_metric": {
+        "mean": 0.633,
+        "n": 6
+      },
+      "context_recall_metric": {
+        "mean": 0.65,
+        "n": 6
+      }
+    },
+    "lookup": {
+      "recall_at_5": {
+        "mean": 1.0,
+        "n": 12
+      },
+      "mrr": {
+        "mean": 1.0,
+        "n": 12
+      },
+      "decline_correct": {
+        "mean": 0.833,
+        "n": 12
+      },
+      "latency_ms": {
+        "mean": 7519.423,
+        "n": 12
+      },
+      "hallucination_metric": {
+        "mean": 0.388,
+        "n": 12
+      },
+      "answer_relevance_metric": {
+        "mean": 0.742,
+        "n": 12
+      },
+      "context_precision_metric": {
+        "mean": 0.55,
+        "n": 12
+      },
+      "context_recall_metric": {
+        "mean": 0.675,
+        "n": 12
+      }
+    }
+  }
+}
