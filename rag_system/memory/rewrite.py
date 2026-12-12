@@ -20,8 +20,18 @@ def needs_rewrite(query: str, has_history: bool) -> bool:
 
 
 PROMPT = """Rewrite the user's last question as ONE standalone question that can be understood \
-without the conversation. Keep names, numbers and technical terms exactly. Do not answer it. \
-Output only the question.
+without the conversation. Keep every name, number, error code and technical term from the earlier \
+turns that the question depends on. Do not answer it. Output only the question.
+
+Example 1
+Previous question: What is the SLA for Tier 2 support?
+Last question: And for Tier 3?
+Standalone question: What is the SLA for Tier 3 support?
+
+Example 2
+Previous question: How much is the remote office stipend?
+Last question: Who approves it?
+Standalone question: Who approves the remote office stipend?
 
 Conversation summary: {summary}
 Recent turns:
@@ -29,6 +39,13 @@ Recent turns:
 
 Last question: {query}
 Standalone question:"""
+
+
+def concat_followup(query: str, recent: List[Tuple[str, str]]) -> Tuple[str, bool]:
+    """No-model rewrite: prepend the previous user question. Zero latency, cannot drift."""
+    if not recent:
+        return query, False
+    return f"{recent[-1][0].strip()} {query.strip()}", True
 
 
 def _sane(original: str, rewritten: str) -> bool:

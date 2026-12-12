@@ -123,3 +123,11 @@ def test_rewrite_falls_back_on_garbage_or_failure():
         raise RuntimeError
 
     assert rewrite_followup(boom, "And for Tier 3?", "", []) == ("And for Tier 3?", False)
+
+
+def test_concat_followup_prepends_previous_question_without_a_model():
+    from rag_system.memory import concat_followup
+
+    assert concat_followup("And for Tier 3?", [("What is the SLA for Tier 2 support?", "6h")]) == (
+        "What is the SLA for Tier 2 support? And for Tier 3?", True)
+    assert concat_followup("And for Tier 3?", []) == ("And for Tier 3?", False)

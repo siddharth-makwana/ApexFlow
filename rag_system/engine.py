@@ -27,7 +27,9 @@ from rag_system.clients import BackendApiClient
 from rag_system.config import AppSettings
 from rag_system.llm import ModelRouter
 from rag_system.llm.langchain_adapter import RegistryLLM
-from rag_system.memory import MemoryContext, MemoryService, needs_rewrite, rewrite_followup
+from rag_system.memory import (
+    MemoryContext, MemoryService, concat_followup, needs_rewrite, rewrite_followup,
+)
 from rag_system.memory.facts import FactStore
 from rag_system.models import RetrievalResult, RetrievalStrategy
 from rag_system.profiling import stage
@@ -113,6 +115,7 @@ class RAGConfig:
     memory_mode: str = "rolling"
     memory_history_budget: int = 500
     memory_rewrite_followups: bool = True
+    memory_rewrite_mode: str = "concat"
     memory_long_term_facts: bool = True
 
     local_documents_dir: str = "backend/documents"
@@ -141,6 +144,7 @@ class RAGConfig:
             memory_mode=settings.memory_mode,
             memory_history_budget=settings.memory_history_budget,
             memory_rewrite_followups=settings.memory_rewrite_followups,
+            memory_rewrite_mode=settings.memory_rewrite_mode,
             memory_long_term_facts=settings.memory_long_term_facts,
         )
 
@@ -771,6 +775,7 @@ Response:"""
         api_data: Dict[str, Any],
         api_trace: Optional[List[Dict[str, Any]]] = None,
         mem: Optional[MemoryContext] = None,
+        search_query: Optional[str] = None,
     ) -> Optional[str]:
         """The grounded prompt, or None when nothing can ground an answer (caller declines)."""
         # Relevance gate: if the retrieved chunks cannot ground the question and no tool returned
@@ -778,7 +783,7 @@ Response:"""
         # the lower-ranked ones).
         docs_scored = list(zip(retrieval_result.documents, retrieval_result.scores))
         grounded = not self.reranker or self.is_supported(
-            query, [d.page_content for d, _ in docs_scored], [sc for _, sc in docs_scored]
+            search_query or query, [d.page_content for d, _ in docs_scored], [sc for _, sc in docs_scored]
         )
         relevant = docs_scored if grounded else []
         has_tool_data = any(bool(v) for v in api_data.values())  # [] / {} carry no evidence
@@ -810,7 +815,7 @@ Response:"""
             context=context,
             api_summary=api_summary,
             api_trace_summary=api_trace_summary,
-            query=query,
+            query=query + (f'\n(Restated without the conversation: {search_query})' if search_query and search_query != query else ""),
             no_answer=NO_ANSWER_TEXT,
         )
 
@@ -869,9 +874,12 @@ Response:"""
         search_query, rewritten = query, False
         if self.config.memory_rewrite_followups and needs_rewrite(query, mem.has_history):
             with stage("rewrite"):
-                search_query, rewritten = rewrite_followup(
-                    self.small_complete, query, mem.summary, mem.recent
-                )
+                if self.config.memory_rewrite_mode == "concat":
+                    search_query, rewritten = concat_followup(query, mem.recent)
+                else:
+                    search_query, rewritten = rewrite_followup(
+                        self.small_complete, query, mem.summary, mem.recent
+                    )
 
         retrieval_result = self.retrieve_documents(search_query, strategy)
         api_data: Dict[str, Any] = {}
@@ -881,7 +889,7 @@ Response:"""
             api_data, api_trace = self.call_api_chain(
                 query=search_query, entities=entities, retrieval_context=""
             )
-        prompt = self.build_prompt(search_query, retrieval_result, api_data, api_trace, mem)
+        prompt = self.build_prompt(query, retrieval_result, api_data, api_trace, mem, search_query=search_query)
         return Prepared(
             query=query, search_query=search_query, rewritten=rewritten, retrieval=retrieval_result,
             api_data=api_data, api_trace=api_trace, prompt=prompt,

@@ -61,6 +61,7 @@ class AppSettings(BaseSettings):
     memory_mode: str = "rolling"
     memory_history_budget: int = 500  # tokens of verbatim recent turns before older ones are summarised
     memory_rewrite_followups: bool = True
+    memory_rewrite_mode: str = "concat"  # concat | llm (previous question + follow-up, no model call)
     memory_long_term_facts: bool = True
     max_session_messages: int = 100
     max_query_chars: int = 4000
