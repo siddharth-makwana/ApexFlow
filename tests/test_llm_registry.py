@@ -193,3 +193,49 @@ def test_missing_api_key_is_not_retryable(monkeypatch):
     with pytest.raises(ProviderError) as e:
         OpenAICompatProvider("g", {"base_url": "http://h", "api_key_env": "K"}, Sess(Resp([]))).complete(spec(), MSG)
     assert e.value.retryable is False
+
+
+# ---- abort handling ----------------------------------------------------------
+class ClosableResp(Resp):
+    def __init__(self, lines):
+        super().__init__(lines)
+        self.closed = False
+
+    def close(self):
+        self.closed = True
+
+
+def test_closing_a_stream_closes_the_http_response():
+    lines = [json.dumps({"message": {"content": f"t{i}"}, "done": False}).encode() for i in range(50)]
+    resp = ClosableResp(lines)
+    gen = OllamaProvider("o", {}, Sess(resp)).stream(spec(), MSG)
+    next(gen)
+    assert resp.closed is False
+    gen.close()  # what happens when the client aborts and the SSE generator is closed
+    assert resp.closed is True
+
+
+def test_ollama_gets_the_models_real_context_window():
+    s = Sess(Resp([json.dumps({"message": {"content": "x"}, "done": True}).encode()]))
+    OllamaProvider("o", {}, s).complete(spec(), MSG)
+    assert s.sent[1]["json"]["options"]["num_ctx"] == spec().context_window
+
+
+def test_router_close_propagates_to_provider(router):
+    r, _ = router
+    closed = {"n": 0}
+
+    class Gen(FakeProvider):
+        def stream(self, spec, messages, tools=None, temperature=0.7):
+            try:
+                for i in range(100):
+                    yield Chunk(text=str(i))
+            finally:
+                closed["n"] += 1
+
+    r._providers = {}
+    r._factory = lambda n, c: Gen(n, c)
+    it = r.stream(MSG, "a")
+    next(it)
+    it.close()
+    assert closed["n"] == 1

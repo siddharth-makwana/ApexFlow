@@ -110,9 +110,13 @@ class ModelRouter:
                 started = False
                 try:
                     provider = self._provider(spec.provider)
-                    for chunk in provider.stream(spec, messages, tools, temperature):
-                        started = True
-                        yield spec, chunk
+                    gen = provider.stream(spec, messages, tools, temperature)
+                    try:
+                        for chunk in gen:
+                            started = True
+                            yield spec, chunk
+                    finally:
+                        gen.close()  # on client abort this closes the HTTP response promptly
                     br.success()
                     return
                 except ProviderError as exc:

@@ -82,6 +82,15 @@ class ModelProvider(ABC):
         return key
 
 
+def _close(resp: Any) -> None:
+    close = getattr(resp, "close", None)
+    if close:
+        try:
+            close()
+        except Exception:  # noqa: BLE001 - best effort on teardown
+            pass
+
+
 def _tool_calls(raw: Any, key_args: str = "arguments") -> List[ToolCall]:
     out = []
     for item in raw or []:
@@ -103,24 +112,29 @@ class OllamaProvider(ModelProvider):
             "model": spec.model,
             "messages": messages,
             "stream": True,
-            "options": {"temperature": temperature},
+            # Ollama silently truncates the *front* of an over-long prompt (our grounding rules),
+            # so always tell it the real window.
+            "options": {"temperature": temperature, "num_ctx": spec.context_window},
         }
         if tools and spec.supports_tools:
             body["tools"] = [{"type": "function", "function": t} for t in tools]
         resp = self._post(f"{base}/api/chat", body=body, timeout=spec.timeout_seconds)
-        for line in resp.iter_lines():
-            if not line:
-                continue
-            data = json.loads(line)
-            msg = data.get("message", {})
-            usage = None
-            if data.get("done"):
-                usage = Usage(data.get("prompt_eval_count", 0), data.get("eval_count", 0))
-            yield Chunk(
-                text=msg.get("content", ""),
-                tool_calls=_tool_calls(msg.get("tool_calls")),
-                usage=usage,
-            )
+        try:
+            for line in resp.iter_lines():
+                if not line:
+                    continue
+                data = json.loads(line)
+                msg = data.get("message", {})
+                usage = None
+                if data.get("done"):
+                    usage = Usage(data.get("prompt_eval_count", 0), data.get("eval_count", 0))
+                yield Chunk(
+                    text=msg.get("content", ""),
+                    tool_calls=_tool_calls(msg.get("tool_calls")),
+                    usage=usage,
+                )
+        finally:
+            _close(resp)  # closing the socket is what makes the server stop generating
 
 
 class OpenAICompatProvider(ModelProvider):
@@ -143,34 +157,37 @@ class OpenAICompatProvider(ModelProvider):
             timeout=spec.timeout_seconds,
         )
         partial: Dict[int, Dict[str, Any]] = {}
-        for raw in resp.iter_lines():
-            line = raw.decode() if isinstance(raw, bytes) else raw
-            if not line.startswith("data:"):
-                continue
-            payload = line[5:].strip()
-            if payload == "[DONE]":
-                break
-            data = json.loads(payload)
-            usage = None
-            if data.get("usage"):
-                usage = Usage(
-                    data["usage"].get("prompt_tokens", 0),
-                    data["usage"].get("completion_tokens", 0),
-                )
-            choice = (data.get("choices") or [{}])[0]
-            delta = choice.get("delta", {})
-            for tc in delta.get("tool_calls") or []:  # arguments arrive in fragments
-                slot = partial.setdefault(tc.get("index", 0), {"name": "", "args": "", "id": ""})
-                fn = tc.get("function", {})
-                slot["name"] += fn.get("name") or ""
-                slot["args"] += fn.get("arguments") or ""
-                slot["id"] = tc.get("id") or slot["id"]
-            yield Chunk(text=delta.get("content") or "", usage=usage)
-        if partial:
-            yield Chunk(tool_calls=_tool_calls(
-                [{"id": s["id"], "function": {"name": s["name"], "arguments": s["args"]}}
-                 for _, s in sorted(partial.items())]
-            ))
+        try:
+            for raw in resp.iter_lines():
+                line = raw.decode() if isinstance(raw, bytes) else raw
+                if not line.startswith("data:"):
+                    continue
+                payload = line[5:].strip()
+                if payload == "[DONE]":
+                    break
+                data = json.loads(payload)
+                usage = None
+                if data.get("usage"):
+                    usage = Usage(
+                        data["usage"].get("prompt_tokens", 0),
+                        data["usage"].get("completion_tokens", 0),
+                    )
+                choice = (data.get("choices") or [{}])[0]
+                delta = choice.get("delta", {})
+                for tc in delta.get("tool_calls") or []:  # arguments arrive in fragments
+                    slot = partial.setdefault(tc.get("index", 0), {"name": "", "args": "", "id": ""})
+                    fn = tc.get("function", {})
+                    slot["name"] += fn.get("name") or ""
+                    slot["args"] += fn.get("arguments") or ""
+                    slot["id"] = tc.get("id") or slot["id"]
+                yield Chunk(text=delta.get("content") or "", usage=usage)
+            if partial:
+                yield Chunk(tool_calls=_tool_calls(
+                    [{"id": x["id"], "function": {"name": x["name"], "arguments": x["args"]}}
+                     for _, x in sorted(partial.items())]
+                ))
+        finally:
+            _close(resp)
 
 
 class AnthropicProvider(ModelProvider):
@@ -196,35 +213,38 @@ class AnthropicProvider(ModelProvider):
         headers = {"x-api-key": self._api_key(), "anthropic-version": "2023-06-01"}
         resp = self._post(f"{base}/v1/messages", headers=headers, body=body,
                           timeout=spec.timeout_seconds)
-        blocks: Dict[int, Dict[str, str]] = {}
-        in_tok = out_tok = 0
-        for raw in resp.iter_lines():
-            line = raw.decode() if isinstance(raw, bytes) else raw
-            if not line.startswith("data:"):
-                continue
-            data = json.loads(line[5:].strip())
-            kind = data.get("type")
-            if kind == "message_start":
-                in_tok = data["message"].get("usage", {}).get("input_tokens", 0)
-            elif kind == "content_block_start":
-                cb = data["content_block"]
-                if cb.get("type") == "tool_use":
-                    blocks[data["index"]] = {"name": cb["name"], "id": cb["id"], "args": ""}
-            elif kind == "content_block_delta":
-                d = data["delta"]
-                if d.get("type") == "text_delta":
-                    yield Chunk(text=d["text"])
-                elif d.get("type") == "input_json_delta" and data["index"] in blocks:
-                    blocks[data["index"]]["args"] += d.get("partial_json", "")
-            elif kind == "message_delta":
-                out_tok = data.get("usage", {}).get("output_tokens", out_tok)
-            elif kind == "error":
-                raise ProviderError(f"{self.name}: {data.get('error')}", retryable=True)
-        calls = _tool_calls(
-            [{"id": b["id"], "function": {"name": b["name"], "arguments": b["args"]}}
-             for _, b in sorted(blocks.items())]
-        )
-        yield Chunk(tool_calls=calls, usage=Usage(in_tok, out_tok))
+        try:
+            blocks: Dict[int, Dict[str, str]] = {}
+            in_tok = out_tok = 0
+            for raw in resp.iter_lines():
+                line = raw.decode() if isinstance(raw, bytes) else raw
+                if not line.startswith("data:"):
+                    continue
+                data = json.loads(line[5:].strip())
+                kind = data.get("type")
+                if kind == "message_start":
+                    in_tok = data["message"].get("usage", {}).get("input_tokens", 0)
+                elif kind == "content_block_start":
+                    cb = data["content_block"]
+                    if cb.get("type") == "tool_use":
+                        blocks[data["index"]] = {"name": cb["name"], "id": cb["id"], "args": ""}
+                elif kind == "content_block_delta":
+                    d = data["delta"]
+                    if d.get("type") == "text_delta":
+                        yield Chunk(text=d["text"])
+                    elif d.get("type") == "input_json_delta" and data["index"] in blocks:
+                        blocks[data["index"]]["args"] += d.get("partial_json", "")
+                elif kind == "message_delta":
+                    out_tok = data.get("usage", {}).get("output_tokens", out_tok)
+                elif kind == "error":
+                    raise ProviderError(f"{self.name}: {data.get('error')}", retryable=True)
+            calls = _tool_calls(
+                [{"id": b["id"], "function": {"name": b["name"], "arguments": b["args"]}}
+                 for _, b in sorted(blocks.items())]
+            )
+            yield Chunk(tool_calls=calls, usage=Usage(in_tok, out_tok))
+        finally:
+            _close(resp)
 
 
 PROVIDER_TYPES: Dict[str, Callable[..., ModelProvider]] = {
