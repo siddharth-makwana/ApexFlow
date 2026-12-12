@@ -1,0 +1,443 @@
+[
+  {
+    "key": "baseline",
+    "label": "baseline (1000/200, k=5, rerank, dense 0.5, c=60)",
+    "config": {
+      "chunk_size": 1000,
+      "chunk_overlap": 200,
+      "top_k": 5,
+      "enable_reranking": true,
+      "hybrid_dense_weight": 0.5,
+      "hybrid_rrf_c": 60
+    },
+    "strategy": "hybrid",
+    "recall@1": 0.778,
+    "recall@3": 0.972,
+    "recall@5": 1.0,
+    "mrr": 1.0,
+    "prec@5": 0.244,
+    "gate_false_decline_rate": 0.028,
+    "gate_unanswerable_caught": 0.538,
+    "n_chunks": 11
+  },
+  {
+    "key": "chunk200",
+    "label": "chunk size 200 (overlap 20%)",
+    "config": {
+      "chunk_size": 200,
+      "chunk_overlap": 40,
+      "top_k": 5,
+      "enable_reranking": true,
+      "hybrid_dense_weight": 0.5,
+      "hybrid_rrf_c": 60
+    },
+    "strategy": "hybrid",
+    "recall@1": 0.583,
+    "recall@3": 0.722,
+    "recall@5": 0.833,
+    "mrr": 0.868,
+    "prec@5": 0.239,
+    "gate_false_decline_rate": 0.028,
+    "gate_unanswerable_caught": 0.538,
+    "n_chunks": 57
+  },
+  {
+    "key": "chunk350",
+    "label": "chunk size 350 (overlap 20%)",
+    "config": {
+      "chunk_size": 350,
+      "chunk_overlap": 70,
+      "top_k": 5,
+      "enable_reranking": true,
+      "hybrid_dense_weight": 0.5,
+      "hybrid_rrf_c": 60
+    },
+    "strategy": "hybrid",
+    "recall@1": 0.722,
+    "recall@3": 0.917,
+    "recall@5": 0.972,
+    "mrr": 0.972,
+    "prec@5": 0.25,
+    "gate_false_decline_rate": 0.028,
+    "gate_unanswerable_caught": 0.538,
+    "n_chunks": 31
+  },
+  {
+    "key": "chunk500",
+    "label": "chunk size 500 (overlap 20%)",
+    "config": {
+      "chunk_size": 500,
+      "chunk_overlap": 100,
+      "top_k": 5,
+      "enable_reranking": true,
+      "hybrid_dense_weight": 0.5,
+      "hybrid_rrf_c": 60
+    },
+    "strategy": "hybrid",
+    "recall@1": 0.75,
+    "recall@3": 0.944,
+    "recall@5": 0.972,
+    "mrr": 0.972,
+    "prec@5": 0.261,
+    "gate_false_decline_rate": 0.0,
+    "gate_unanswerable_caught": 0.538,
+    "n_chunks": 23
+  },
+  {
+    "key": "chunk750",
+    "label": "chunk size 750 (overlap 20%)",
+    "config": {
+      "chunk_size": 750,
+      "chunk_overlap": 150,
+      "top_k": 5,
+      "enable_reranking": true,
+      "hybrid_dense_weight": 0.5,
+      "hybrid_rrf_c": 60
+    },
+    "strategy": "hybrid",
+    "recall@1": 0.778,
+    "recall@3": 0.972,
+    "recall@5": 0.972,
+    "mrr": 1.0,
+    "prec@5": 0.239,
+    "gate_false_decline_rate": 0.0,
+    "gate_unanswerable_caught": 0.538,
+    "n_chunks": 14
+  },
+  {
+    "key": "chunk2000",
+    "label": "chunk size 2000 (overlap 20%)",
+    "config": {
+      "chunk_size": 2000,
+      "chunk_overlap": 400,
+      "top_k": 5,
+      "enable_reranking": true,
+      "hybrid_dense_weight": 0.5,
+      "hybrid_rrf_c": 60
+    },
+    "strategy": "hybrid",
+    "recall@1": 0.806,
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "mrr": 0.986,
+    "prec@5": 0.233,
+    "gate_false_decline_rate": 0.278,
+    "gate_unanswerable_caught": 0.692,
+    "n_chunks": 6
+  },
+  {
+    "key": "k3",
+    "label": "top_k 3",
+    "config": {
+      "chunk_size": 1000,
+      "chunk_overlap": 200,
+      "top_k": 3,
+      "enable_reranking": true,
+      "hybrid_dense_weight": 0.5,
+      "hybrid_rrf_c": 60
+    },
+    "strategy": "hybrid",
+    "recall@1": 0.778,
+    "recall@3": 1.0,
+    "recall@5": 1.0,
+    "mrr": 1.0,
+    "prec@5": 0.407,
+    "gate_false_decline_rate": 0.028,
+    "gate_unanswerable_caught": 0.538,
+    "n_chunks": 11
+  },
+  {
+    "key": "k8",
+    "label": "top_k 8",
+    "config": {
+      "chunk_size": 1000,
+      "chunk_overlap": 200,
+      "top_k": 8,
+      "enable_reranking": true,
+      "hybrid_dense_weight": 0.5,
+      "hybrid_rrf_c": 60
+    },
+    "strategy": "hybrid",
+    "recall@1": 0.778,
+    "recall@3": 0.972,
+    "recall@5": 1.0,
+    "mrr": 1.0,
+    "prec@5": 0.244,
+    "gate_false_decline_rate": 0.028,
+    "gate_unanswerable_caught": 0.538,
+    "n_chunks": 11
+  },
+  {
+    "key": "norerank",
+    "label": "reranker off",
+    "config": {
+      "chunk_size": 1000,
+      "chunk_overlap": 200,
+      "top_k": 5,
+      "enable_reranking": false,
+      "hybrid_dense_weight": 0.5,
+      "hybrid_rrf_c": 60
+    },
+    "strategy": "hybrid",
+    "recall@1": 0.722,
+    "recall@3": 0.917,
+    "recall@5": 1.0,
+    "mrr": 0.954,
+    "prec@5": 0.244,
+    "gate_false_decline_rate": null,
+    "gate_unanswerable_caught": null,
+    "n_chunks": 11
+  },
+  {
+    "key": "dense0.0",
+    "label": "fusion weight dense=0.0 (bm25=1.0)",
+    "config": {
+      "chunk_size": 1000,
+      "chunk_overlap": 200,
+      "top_k": 5,
+      "enable_reranking": true,
+      "hybrid_dense_weight": 0.0,
+      "hybrid_rrf_c": 60
+    },
+    "strategy": "hybrid",
+    "recall@1": 0.778,
+    "recall@3": 0.972,
+    "recall@5": 1.0,
+    "mrr": 1.0,
+    "prec@5": 0.244,
+    "gate_false_decline_rate": 0.028,
+    "gate_unanswerable_caught": 0.538,
+    "n_chunks": 11
+  },
+  {
+    "key": "dense0.3",
+    "label": "fusion weight dense=0.3 (bm25=0.7)",
+    "config": {
+      "chunk_size": 1000,
+      "chunk_overlap": 200,
+      "top_k": 5,
+      "enable_reranking": true,
+      "hybrid_dense_weight": 0.3,
+      "hybrid_rrf_c": 60
+    },
+    "strategy": "hybrid",
+    "recall@1": 0.778,
+    "recall@3": 0.972,
+    "recall@5": 1.0,
+    "mrr": 1.0,
+    "prec@5": 0.244,
+    "gate_false_decline_rate": 0.028,
+    "gate_unanswerable_caught": 0.538,
+    "n_chunks": 11
+  },
+  {
+    "key": "dense0.7",
+    "label": "fusion weight dense=0.7 (bm25=0.3)",
+    "config": {
+      "chunk_size": 1000,
+      "chunk_overlap": 200,
+      "top_k": 5,
+      "enable_reranking": true,
+      "hybrid_dense_weight": 0.7,
+      "hybrid_rrf_c": 60
+    },
+    "strategy": "hybrid",
+    "recall@1": 0.778,
+    "recall@3": 0.972,
+    "recall@5": 1.0,
+    "mrr": 1.0,
+    "prec@5": 0.244,
+    "gate_false_decline_rate": 0.028,
+    "gate_unanswerable_caught": 0.538,
+    "n_chunks": 11
+  },
+  {
+    "key": "dense1.0",
+    "label": "fusion weight dense=1.0 (bm25=0.0)",
+    "config": {
+      "chunk_size": 1000,
+      "chunk_overlap": 200,
+      "top_k": 5,
+      "enable_reranking": true,
+      "hybrid_dense_weight": 1.0,
+      "hybrid_rrf_c": 60
+    },
+    "strategy": "hybrid",
+    "recall@1": 0.778,
+    "recall@3": 0.972,
+    "recall@5": 1.0,
+    "mrr": 1.0,
+    "prec@5": 0.244,
+    "gate_false_decline_rate": 0.028,
+    "gate_unanswerable_caught": 0.538,
+    "n_chunks": 11
+  },
+  {
+    "key": "nr_dense0.0",
+    "label": "reranker OFF, fusion dense=0.0 (bm25=1.0)",
+    "config": {
+      "chunk_size": 1000,
+      "chunk_overlap": 200,
+      "top_k": 5,
+      "enable_reranking": false,
+      "hybrid_dense_weight": 0.0,
+      "hybrid_rrf_c": 60
+    },
+    "strategy": "hybrid",
+    "recall@1": 0.667,
+    "recall@3": 0.806,
+    "recall@5": 0.889,
+    "mrr": 0.924,
+    "prec@5": 0.222,
+    "gate_false_decline_rate": null,
+    "gate_unanswerable_caught": null,
+    "n_chunks": 11
+  },
+  {
+    "key": "nr_dense0.3",
+    "label": "reranker OFF, fusion dense=0.3 (bm25=0.7)",
+    "config": {
+      "chunk_size": 1000,
+      "chunk_overlap": 200,
+      "top_k": 5,
+      "enable_reranking": false,
+      "hybrid_dense_weight": 0.3,
+      "hybrid_rrf_c": 60
+    },
+    "strategy": "hybrid",
+    "recall@1": 0.694,
+    "recall@3": 0.861,
+    "recall@5": 0.889,
+    "mrr": 0.949,
+    "prec@5": 0.222,
+    "gate_false_decline_rate": null,
+    "gate_unanswerable_caught": null,
+    "n_chunks": 11
+  },
+  {
+    "key": "nr_dense0.5",
+    "label": "reranker OFF, fusion dense=0.5 (bm25=0.5)",
+    "config": {
+      "chunk_size": 1000,
+      "chunk_overlap": 200,
+      "top_k": 5,
+      "enable_reranking": false,
+      "hybrid_dense_weight": 0.5,
+      "hybrid_rrf_c": 60
+    },
+    "strategy": "hybrid",
+    "recall@1": 0.722,
+    "recall@3": 0.917,
+    "recall@5": 1.0,
+    "mrr": 0.954,
+    "prec@5": 0.244,
+    "gate_false_decline_rate": null,
+    "gate_unanswerable_caught": null,
+    "n_chunks": 11
+  },
+  {
+    "key": "nr_dense0.7",
+    "label": "reranker OFF, fusion dense=0.7 (bm25=0.3)",
+    "config": {
+      "chunk_size": 1000,
+      "chunk_overlap": 200,
+      "top_k": 5,
+      "enable_reranking": false,
+      "hybrid_dense_weight": 0.7,
+      "hybrid_rrf_c": 60
+    },
+    "strategy": "hybrid",
+    "recall@1": 0.75,
+    "recall@3": 0.917,
+    "recall@5": 1.0,
+    "mrr": 0.968,
+    "prec@5": 0.244,
+    "gate_false_decline_rate": null,
+    "gate_unanswerable_caught": null,
+    "n_chunks": 11
+  },
+  {
+    "key": "nr_dense1.0",
+    "label": "reranker OFF, fusion dense=1.0 (bm25=0.0)",
+    "config": {
+      "chunk_size": 1000,
+      "chunk_overlap": 200,
+      "top_k": 5,
+      "enable_reranking": false,
+      "hybrid_dense_weight": 1.0,
+      "hybrid_rrf_c": 60
+    },
+    "strategy": "hybrid",
+    "recall@1": 0.722,
+    "recall@3": 0.972,
+    "recall@5": 1.0,
+    "mrr": 0.972,
+    "prec@5": 0.244,
+    "gate_false_decline_rate": null,
+    "gate_unanswerable_caught": null,
+    "n_chunks": 11
+  },
+  {
+    "key": "rrfc10",
+    "label": "RRF constant c=10",
+    "config": {
+      "chunk_size": 1000,
+      "chunk_overlap": 200,
+      "top_k": 5,
+      "enable_reranking": true,
+      "hybrid_dense_weight": 0.5,
+      "hybrid_rrf_c": 10
+    },
+    "strategy": "hybrid",
+    "recall@1": 0.778,
+    "recall@3": 0.972,
+    "recall@5": 1.0,
+    "mrr": 1.0,
+    "prec@5": 0.244,
+    "gate_false_decline_rate": 0.028,
+    "gate_unanswerable_caught": 0.538,
+    "n_chunks": 11
+  },
+  {
+    "key": "rrfc200",
+    "label": "RRF constant c=200",
+    "config": {
+      "chunk_size": 1000,
+      "chunk_overlap": 200,
+      "top_k": 5,
+      "enable_reranking": true,
+      "hybrid_dense_weight": 0.5,
+      "hybrid_rrf_c": 200
+    },
+    "strategy": "hybrid",
+    "recall@1": 0.778,
+    "recall@3": 0.972,
+    "recall@5": 1.0,
+    "mrr": 1.0,
+    "prec@5": 0.244,
+    "gate_false_decline_rate": 0.028,
+    "gate_unanswerable_caught": 0.538,
+    "n_chunks": 11
+  },
+  {
+    "key": "semantic",
+    "label": "dense only (semantic strategy)",
+    "config": {
+      "chunk_size": 1000,
+      "chunk_overlap": 200,
+      "top_k": 5,
+      "enable_reranking": true,
+      "hybrid_dense_weight": 0.5,
+      "hybrid_rrf_c": 60
+    },
+    "strategy": "semantic",
+    "recall@1": 0.778,
+    "recall@3": 0.972,
+    "recall@5": 1.0,
+    "mrr": 1.0,
+    "prec@5": 0.244,
+    "gate_false_decline_rate": 0.028,
+    "gate_unanswerable_caught": 0.538,
+    "n_chunks": 11
+  }
+]

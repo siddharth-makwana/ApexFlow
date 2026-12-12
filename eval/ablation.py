@@ -22,6 +22,9 @@ STUDIES = [
     *[(f"k{k}", f"top_k {k}", {"top_k": k}, "hybrid") for k in (3, 8)],
     ("norerank", "reranker off", {"enable_reranking": False}, "hybrid"),
     *[(f"dense{w}", f"fusion weight dense={w} (bm25={round(1 - w, 1)})", {"hybrid_dense_weight": w}, "hybrid") for w in (0.0, 0.3, 0.7, 1.0)],
+    # With the reranker on, the fusion only chooses the candidate pool (nearly the whole 11-chunk corpus), so the
+    # weights cannot matter. With it off, fusion order is the final order and the weights show up.
+    *[(f"nr_dense{w}", f"reranker OFF, fusion dense={w} (bm25={round(1 - w, 1)})", {"enable_reranking": False, "hybrid_dense_weight": w}, "hybrid") for w in (0.0, 0.3, 0.5, 0.7, 1.0)],
     *[(f"rrfc{c}", f"RRF constant c={c}", {"hybrid_rrf_c": c}, "hybrid") for c in (10, 200)],
     ("semantic", "dense only (semantic strategy)", {}, "semantic"),
 ]
