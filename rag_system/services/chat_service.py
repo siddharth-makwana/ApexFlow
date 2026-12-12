@@ -15,6 +15,12 @@ from werkzeug.utils import secure_filename
 from rag_system.clients import BackendApiClient
 from rag_system.config import AppSettings
 from rag_system.engine import AdvancedRAGEngine, RAGConfig
+from rag_system.llm import ModelRouter, NoModelAvailable
+from rag_system.llm.langchain_adapter import (
+    RequestContext,
+    reset_request_context,
+    set_request_context,
+)
 from rag_system.models import RetrievalStrategy, STRATEGY_DESCRIPTIONS
 from rag_system.storage import InMemorySessionStore, ResponseCache
 
@@ -29,6 +35,7 @@ class ChatService:
         )
         self._response_cache = ResponseCache(max_size=settings.response_cache_size)
         self._backend_client = BackendApiClient(settings)
+        self._router = ModelRouter()
 
         self._engine_lock = threading.Lock()
         self._engine: Optional[AdvancedRAGEngine] = None
@@ -38,11 +45,15 @@ class ChatService:
         return self._session_store
 
     def _cache_key(
-        self, session_id: str | None, query: str, strategy: RetrievalStrategy
-    ) -> tuple[str, str, str]:
+        self,
+        session_id: str | None,
+        query: str,
+        strategy: RetrievalStrategy,
+        model_id: str = "",
+    ) -> tuple[str, str, str, str]:
         normalized_query = " ".join(query.lower().split())
         query_hash = hashlib.sha256(normalized_query.encode("utf-8")).hexdigest()
-        return (session_id or "anonymous", strategy.value, query_hash)
+        return (session_id or "anonymous", strategy.value, model_id, query_hash)
 
     @staticmethod
     def _now_iso() -> str:
@@ -55,7 +66,9 @@ class ChatService:
                     logger.info("Initializing RAG engine instance")
                     config = RAGConfig.from_settings(self._settings)
                     self._engine = AdvancedRAGEngine(
-                        config=config, backend_client=self._backend_client
+                        config=config,
+                        backend_client=self._backend_client,
+                        router=self._router,
                     )
                     self._engine.initialize_from_api()
         return self._engine
@@ -101,6 +114,8 @@ class ChatService:
         strategy: str = "hybrid",
         session_id: str | None = None,
         use_cache: bool = True,
+        model: str | None = None,
+        private: bool = False,
     ) -> Dict[str, Any]:
         clean_query = (query or "").strip()
         if not clean_query:
@@ -112,7 +127,15 @@ class ChatService:
             )
 
         retrieval_strategy = RetrievalStrategy.from_value(strategy)
-        cache_key = self._cache_key(session_id, clean_query, retrieval_strategy)
+        model_id = model or self._router.registry.default_id or ""
+        spec = self._router.registry.get(model_id)
+        if spec is None:
+            raise ValueError(f"Unknown model '{model_id}'")
+        if private and not spec.local:
+            raise ValueError(f"'{model_id}' is a cloud model; Private mode is on")
+        cache_key = self._cache_key(
+            session_id, clean_query, retrieval_strategy, f"{model_id}|{private}"
+        )
 
         if use_cache:
             cached = self._response_cache.get(cache_key)
@@ -124,7 +147,14 @@ class ChatService:
                 }
 
         start = time.perf_counter()
-        result = self.get_engine().query(clean_query, strategy=retrieval_strategy)
+        ctx = RequestContext(model_id=model_id, private=private)
+        token = set_request_context(ctx)
+        try:
+            result = self.get_engine().query(clean_query, strategy=retrieval_strategy)
+        except NoModelAvailable as exc:
+            raise ValueError(f"No model available: {exc}") from exc
+        finally:
+            reset_request_context(token)
         elapsed_ms = round((time.perf_counter() - start) * 1000, 2)
 
         result["metadata"] = {
@@ -133,6 +163,15 @@ class ChatService:
             "latency_ms": elapsed_ms,
             "timestamp": self._now_iso(),
             "api_chain_calls": len(result.get("api_chain_trace", [])),
+            "model": {
+                "requested": model_id,
+                "used": sorted(set(ctx.models_used)),
+                "fallbacks_used": sorted(set(ctx.fallbacks_used)),
+                "private": private,
+                "input_tokens": ctx.input_tokens,
+                "output_tokens": ctx.output_tokens,
+                "cost": round(ctx.cost, 6),
+            },
         }
 
         self._response_cache.set(cache_key, result)
@@ -210,6 +249,17 @@ class ChatService:
                 "api_chain_trace": result.get("api_chain_trace", []),
             },
         }
+
+    def list_models(self, private: bool = False) -> Dict[str, Any]:
+        return {
+            "models": self._router.available(private=private),
+            "default": self._router.registry.default_id,
+            "private": private,
+        }
+
+    def reload_models(self) -> Dict[str, Any]:
+        self._router.registry.reload()
+        return self.list_models()
 
     def get_strategies(self) -> Dict[str, Any]:
         items = []

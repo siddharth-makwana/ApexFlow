@@ -92,3 +92,13 @@ export interface HealthStatus {
   response_cache_size: number;
   request_id: string;
 }
+
+export interface ModelInfo {
+  id: string;
+  display_name: string;
+  provider: string;
+  badge: "Local" | "Cloud";
+  local: boolean;
+  healthy: boolean;
+  supports_tools: boolean;
+}

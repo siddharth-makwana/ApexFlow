@@ -2,6 +2,7 @@ import axios, { AxiosError } from "axios";
 import type {
   ChatResult,
   HealthStatus,
+  ModelInfo,
   SessionData,
   SessionSummary,
   Strategy,
@@ -78,10 +79,25 @@ export async function createSession(): Promise<string> {
   }
 }
 
+export async function fetchModels(
+  privateMode: boolean,
+): Promise<{ models: ModelInfo[]; default: string | null }> {
+  try {
+    const { data } = await client.get("/api/models", {
+      params: { private: privateMode },
+    });
+    return { models: data.models, default: data.default };
+  } catch (error) {
+    throw toError(error);
+  }
+}
+
 export async function sendChatMessage(input: {
   query: string;
   strategy: string;
   sessionId?: string;
+  model?: string;
+  privateMode?: boolean;
 }): Promise<ChatResult> {
   try {
     const { data } = await client.post<{
@@ -91,6 +107,8 @@ export async function sendChatMessage(input: {
       query: input.query,
       strategy: input.strategy,
       session_id: input.sessionId,
+      model: input.model,
+      private: input.privateMode ?? false,
     });
     return data.result;
   } catch (error) {

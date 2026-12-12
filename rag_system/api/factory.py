@@ -210,6 +210,8 @@ def create_app(settings: AppSettings | None = None) -> Tuple[Flask, SocketIO]:
                 query=payload.query,
                 strategy=payload.strategy,
                 session_id=payload.session_id,
+                model=payload.model,
+                private=payload.private,
             )
 
             return (
@@ -319,6 +321,37 @@ def create_app(settings: AppSettings | None = None) -> Tuple[Flask, SocketIO]:
             logger.exception("Error uploading document")
             return _error(str(exc), HTTPStatus.INTERNAL_SERVER_ERROR)
 
+    @app.get("/api/models")
+    def list_models():
+        private = request.args.get("private", "").lower() in {"1", "true", "yes"}
+        return (
+            jsonify(
+                {
+                    "success": True,
+                    **chat_service.list_models(private=private),
+                    "request_id": _get_request_id(),
+                }
+            ),
+            HTTPStatus.OK,
+        )
+
+    @app.post("/api/admin/models/reload")
+    def reload_models():
+        try:
+            return (
+                jsonify(
+                    {
+                        "success": True,
+                        **chat_service.reload_models(),
+                        "request_id": _get_request_id(),
+                    }
+                ),
+                HTTPStatus.OK,
+            )
+        except Exception as exc:
+            logger.exception("models reload failed")
+            return _error(str(exc), HTTPStatus.INTERNAL_SERVER_ERROR)
+
     @app.get("/api/strategies")
     def get_strategies():
         return (
@@ -365,6 +398,8 @@ def create_app(settings: AppSettings | None = None) -> Tuple[Flask, SocketIO]:
         query = (payload.get("query") or "").strip()
         strategy = payload.get("strategy", "hybrid")
         session_id = payload.get("session_id")
+        model = payload.get("model")
+        private = bool(payload.get("private", False))
 
         if not query:
             emit("error", {"message": "Query is required"})
@@ -378,7 +413,11 @@ def create_app(settings: AppSettings | None = None) -> Tuple[Flask, SocketIO]:
             )
 
             result = chat_service.process_chat(
-                query=query, strategy=strategy, session_id=session_id
+                query=query,
+                strategy=strategy,
+                session_id=session_id,
+                model=model,
+                private=private,
             )
             response_text = result["result"]["response"]
 

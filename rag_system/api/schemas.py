@@ -11,6 +11,8 @@ class ChatRequest(BaseModel):
     query: str = Field(min_length=1)
     strategy: str = "hybrid"
     session_id: Optional[str] = None
+    model: Optional[str] = None
+    private: bool = False
 
 
 class OpenAIChatMessage(BaseModel):

@@ -5,6 +5,8 @@ import {
   Box,
   Button,
   Chip,
+  FormControlLabel,
+  Switch,
   CircularProgress,
   Container,
   Divider,
@@ -53,6 +55,7 @@ import {
   listSessions,
   removeSession,
   sendChatMessage,
+  fetchModels,
   uploadDocument,
 } from "../lib/api";
 import type {
@@ -63,6 +66,7 @@ import type {
   SessionData,
   SessionSummary,
   Strategy,
+  ModelInfo,
   SystemInfo,
 } from "../types/chat";
 import Message from "./Message";
@@ -76,6 +80,8 @@ type SnackbarState = {
 const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || window.location.origin;
 const STORAGE_KEYS = {
   strategy: "rag.ui.strategy",
+  model: "rag.ui.model",
+  privateMode: "rag.ui.private",
   websocket: "rag.ui.websocket",
   session: "rag.ui.session",
 };
@@ -221,6 +227,12 @@ const ChatInterface = () => {
     readStorage(STORAGE_KEYS.strategy) ?? "hybrid",
   );
 
+  const [models, setModels] = useState<ModelInfo[]>([]);
+  const [modelId, setModelId] = useState(readStorage(STORAGE_KEYS.model) ?? "");
+  const [privateMode, setPrivateMode] = useState(
+    readStorage(STORAGE_KEYS.privateMode) === "1",
+  );
+
   const [health, setHealth] = useState<HealthStatus | null>(null);
   const [systemInfo, setSystemInfo] = useState<SystemInfo | null>(null);
   const [backendTools, setBackendTools] = useState<string[]>([]);
@@ -341,6 +353,22 @@ const ChatInterface = () => {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, streamBuffer]);
+
+  useEffect(() => {
+    writeStorage(STORAGE_KEYS.privateMode, privateMode ? "1" : "0");
+    fetchModels(privateMode)
+      .then(({ models: list, default: def }) => {
+        setModels(list);
+        setModelId((cur) =>
+          list.some((m) => m.id === cur) ? cur : (list[0]?.id ?? def ?? ""),
+        );
+      })
+      .catch(() => setModels([]));
+  }, [privateMode]);
+
+  useEffect(() => {
+    if (modelId) writeStorage(STORAGE_KEYS.model, modelId);
+  }, [modelId]);
 
   useEffect(() => {
     writeStorage(STORAGE_KEYS.strategy, strategy);
@@ -646,7 +674,13 @@ const ChatInterface = () => {
 
   const sendViaRest = useCallback(
     async (query: string) => {
-      const result = await sendChatMessage({ query, strategy, sessionId });
+      const result = await sendChatMessage({
+        query,
+        strategy,
+        sessionId,
+        model: modelId || undefined,
+        privateMode,
+      });
 
       setMessages((prev) => [
         ...prev,
@@ -662,7 +696,7 @@ const ChatInterface = () => {
         },
       ]);
     },
-    [sessionId, strategy],
+    [sessionId, strategy, modelId, privateMode],
   );
 
   const handleSend = async () => {
@@ -698,6 +732,8 @@ const ChatInterface = () => {
           query,
           session_id: sessionId,
           strategy,
+          model: modelId || undefined,
+          private: privateMode,
         });
       } else {
         await sendViaRest(query);
@@ -1144,6 +1180,50 @@ const ChatInterface = () => {
               pr: { lg: 0.5 },
             }}
           >
+            <Paper
+              elevation={0}
+              sx={{
+                p: 2,
+                borderRadius: SIDEBAR_CARD_RADIUS,
+                border: "1px solid var(--outline)",
+                backgroundColor: "rgba(255,255,255,0.76)",
+              }}
+            >
+              <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1 }}>
+                Model
+              </Typography>
+              <FormControl fullWidth size="small" sx={{ mb: 1 }}>
+                <InputLabel>Model</InputLabel>
+                <Select
+                  label="Model"
+                  value={models.some((m) => m.id === modelId) ? modelId : ""}
+                  onChange={(event) => setModelId(event.target.value)}
+                  disabled={isInitializing || models.length === 0}
+                >
+                  {models.map((m) => (
+                    <MenuItem key={m.id} value={m.id}>
+                      {m.display_name}
+                      <Chip
+                        size="small"
+                        label={m.badge}
+                        color={m.local ? "success" : "default"}
+                        sx={{ ml: 1 }}
+                      />
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+              <FormControlLabel
+                control={
+                  <Switch
+                    checked={privateMode}
+                    onChange={(e) => setPrivateMode(e.target.checked)}
+                  />
+                }
+                label="Private mode (local models only)"
+              />
+            </Paper>
+
             <Paper
               elevation={0}
               sx={{

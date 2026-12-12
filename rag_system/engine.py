@@ -16,7 +16,6 @@ from langchain.prompts import PromptTemplate
 from langchain.schema import Document
 from langchain.text_splitter import RecursiveCharacterTextSplitter
 from langchain.retrievers import EnsembleRetriever
-from langchain_community.llms import Ollama
 from langchain_community.retrievers import BM25Retriever
 from langchain_community.vectorstores import Chroma
 from langchain_huggingface import HuggingFaceEmbeddings
@@ -24,6 +23,8 @@ from sentence_transformers import CrossEncoder
 
 from rag_system.clients import BackendApiClient
 from rag_system.config import AppSettings
+from rag_system.llm import ModelRouter
+from rag_system.llm.langchain_adapter import RegistryLLM
 from rag_system.models import RetrievalResult, RetrievalStrategy
 from rag_system.services.agentic_orchestrator import AgenticApiOrchestrator
 
@@ -83,8 +84,10 @@ class AdvancedRAGEngine:
         self,
         config: Optional[RAGConfig] = None,
         backend_client: Optional[BackendApiClient] = None,
+        router: Optional[ModelRouter] = None,
     ):
         self.config = config or RAGConfig()
+        self.router = router or ModelRouter()
         self.backend_client = backend_client
 
         logger.info("Initializing Advanced RAG Engine")
@@ -114,9 +117,9 @@ class AdvancedRAGEngine:
             encode_kwargs={"normalize_embeddings": True},
         )
 
-    def _init_llm(self) -> Ollama:
-        logger.info("Initializing LLM: {}", self.config.llm_model)
-        return Ollama(model=self.config.llm_model, temperature=0.7)
+    def _init_llm(self) -> RegistryLLM:
+        logger.info("Initializing registry-backed LLM")
+        return RegistryLLM(router=self.router, temperature=0.7)
 
     def _init_reranker(self) -> CrossEncoder:
         logger.info("Loading re-ranker model: {}", self.config.rerank_model)
