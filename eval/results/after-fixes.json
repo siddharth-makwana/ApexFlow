@@ -1,110 +1,110 @@
 {
-  "experiment": "baseline",
-  "judge": "ollama/llama3.2:1b",
+  "experiment": "after-fixes",
+  "judge": "gemini/gemini-3.5-flash-lite",
   "n_cases": 30,
   "overall": {
     "decline_correct": {
-      "mean": 0.767,
+      "mean": 0.867,
       "n": 30
     },
     "latency_ms": {
-      "mean": 7815.106,
+      "mean": 1762.201,
       "n": 30,
-      "p50": 6972
+      "p50": 1588
     },
     "hallucination_metric": {
-      "mean": 0.407,
+      "mean": 0.297,
       "n": 30
     },
     "answer_relevance_metric": {
-      "mean": 0.712,
+      "mean": 0.79,
       "n": 30
     },
     "context_precision_metric": {
-      "mean": 0.593,
+      "mean": 0.78,
       "n": 30
     },
     "context_recall_metric": {
-      "mean": 0.62,
+      "mean": 0.807,
       "n": 30
     },
     "tool_correct": {
-      "mean": 0.667,
+      "mean": 1.0,
       "n": 6
     },
     "recall_at_5": {
-      "mean": 0.889,
+      "mean": 1.0,
       "n": 18
     },
     "mrr": {
-      "mean": 0.882,
+      "mean": 0.899,
       "n": 18
     }
   },
   "by_type": {
     "unanswerable": {
       "decline_correct": {
-        "mean": 0.333,
-        "n": 6
-      },
-      "latency_ms": {
-        "mean": 5309.598,
-        "n": 6
-      },
-      "hallucination_metric": {
-        "mean": 0.167,
-        "n": 6
-      },
-      "answer_relevance_metric": {
-        "mean": 0.692,
-        "n": 6
-      },
-      "context_precision_metric": {
         "mean": 0.667,
         "n": 6
       },
+      "latency_ms": {
+        "mean": 774.155,
+        "n": 6
+      },
+      "hallucination_metric": {
+        "mean": 0.333,
+        "n": 6
+      },
+      "answer_relevance_metric": {
+        "mean": 0.833,
+        "n": 6
+      },
+      "context_precision_metric": {
+        "mean": 0.833,
+        "n": 6
+      },
       "context_recall_metric": {
-        "mean": 0.567,
+        "mean": 0.833,
         "n": 6
       }
     },
     "tool": {
       "tool_correct": {
-        "mean": 0.667,
+        "mean": 1.0,
         "n": 6
       },
       "decline_correct": {
-        "mean": 0.833,
+        "mean": 0.667,
         "n": 6
       },
       "latency_ms": {
-        "mean": 10078.66,
+        "mean": 2372.397,
         "n": 6
       },
       "hallucination_metric": {
-        "mean": 0.733,
+        "mean": 0.333,
         "n": 6
       },
       "answer_relevance_metric": {
-        "mean": 0.658,
+        "mean": 0.683,
         "n": 6
       },
       "context_precision_metric": {
-        "mean": 0.567,
+        "mean": 0.667,
         "n": 6
       },
       "context_recall_metric": {
-        "mean": 0.533,
+        "mean": 0.667,
         "n": 6
       }
     },
     "multi_doc": {
       "recall_at_5": {
-        "mean": 0.667,
+        "mean": 1.0,
         "n": 6
       },
       "mrr": {
-        "mean": 0.646,
+        "mean": 0.697,
         "n": 6
       },
       "decline_correct": {
@@ -112,23 +112,23 @@
         "n": 6
       },
       "latency_ms": {
-        "mean": 8648.426,
+        "mean": 2197.676,
         "n": 6
       },
       "hallucination_metric": {
-        "mean": 0.358,
+        "mean": 0.5,
         "n": 6
       },
       "answer_relevance_metric": {
-        "mean": 0.725,
+        "mean": 0.7,
         "n": 6
       },
       "context_precision_metric": {
-        "mean": 0.633,
+        "mean": 0.667,
         "n": 6
       },
       "context_recall_metric": {
-        "mean": 0.65,
+        "mean": 0.75,
         "n": 6
       }
     },
@@ -142,27 +142,27 @@
         "n": 12
       },
       "decline_correct": {
-        "mean": 0.833,
+        "mean": 1.0,
         "n": 12
       },
       "latency_ms": {
-        "mean": 7519.423,
+        "mean": 1733.389,
         "n": 12
       },
       "hallucination_metric": {
-        "mean": 0.388,
+        "mean": 0.158,
         "n": 12
       },
       "answer_relevance_metric": {
-        "mean": 0.742,
+        "mean": 0.867,
         "n": 12
       },
       "context_precision_metric": {
-        "mean": 0.55,
+        "mean": 0.867,
         "n": 12
       },
       "context_recall_metric": {
-        "mean": 0.675,
+        "mean": 0.892,
         "n": 12
       }
     }

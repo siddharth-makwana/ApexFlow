@@ -13,6 +13,9 @@ Run (Opik self-hosted from github.com/comet-ml/opik, `./opik.sh`; Ollama running
 
 Needs `pip install opik` (use a separate venv; litellm pins tokenizers differently from this project).
 
+Current results: see `results/COMPARISON.txt` (before-fixes vs after-fixes, Gemini judge).
+The first baseline (1B judge, polluted index) was removed as invalid.
+
 Caveat: Hallucination / Answer Relevance / Context Precision / Context Recall are LLM-judge scores.
 The baseline used a 1B local judge, which is weak (it scored unanswerable questions the model
 answered anyway as low-hallucination). Treat judge numbers as indicative until calibrated against
