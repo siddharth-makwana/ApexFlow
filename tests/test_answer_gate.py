@@ -1,3 +1,5 @@
+import threading
+from collections import OrderedDict
 from types import SimpleNamespace
 
 from rag_system.engine import NO_ANSWER_TEXT, AdvancedRAGEngine, RAGConfig
@@ -8,7 +10,8 @@ def make_engine(reranker=True):
     e = AdvancedRAGEngine.__new__(AdvancedRAGEngine)
     e.config = RAGConfig(min_relevance_score=0.0)
     e.reranker = object() if reranker else None
-    e.memory = SimpleNamespace(load_memory_variables=lambda _: {}, save_context=lambda *a, **k: None)
+    e._memories = OrderedDict()
+    e._memory_lock = threading.Lock()
     e.llm = None
     return e
 

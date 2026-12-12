@@ -123,7 +123,6 @@ def main() -> None:
     @opik.track(name="apexflow_rag")
     def task(item: Dict[str, Any]) -> Dict[str, Any]:
         q = item["input"]
-        engine.memory.clear()  # engine memory is global; isolate cases from each other
         t0 = time.perf_counter()
         retrieval = engine.retrieve_documents(q, RetrievalStrategy.HYBRID)
         texts = [d.page_content for d in retrieval.documents]

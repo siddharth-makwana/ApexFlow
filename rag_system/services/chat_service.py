@@ -100,6 +100,8 @@ class ChatService:
         return self._session_store.get_session(session_id)
 
     def delete_session(self, session_id: str) -> bool:
+        if self._engine is not None:
+            self._engine.forget_session(session_id)
         return self._session_store.delete_session(session_id)
 
     def list_sessions(self) -> Dict[str, Any]:
@@ -152,7 +154,9 @@ class ChatService:
         timings = profiling.start()
         token = set_request_context(ctx)
         try:
-            result = self.get_engine().query(clean_query, strategy=retrieval_strategy)
+            result = self.get_engine().query(
+                clean_query, strategy=retrieval_strategy, session_id=session_id
+            )
         except NoModelAvailable as exc:
             raise ValueError(f"No model available: {exc}") from exc
         finally:

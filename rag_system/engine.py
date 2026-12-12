@@ -3,6 +3,8 @@ from __future__ import annotations
 import io
 import json
 import re
+import threading
+from collections import OrderedDict
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -30,6 +32,7 @@ from rag_system.profiling import stage
 from rag_system.services.agentic_orchestrator import AgenticApiOrchestrator
 
 
+MAX_SESSIONS_IN_MEMORY = 500
 QUESTION_WORDS = {"What", "Which", "Who", "Whose", "Where", "When", "How", "Why", "Tell", "Give",
                   "Show", "Does", "Do", "Is", "Are", "Can", "Could", "Please", "List", "Find"}
 COMPANY_SUFFIXES = {"Labs", "Inc", "Corp", "LLC", "Ltd", "Technologies", "Capital", "Partners",
@@ -111,11 +114,9 @@ class AdvancedRAGEngine:
         self.llm = self._init_llm()
         self.reranker = self._init_reranker() if self.config.enable_reranking else None
 
-        self.memory = ConversationBufferWindowMemory(
-            memory_key=self.config.memory_key,
-            k=self.config.max_memory_length,
-            return_messages=False,
-        )
+        # Conversation memory is per session: one engine serves every user.
+        self._memories: "OrderedDict[str, ConversationBufferWindowMemory]" = OrderedDict()
+        self._memory_lock = threading.Lock()
 
         self.vector_store: Optional[Chroma] = None
         self.bm25_retriever: Optional[BM25Retriever] = None
@@ -124,6 +125,31 @@ class AdvancedRAGEngine:
         self.api_orchestrator = (
             AgenticApiOrchestrator(self.backend_client) if self.backend_client else None
         )
+
+    def _new_memory(self) -> ConversationBufferWindowMemory:
+        return ConversationBufferWindowMemory(
+            memory_key=self.config.memory_key,
+            k=self.config.max_memory_length,
+            return_messages=False,
+        )
+
+    def _memory_for(self, session_id: Optional[str]) -> ConversationBufferWindowMemory:
+        """Memory for one session. No session id -> a throwaway, so nothing is shared."""
+        if not session_id:
+            return self._new_memory()
+        with self._memory_lock:
+            mem = self._memories.get(session_id)
+            if mem is None:
+                mem = self._memories[session_id] = self._new_memory()
+                while len(self._memories) > MAX_SESSIONS_IN_MEMORY:
+                    self._memories.popitem(last=False)  # evict least recently created
+            else:
+                self._memories.move_to_end(session_id)
+            return mem
+
+    def forget_session(self, session_id: str) -> None:
+        with self._memory_lock:
+            self._memories.pop(session_id, None)
 
     def _init_embeddings(self) -> HuggingFaceEmbeddings:
         logger.info("Loading embedding model: {}", self.config.embedding_model)
@@ -630,6 +656,7 @@ Return one sub-query per line."""
         retrieval_result: RetrievalResult,
         api_data: Dict[str, Any],
         api_trace: Optional[List[Dict[str, Any]]] = None,
+        session_id: Optional[str] = None,
     ) -> str:
         # Relevance gate: drop chunks the reranker scores as unrelated. If nothing
         # relevant is left and no tool returned data, there is nothing to ground an answer.
@@ -651,7 +678,8 @@ Return one sub-query per line."""
             )
 
         context = "\n---\n".join(context_parts) or "(no documents matched; the answer is in External Data below)"
-        history = self.memory.load_memory_variables({}).get(self.config.memory_key, "")
+        memory = self._memory_for(session_id)
+        history = memory.load_memory_variables({}).get(self.config.memory_key, "")
 
         api_summary = ""
         if api_data:
@@ -714,7 +742,7 @@ Response:"""
             )
             if NO_ANSWER_TEXT.lower().rstrip(".") in response.lower():
                 response = NO_ANSWER_TEXT  # model declined (possibly with rambling around it)
-            self.memory.save_context({"input": query}, {"output": response})
+            memory.save_context({"input": query}, {"output": response})
             return response
         except Exception as exc:
             logger.error("Error generating LLM response: {}", exc)
@@ -740,6 +768,7 @@ Response:"""
         query: str,
         strategy: RetrievalStrategy = RetrievalStrategy.HYBRID,
         use_api_chain: bool = True,
+        session_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         retrieval_result = self.retrieve_documents(query, strategy)
 
@@ -757,7 +786,7 @@ Response:"""
             )
 
         response = self.generate_response(
-            query, retrieval_result, api_data, api_trace=api_trace
+            query, retrieval_result, api_data, api_trace=api_trace, session_id=session_id
         )
 
         return {
