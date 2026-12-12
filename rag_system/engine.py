@@ -26,6 +26,7 @@ from rag_system.config import AppSettings
 from rag_system.llm import ModelRouter
 from rag_system.llm.langchain_adapter import RegistryLLM
 from rag_system.models import RetrievalResult, RetrievalStrategy
+from rag_system.profiling import stage
 from rag_system.services.agentic_orchestrator import AgenticApiOrchestrator
 
 
@@ -355,19 +356,21 @@ Return one sub-query per line."""
         query: str,
         strategy: RetrievalStrategy = RetrievalStrategy.HYBRID,
     ) -> RetrievalResult:
-        if strategy == RetrievalStrategy.SEMANTIC:
-            documents = self._semantic_retrieval(query)
-        elif strategy == RetrievalStrategy.HYBRID:
-            documents = self._hybrid_retrieval(query)
-        elif strategy == RetrievalStrategy.MULTI_QUERY:
-            documents = self._multi_query_retrieval(query)
-        elif strategy == RetrievalStrategy.DECOMPOSED:
-            documents = self._decomposed_retrieval(query)
-        else:
-            documents = self._semantic_retrieval(query)
+        with stage("retrieval"):
+            if strategy == RetrievalStrategy.SEMANTIC:
+                documents = self._semantic_retrieval(query)
+            elif strategy == RetrievalStrategy.HYBRID:
+                documents = self._hybrid_retrieval(query)
+            elif strategy == RetrievalStrategy.MULTI_QUERY:
+                documents = self._multi_query_retrieval(query)
+            elif strategy == RetrievalStrategy.DECOMPOSED:
+                documents = self._decomposed_retrieval(query)
+            else:
+                documents = self._semantic_retrieval(query)
 
         if self.config.enable_reranking and documents:
-            documents, scores = self._rerank_documents(query, documents)
+            with stage("rerank"):
+                documents, scores = self._rerank_documents(query, documents)
         else:
             scores = [1.0] * len(documents)
 
@@ -508,15 +511,17 @@ Return one sub-query per line."""
         if not self.backend_client or not self.api_orchestrator:
             return {}, []
 
-        llm_seed_calls = self._plan_tool_calls_with_llm(
-            query=query, entities=entities, retrieval_context=retrieval_context
-        )
-        return self.api_orchestrator.execute(
-            query=query,
-            entities=entities,
-            retrieval_context=retrieval_context,
-            seed_calls=llm_seed_calls,
-        )
+        with stage("tool_plan"):
+            llm_seed_calls = self._plan_tool_calls_with_llm(
+                query=query, entities=entities, retrieval_context=retrieval_context
+            )
+        with stage("tool_calls"):
+            return self.api_orchestrator.execute(
+                query=query,
+                entities=entities,
+                retrieval_context=retrieval_context,
+                seed_calls=llm_seed_calls,
+            )
 
     def _plan_tool_calls_with_llm(
         self,

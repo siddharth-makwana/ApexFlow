@@ -15,6 +15,7 @@ from werkzeug.utils import secure_filename
 from rag_system.clients import BackendApiClient
 from rag_system.config import AppSettings
 from rag_system.engine import AdvancedRAGEngine, RAGConfig
+from rag_system import profiling
 from rag_system.llm import ModelRouter, NoModelAvailable
 from rag_system.llm.langchain_adapter import (
     RequestContext,
@@ -148,6 +149,7 @@ class ChatService:
 
         start = time.perf_counter()
         ctx = RequestContext(model_id=model_id, private=private)
+        timings = profiling.start()
         token = set_request_context(ctx)
         try:
             result = self.get_engine().query(clean_query, strategy=retrieval_strategy)
@@ -163,6 +165,7 @@ class ChatService:
             "latency_ms": elapsed_ms,
             "timestamp": self._now_iso(),
             "api_chain_calls": len(result.get("api_chain_trace", [])),
+            "timings": timings.as_dict(),
             "model": {
                 "requested": model_id,
                 "used": sorted(set(ctx.models_used)),

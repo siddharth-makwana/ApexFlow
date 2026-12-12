@@ -12,6 +12,7 @@ except Exception:  # pragma: no cover - fallback for minimal test envs
     logger = logging.getLogger(__name__)
 
 from rag_system.clients import BackendApiClient
+from rag_system.profiling import stage
 
 
 @dataclass
@@ -58,7 +59,8 @@ class AgenticApiOrchestrator:
             index += 1
             key = self._result_key(tool_call.tool, tool_call.params)
             try:
-                result = self._client.run_tool(tool_call.tool, **tool_call.params)
+                with stage(f"tool:{tool_call.tool}"):
+                    result = self._client.run_tool(tool_call.tool, **tool_call.params)
                 if result is not None:
                     api_data[key] = result
                     trace.append(

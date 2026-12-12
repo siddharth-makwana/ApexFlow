@@ -5,7 +5,7 @@ from typing import Any, Dict, List
 import requests
 from tenacity import (
     retry,
-    retry_if_exception_type,
+    retry_if_exception,
     stop_after_attempt,
     wait_exponential,
 )
@@ -20,6 +20,14 @@ except Exception:  # pragma: no cover - fallback for minimal test envs
     logger = logging.getLogger(__name__)
 
 
+def _is_transient(exc: BaseException) -> bool:
+    """Retry network faults and 5xx/429; a 4xx (e.g. 404 not found) will never succeed."""
+    if isinstance(exc, requests.HTTPError):
+        status = exc.response.status_code if exc.response is not None else 0
+        return status >= 500 or status == 429
+    return isinstance(exc, requests.RequestException)
+
+
 class BackendApiClient:
     """Client for backend routes used by the agentic RAG orchestrator."""
 
@@ -31,7 +39,7 @@ class BackendApiClient:
     @retry(
         stop=stop_after_attempt(3),
         wait=wait_exponential(multiplier=0.5, min=0.5, max=3),
-        retry=retry_if_exception_type(requests.RequestException),
+        retry=retry_if_exception(_is_transient),
         reraise=True,
     )
     def _get(
@@ -70,7 +78,7 @@ class BackendApiClient:
     @retry(
         stop=stop_after_attempt(3),
         wait=wait_exponential(multiplier=0.5, min=0.5, max=3),
-        retry=retry_if_exception_type(requests.RequestException),
+        retry=retry_if_exception(_is_transient),
         reraise=True,
     )
     def download_documents_zip(self) -> bytes:

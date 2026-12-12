@@ -7,7 +7,7 @@ from typing import Any, List, Optional
 
 from langchain_core.language_models.llms import LLM
 
-from rag_system.llm.router import ModelRouter
+from rag_system.profiling import stage
 
 
 @dataclass
@@ -46,12 +46,13 @@ class RegistryLLM(LLM):
 
     def _call(self, prompt: str, stop: Optional[List[str]] = None, run_manager=None, **kw) -> str:
         ctx = _ctx.get() or RequestContext()
-        result = self.router.complete(
-            [{"role": "user", "content": prompt}],
-            ctx.model_id,
-            private=ctx.private,
-            temperature=self.temperature,
-        )
+        with stage("llm_call"):
+            result = self.router.complete(
+                [{"role": "user", "content": prompt}],
+                ctx.model_id,
+                private=ctx.private,
+                temperature=self.temperature,
+            )
         ctx.models_used.append(result.model_id)
         ctx.fallbacks_used.extend(result.fallbacks_used)
         ctx.input_tokens += result.usage.input_tokens
