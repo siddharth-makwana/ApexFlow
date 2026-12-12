@@ -2,10 +2,11 @@
 
 Read this first when resuming. Source plan: "ApexFlow upgrade plan" PDF (Dec 11 2026), 5 steps:
 1 model registry, 2 streaming + memory, 3 eval suite (Opik), 4 production layer, 5 voice.
-Branch: `claude/advisor-opus-be087c`. Last updated 2026-12-13.
+Branch: `claude/advisor-opus-be087c`. Last updated 2026-12-13 (Step 2 done, see below).
 
 ## Standing rules from the user
-- **Do not start Step 2 (streaming and memory) until the user says so.**
+- Step 2 was started on the user's go-ahead ("Step 2. Read docs/PROGRESS.md first..."). **Do not start Step 3-5 work beyond what exists until the user says so.**
+- **Before any Opik eval run check that all Supabase and Opik containers are healthy. Never stop any container again without telling the user first.** (Docker has only 7.75 GiB; ClickHouse was OOM-killed twice earlier.)
 - Free usage only: no paid models or paid tiers anywhere. Gemini judge uses the free tier only; stop and
   report if the daily free quota runs out.
 - Ask before stopping any container that is not ours (Opik's own containers are fine). Supabase stacks
@@ -53,6 +54,58 @@ Branch: `claude/advisor-opus-be087c`. Last updated 2026-12-13.
 8. Gate on best chunk only + stop truncating tool results to 200 chars (both caused regressions in the first "after" run).
 - Earlier: f2b6959 `run.py` starts without DEBUG=true; 99828c6 stop retrying 404s (p50 13.1s -> 4.2s) + per-stage timings.
 
+### Step 2: streaming + memory (commits after 874f70a, newest last)
+Prelude fixes found while measuring: answer gate no longer declines short on-topic questions
+("What is the refund policy?" scored -6; now two-signal gate: hard decline < -8, weak score needs every salient
+query word in the retrieved text; 0 false declines on 28 answerable, 4/6 unanswerable caught); `_dedupe_calls`
+500 on list-valued tool params; `llm_temperature` setting.
+- **Streaming backend.** `engine.prepare()` (memory, follow-up rewrite, retrieval, tools, prompt) is separate from
+  answering. `ChatService.stream_chat` yields typed events `tool_call*, sources, token*, done | error`;
+  `POST /api/chat/stream` (SSE; `Cache-Control: no-cache, no-transform`, `X-Accel-Buffering: no`). Request context
+  is set INSIDE the generator (a test checks Private mode survives lazy iteration). `done.final_text` is the canonical
+  text (decline normalisation) and the client replaces its buffer with it. Abort (client closes) closes the router
+  stream -> provider generator -> HTTP response; nothing is saved to memory/session store/cache on cancel.
+  Flask-SocketIO runs in `threading` mode, so a sync generator streams fine.
+  Verified live: `curl -N` shows tokens ~10 ms apart; abort after 5 tokens ended the Ollama request at 514 ms and
+  Ollama logged `cancel task` / slot release; next request TTFT 0.2 s.
+- **num_ctx.** Ollama adapter now passes `spec.context_window`. Proven: a 4842-token prompt with `num_ctx=2048` reports
+  `prompt_eval_count=1026` (front of the prompt silently dropped, answer lost the planted fact); with 8192 all 4842
+  tokens are counted. chars/4 over-estimates English by ~40% (conservative).
+- **nginx.** `frontend/nginx.conf` has `location = /api/chat/stream` (`proxy_buffering off`, `gzip off`,
+  `proxy_read_timeout 300s`). NOT tested against a real nginx (no image locally; did not pull one). The repo's nginx
+  proxies straight to Flask, not Express, so the plan's "Express proxy" note maps to this location. Vite dev proxy
+  (`/api` -> :5001) passes SSE through unbuffered (checked in the browser).
+- **Memory** (`rag_system/memory/`): short-term turns within a token budget (`MEMORY_HISTORY_BUDGET`, default 500, chars/4),
+  rolling summary by the local model after `done` in a background thread (never on TTFT), long-term facts in a separate
+  Chroma collection `user_facts` (not `rag_documents`), per-user via an anonymous browser id (`user_id`, localStorage;
+  not auth, that is Step 4), dedupe by cosine >= 0.85, instruction-like facts rejected, top 3 retrieved. Fail open.
+  Memory/doc/tool text is labelled untrusted data in the prompt. Declines/errors are not remembered.
+  Follow-up rewrite runs only when the session has history AND the question is short/anaphoric. Response cache is
+  skipped when the session has history or a user id.
+  **Deviation from the plan: summaries live in process memory (LRU 500 sessions), not MongoDB.** `rag-mongodb` is this
+  project's compose container but the Flask service has no Mongo client; lost on restart. Move to Mongo in Step 4.
+  `MEMORY_MODE=rolling|full|off`, `MEMORY_REWRITE_MODE=concat|llm`, `MEMORY_REWRITE_FOLLOWUPS`, `MEMORY_LONG_TERM_FACTS`.
+- **Frontend.** `src/lib/sse.ts` (fetch + ReadableStream; EventSource can't POST/abort), `src/lib/framePacer.ts`
+  (rAF pacer, speeds up with backlog, toggle in the model card), Stop button -> AbortController, REST fallback only when
+  the stream route is unreachable. `window.__apexStreamLog` holds per-commit timestamps. `npm test` runs node tests.
+  The old websocket chat path is no longer used for chat (socket code still present for the connection banner).
+
+### Step 2 measurements (all local `llama3.2:1b`, stub backend; scripts in `eval/`, no Opik needed)
+| Metric | Before | After | Notes |
+|---|---|---|---|
+| TTFT p50, 30 questions | 735 / 1058 ms (REST, two runs: time to full answer) | 235 / 231 ms (two runs) | includes ~6 instant declines |
+| TTFT p95 | 2118 / 2634 ms | 337 / 322 ms | n=30 so p95 is the 2nd-worst |
+| Follow-up accuracy (12 follow-up turns, 10 LLM-drafted conversations, substring scoring, temp 0) | memory off 0.417 (5/12) | history, no rewrite 0.667; **concat rewrite 0.750 (9/12)**; 1B LLM rewrite 0.417 | n=12, one question = 8 pp; differences are small |
+| Prompt tokens, 12-turn conversation (Ollama prompt_eval_count) | full history: mean 1413, last-4 mean 1645 | rolling summary: mean 1355 (-4%), last-4 mean 1469 (-10.7%) | summary only kicked in at turn 9 (history is small next to ~1000 retrieved-context tokens); one conversation |
+| Render smoothness, real browser, local model | unpaced std of commit gaps 3.1 ms (n=6) | paced 2.3 ms (n=3) | no meaningful difference: local tokens already arrive evenly. Many runs dropped (pane hidden stalls rAF) |
+| Render smoothness, SYNTHETIC bursty arrivals (10 tokens / 167 ms) | unpaced 48.1 ms | paced 0 ms | fake clock simulation, not a browser/network measurement |
+| 30 single-turn cases, non-judge metrics, temp 0 | decline 0.867, tool 1.0, R@5 1.0, MRR 0.899 | decline 0.833, tool 1.0, R@5 1.0, MRR 0.899 | judge metrics NOT re-run (needs the user's Gemini key); decline -1 case unattributed (temp 0 vs 0.7 or gate) |
+Findings: the 1B rewriter drifted ("In which time zone?" -> "What is the current time zone?"), so the default is the
+no-model `concat` rewrite (previous question + follow-up, used for retrieval/gate/tools; the original question stays in
+the prompt). Memory helps on follow-ups but the effect is within noise of n=12. Stop verified in the browser (partial text
+kept and marked stopped; server saved nothing). Resume bullet: only the TTFT numbers are solid; do not claim smoothness
+or token savings beyond what the table says.
+
 ## Results (`eval/results/COMPARISON.txt`; same 30 cases, same harness, Gemini 3.5 flash-lite judge)
 | metric | before | after |
 |---|---|---|
@@ -94,8 +147,15 @@ Needs Docker (Opik self-hosted), Ollama with `llama3.2:1b`, the project venv, an
 - Unit tests: `.venv/bin/python -m pytest tests -q` (judge tests need opik, otherwise skipped).
 - Delete `chroma_db/` if retrieval looks odd (it is gitignored runtime data).
 
+## Step 2 known gaps
+- nginx stream route untested on real nginx; summaries are in process (lost on restart); facts extraction relies on a
+  first-person regex then the 1B model (not measured for precision); background summarising competes with the next
+  request for Ollama; multi-turn set is small (n=12 follow-ups) and Claude-drafted; the 30-case judge metrics were not
+  re-run after Step 2 (no free-tier key available in this session); Anthropic adapter and cloud models were not
+  exercised through the stream path live (unit tests only); run `npm test` and `npx tsc --noEmit` in `frontend/`.
+- Scripts: `eval/bench_ttft.py`, `eval/run_multiturn.py`, `eval/bench_tokens.py`, results in `eval/results/`
+  (`ttft-*.json`, `multiturn-*.json`, `tokens-*.json`).
+
 ## Next (only when the user says go)
-Step 2: SSE streaming with typed events + frame pacer + Stop (AbortController) + memory (short-term, rolling summary,
-long-term facts in ChromaDB, follow-up rewriting, fail-open, memory as data not instructions). Measure TTFT p50/p95
-before/after, render smoothness, multi-turn accuracy with memory off vs on (needs multi-turn eval cases), prompt
-tokens with rolling summary vs full history. Use the existing eval harness for before/after.
+Step 3 (eval suite proper: calibrate the judge against hand labels, CI-style regression gate, more cases) and
+Step 4 (production layer: auth, Mongo-backed summaries, rate limits per user). Step 5 voice.

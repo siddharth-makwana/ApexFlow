@@ -21,3 +21,7 @@ The baseline used a 1B local judge, which is weak (it scored unanswerable questi
 answered anyway as low-hallucination). Treat judge numbers as indicative until calibrated against
 hand labels. Opik's Hallucination is 0 = none, 1 = hallucinated.
 `bench_latency.py` measures p50 and a per-stage breakdown over 10 requests.
+
+Step 2 scripts (no Opik/judge): `bench_ttft.py` (TTFT p50/p95, rest vs stream), `run_multiturn.py` (10 LLM-drafted
+conversations in `multiturn.jsonl`, scored by expected substrings), `bench_tokens.py` (prompt tokens, full vs rolling).
+Set `LLM_TEMPERATURE=0` for reproducible runs.
