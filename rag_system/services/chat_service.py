@@ -282,7 +282,7 @@ class ChatService:
                 text = "".join(parts)
 
             # Only a completed answer is remembered/saved: a cancelled stream never gets here.
-            final_text = engine.finalize_answer(text)
+            final_text = engine.finalize_answer(text, prep.n_docs, prep.prompt)
             engine.commit_turn(session_id, user_id, query, final_text)
             if session_id:
                 self._session_store.append_message(

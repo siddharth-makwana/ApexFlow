@@ -55,6 +55,12 @@ class AppSettings(BaseSettings):
     # Hybrid fusion: weighted reciprocal-rank fusion over (dense, BM25). dense_weight 0 = BM25 only, 1 = dense only.
     hybrid_dense_weight: float = 0.5
     hybrid_rrf_c: int = 60
+    # Which retrieved chunks reach the prompt: always the best `context_min_chunks`, plus any other chunk whose
+    # reranker score is within `context_score_margin` of the best (0 = keep all). Cuts the noise chunks a 1B model mixes in.
+    context_min_chunks: int = 2
+    context_score_margin: float = 9.0
+    answer_split_parts: bool = False  # list the sub-questions of a compound question in the prompt
+    answer_prompt_version: str = "v2"  # v1 = Step 2 prompt (kept so before/after is reproducible)
     enable_reranking: bool = True
     enable_hybrid_search: bool = True
 
