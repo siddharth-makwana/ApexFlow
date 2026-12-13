@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import VoicePanel from "./VoicePanel";
+import MicRoundedIcon from "@mui/icons-material/MicRounded";
 import {
   Alert,
   AppBar,
@@ -246,6 +248,7 @@ const ChatInterface = () => {
 
   const [models, setModels] = useState<ModelInfo[]>([]);
   const [modelId, setModelId] = useState(readStorage(STORAGE_KEYS.model) ?? "");
+  const [voiceOpen, setVoiceOpen] = useState(false);
   const [privateMode, setPrivateMode] = useState(
     readStorage(STORAGE_KEYS.privateMode) === "1",
   );
@@ -1532,6 +1535,7 @@ const ChatInterface = () => {
         }}
       >
         <Container maxWidth="xl" sx={{ py: 1.5 }}>
+          {voiceOpen && <VoicePanel privateMode={privateMode} />}
           <Stack
             direction={{ xs: "column", md: "row" }}
             spacing={1}
@@ -1551,6 +1555,15 @@ const ChatInterface = () => {
                 onClick={() => fileInputRef.current?.click()}
               >
                 Upload
+              </Button>
+            </Tooltip>
+            <Tooltip title="Talk to ApexFlow (voice call)">
+              <Button
+                variant={voiceOpen ? "contained" : "outlined"}
+                startIcon={<MicRoundedIcon />}
+                onClick={() => setVoiceOpen((v) => !v)}
+              >
+                Voice
               </Button>
             </Tooltip>
             <TextField
