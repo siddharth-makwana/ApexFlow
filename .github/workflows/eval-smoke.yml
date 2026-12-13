@@ -2,10 +2,16 @@ name: eval-smoke
 # Deterministic retrieval + answer-gate regression check. No LLM, no judge, no secrets, no paid services.
 # Fails the build if eval/thresholds.json is violated. The nightly job runs every retrieval case.
 on:
+  push:
+    branches: ["claude/**", temp-master, master]
   pull_request:
   schedule:
     - cron: "17 3 * * *"
   workflow_dispatch:
+
+concurrency:
+  group: eval-smoke-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   smoke:
