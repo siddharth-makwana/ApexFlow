@@ -1,0 +1,26 @@
+{
+  "judge": "gemini-free",
+  "n_labelled": 50,
+  "correct": {
+    "n": 50,
+    "agreement": 0.94,
+    "kappa": 0.854,
+    "confusion_judge_vs_human": {
+      "tp": 34,
+      "tn": 13,
+      "fp": 2,
+      "fn": 1
+    }
+  },
+  "faithful": {
+    "n": 50,
+    "agreement": 0.84,
+    "kappa": 0.606,
+    "confusion_judge_vs_human": {
+      "tp": 32,
+      "tn": 10,
+      "fp": 6,
+      "fn": 2
+    }
+  }
+}

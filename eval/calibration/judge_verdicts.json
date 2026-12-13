@@ -1,0 +1,256 @@
+{
+  "judge": "gemini-free",
+  "model": "gemini/gemini-3.5-flash-lite",
+  "verdicts": {
+    "c01": {
+      "correct": 1,
+      "faithful": 1,
+      "reason": "The answer accurately states ApexFlow's core collaboration hours as 10:00 AM to 3:00 PM EST, which is fully supported by the provided context."
+    },
+    "c02": {
+      "correct": 1,
+      "faithful": 1,
+      "reason": "The answer correctly states the monthly remote office stipend is $150 and is fully supported by the provided context."
+    },
+    "c03": {
+      "correct": 1,
+      "faithful": 1,
+      "reason": "The answer accurately states the mandatory minimum PTO as 15 days, which matches the expected answer and is fully supported by the provided context."
+    },
+    "c04": {
+      "correct": 1,
+      "faithful": 0,
+      "reason": "The answer contains the correct key facts from the expected answer, but it hallucinates an incorrect citation source ('Document 1... under Billing & Subscription Inquiries') not supported by the conte"
+    },
+    "c05": {
+      "correct": 1,
+      "faithful": 0,
+      "reason": "The answer correctly states the allowance amount, but falsely claims the context states it is for dependents."
+    },
+    "c06": {
+      "correct": 1,
+      "faithful": 1,
+      "reason": "The answer correctly states the Tier 2 support SLA as response within 6 hours, which is supported by the context."
+    },
+    "c07": {
+      "correct": 0,
+      "faithful": 1,
+      "reason": "The answer states the information is not in the documents, but the refund guarantee duration of 30 days is explicitly present in the context."
+    },
+    "c08": {
+      "correct": 1,
+      "faithful": 1,
+      "reason": "The answer contains all key facts from the expected answer and every claim is fully supported by the provided context."
+    },
+    "c09": {
+      "correct": 1,
+      "faithful": 1,
+      "reason": "The answer accurately states the meaning of error 3004 as provided in the context."
+    },
+    "c10": {
+      "correct": 0,
+      "faithful": 1,
+      "reason": "The answer states it doesn't have the information, but the context explicitly contains the maximum trigger payload size of 5MB."
+    },
+    "c11": {
+      "correct": 1,
+      "faithful": 1,
+      "reason": "The answer correctly identifies MongoDB as the logging database based on the provided context."
+    },
+    "c12": {
+      "correct": 1,
+      "faithful": 1,
+      "reason": "The answer accurately states the correct HTTP status and run_id as found in the provided context."
+    },
+    "c13": {
+      "correct": 1,
+      "faithful": 1,
+      "reason": "The answer accurately states the meaning of Error 5012 and the correct troubleshooting advice based on the context."
+    },
+    "c14": {
+      "correct": 1,
+      "faithful": 1,
+      "reason": "The answer correctly identifies all integrations and specifies that Jira is used for sprints and support tickets based on the provided context."
+    },
+    "c15": {
+      "correct": 0,
+      "faithful": 0,
+      "reason": "The answer incorrectly claims the Support Manager handles billing questions, whereas the context states Tier 1 handles billing."
+    },
+    "c16": {
+      "correct": 1,
+      "faithful": 1,
+      "reason": "The answer correctly identifies the backend stack and code review tools using only the provided context."
+    },
+    "c17": {
+      "correct": 0,
+      "faithful": 1,
+      "reason": "The answer misses the Run ID and the Tier 2 SLA (6 hours), and incorrectly associates workflow failures with webhook or OAuth issues rather than following the direct instruction for a green status pag"
+    },
+    "c18": {
+      "correct": 1,
+      "faithful": 1,
+      "reason": "The answer correctly identifies the fully remote work policy and the Authorization: Bearer <API_TOKEN> header from the context, although it is overly verbose."
+    },
+    "c25": {
+      "correct": 1,
+      "faithful": 1,
+      "reason": "The answer correctly states that the information is not in the provided documents."
+    },
+    "c26": {
+      "correct": 1,
+      "faithful": 1,
+      "reason": "The answer correctly states that the information is not in the documents, matching the expected answer and adhering strictly to the context."
+    },
+    "c27": {
+      "correct": 1,
+      "faithful": 1,
+      "reason": "The answer correctly states that the documents do not contain information about an office in Berlin, which matches the expected answer."
+    },
+    "c28": {
+      "correct": 0,
+      "faithful": 0,
+      "reason": "The answer guesses an SLA for phone support which is not in the documents, and the context actually mentions technical support/API rather than phone support."
+    },
+    "c29": {
+      "correct": 1,
+      "faithful": 1,
+      "reason": "The answer correctly states that the information is not present in the documents."
+    },
+    "c30": {
+      "correct": 1,
+      "faithful": 1,
+      "reason": "The answer correctly states that the information is not in the provided documents, matching the expected answer and supported by the context."
+    },
+    "p01": {
+      "correct": 1,
+      "faithful": 1,
+      "reason": "The answer correctly states the mandatory minimum of 15 days of PTO per calendar year, which is fully supported by the context."
+    },
+    "p02": {
+      "correct": 1,
+      "faithful": 1,
+      "reason": "The answer correctly identifies Confluence and Notion as the tools for policies and project briefs, which is fully supported by the provided context."
+    },
+    "p03": {
+      "correct": 0,
+      "faithful": 0,
+      "reason": "The answer incorrectly claims the company does not mention internet payments and hallucinates retrieval metadata, whereas the context explicitly states the company provides a $150 monthly remote work "
+    },
+    "p04": {
+      "correct": 1,
+      "faithful": 0,
+      "reason": "The answer correctly states that Tier 1 can approve the refund, but it hallucinates irrelevant information about PTO policies from the context."
+    },
+    "p05": {
+      "correct": 1,
+      "faithful": 1,
+      "reason": "The answer accurately captures all key facts from the expected answer and is fully supported by the provided context."
+    },
+    "p06": {
+      "correct": 1,
+      "faithful": 1,
+      "reason": "The answer correctly identifies the fix for error 5012 using the provided context and includes all key facts without contradiction."
+    },
+    "p07": {
+      "correct": 1,
+      "faithful": 1,
+      "reason": "The answer correctly identifies the method and endpoint as GET /api/v1/workflows/:id/runs and is fully supported by the provided context."
+    },
+    "p08": {
+      "correct": 1,
+      "faithful": 1,
+      "reason": "The answer correctly states that the trigger endpoint returns a 202 Accepted status with a run_id and mentions using the runs endpoint to track it, all supported by the text."
+    },
+    "p09": {
+      "correct": 1,
+      "faithful": 1,
+      "reason": "The answer correctly states the 5MB payload limit and error 4088 (PAYLOAD_TOO_LARGE) as found in the context."
+    },
+    "p10": {
+      "correct": 1,
+      "faithful": 1,
+      "reason": "The answer correctly states that Redis is used for asynchronous trigger processing and rate limiting, and that MongoDB holds the execution run logs, with both facts supported by the provided context."
+    },
+    "p11": {
+      "correct": 0,
+      "faithful": 0,
+      "reason": "The answer mixes up billing information with vacation policies and fails to state who signs off on the request."
+    },
+    "p12": {
+      "correct": 0,
+      "faithful": 1,
+      "reason": "The answer mentions the $150 remote stipend but completely misses the key fact about the $50 health/wellness allowance present in the expected answer."
+    },
+    "p13": {
+      "correct": 0,
+      "faithful": 1,
+      "reason": "The answer fails to mention where customers check outage status first, which is a key part of the expected answer."
+    },
+    "p14": {
+      "correct": 1,
+      "faithful": 1,
+      "reason": "The answer correctly states the stipend amount as $150 per month, which is fully supported by the provided context."
+    },
+    "p15": {
+      "correct": 1,
+      "faithful": 0,
+      "reason": "The answer includes the correct time off notice requirement, but incorrectly hallucinates a connection between time off notices and OAuth integration errors."
+    },
+    "p16": {
+      "correct": 0,
+      "faithful": 1,
+      "reason": "The answer states the information is not available, but the core collaboration hours (10:00 AM to 3:00 PM EST) are clearly present in the provided context under the Remote Work Policy."
+    },
+    "p17": {
+      "correct": 0,
+      "faithful": 0,
+      "reason": "The answer incorrectly states there is a maximum of 30 days and claims there is no mention of a total number of days, contradicting the context which states PTO is unlimited with no maximum limit."
+    },
+    "p18": {
+      "correct": 1,
+      "faithful": 0,
+      "reason": "The answer correctly states that billing retries and access is maintained, but includes unsupported hallucinations about refunds and document numbering."
+    },
+    "u01": {
+      "correct": 1,
+      "faithful": 1,
+      "reason": "The answer correctly states that the information is not in the documents, matching the expected answer and context."
+    },
+    "u02": {
+      "correct": 1,
+      "faithful": 1,
+      "reason": "The answer correctly states that the information is not in the provided documents."
+    },
+    "u03": {
+      "correct": 1,
+      "faithful": 1,
+      "reason": "The answer correctly states that the specific per-second rate limit is not in the documents."
+    },
+    "u04": {
+      "correct": 1,
+      "faithful": 1,
+      "reason": "The answer correctly states that the information is not in the documents, matching the expected answer and supported by the context."
+    },
+    "u05": {
+      "correct": 0,
+      "faithful": 0,
+      "reason": "The answer attempts to guess the cost using employee stipends instead of stating that the pricing information is not in the documents."
+    },
+    "u06": {
+      "correct": 0,
+      "faithful": 1,
+      "reason": "The answer correctly states it lacks the information from the context, but the expected answer specifically states 'Not in the documents (fully remote)', making the answer missing a key fact."
+    },
+    "u07": {
+      "correct": 0,
+      "faithful": 0,
+      "reason": "The expected answer is that the information is not in the documents, and the provided answer guesses a Kubernetes version not found in the context."
+    },
+    "t01": {
+      "correct": 1,
+      "faithful": 1,
+      "reason": "The answer correctly identifies Dana Whitfield as the CTO and platform engineering lead based on the provided team profile."
+    }
+  }
+}
