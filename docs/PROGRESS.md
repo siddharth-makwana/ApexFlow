@@ -479,7 +479,7 @@ changelog; Groq rate-limit docs; Gemini rate-limit docs (exact free numbers not 
 ### What was built (each item its own commit, tests with it; full suite 224 passed, 1 skipped)
 | Item | What | Tests |
 |---|---|---|
-| 4.1 Auth | argon2id, 15-min JWT + 7-day rotating refresh in httpOnly SameSite cookies, replay of a used refresh token revokes the family, roles re-read from the DB on every request, per-IP and per-email login throttle, CSRF origin check, body `user_id` ignored when auth is on, admin-only upload/reload, Socket.IO requires the cookie, **open sign-up off** (403), accounts only from `SEED_USERS`/script | `tests/test_auth.py` (32) |
+| 4.1 Auth | argon2id, 15-min JWT + 7-day rotating refresh in httpOnly SameSite cookies, replay of a used refresh token revokes the family, roles re-read from the DB on every request, per-IP and per-email login throttle, CSRF origin check, body `user_id` ignored when auth is on, admin-only upload/reload, Socket.IO requires the cookie, **open sign-up off** (403), accounts only from `SEED_USERS`/script | `tests/test_auth.py` (31) |
 | 4.2 Access tags | every chunk tagged `public` or `user:<id>`; filter inside Chroma and per-scope BM25; only admins upload on the public demo, per-user private docs implemented and tested (`allow_user_uploads`) | `tests/test_access_control.py` (14); I removed the Chroma filter and 7 of them failed |
 | 4.3 Rate limits | Redis sliding window (atomic Lua), per user and per IP, stricter for cloud models, global per-minute guard + per-user and global daily budget, 429 + `Retry-After`, **cloud fails closed when Redis is down** | `tests/test_limits.py` (19, incl. concurrency and outage) |
 | 4.4 Caching | exact answer cache + semantic cache + embedding cache, keyed on model, strategy, privacy, corpus fingerprint, prompt version; cached answers replay through the paced SSE stream; only context-free turns | `tests/test_cache.py` (21) |
@@ -533,6 +533,36 @@ The user approved creating the Hugging Face Space, but Chrome was not signed in 
 1. **Approval to create the Hugging Face Space** (account action; free CPU Space). I will not create it without your yes. Forum reports say free CPU Spaces were refused for some accounts since ~Jul 2026 (unverified): if creation is refused, the fallback is Oracle Always Free (2 OCPU / 12 GB per InfoQ, unconfirmed) and **I will ask before any Oracle sign-up**.
 2. After the Space exists: set its secrets `JWT_SECRET`, `SEED_USERS` (from `~/.apexflow-demo-users.env`), `GROQ_API_KEY`, `GEMINI_API_KEY`, `METRICS_TOKEN`; then open `/api/admin/client-ip` to confirm `TRUSTED_PROXY_HOPS`.
 3. Image build here took ~35 min on the loaded machine (CPU torch + requirements; later builds are cached). GitHub Actions image build was not added (the Space builds from the Dockerfile itself).
+
+## Real-model end-to-end test in Docker (2026-12-14)
+`eval/e2e_real.py` against the Docker image (`apexflow:dev`, `PUBLIC_DEMO` registry, seeded `tester1/tester2/admin@apexflow.test`
+accounts from `scripts/seed_users.py`), with the user's existing free Groq and Gemini keys passed as env (never written anywhere).
+Container A had both real keys; container B had an **invalid Groq key** (Groq answers 401, so it spends no Groq quota) and the real Gemini key.
+Raw results: `eval/results/e2e-real-docker.json`. Both containers were removed afterwards (only mine, by name).
+
+| check | result |
+|---|---|
+| Sign-in, `/api/models` | cookie login worked; shows exactly `groq-gpt-oss`, `gemini-flash-lite` |
+| REST answer ("core collaboration hours") | correct (10:00 AM-3:00 PM EST, cites Document 1), model `groq-gpt-oss`, 837 ms, 789 in / 132 out tokens |
+| Same question again | **exact cache hit, 4 ms, 0 model calls** |
+| Streamed answer ("SLA for Tier 2") | correct (6 hours), 21 token events, **TTFT 695 ms**, total 723 ms |
+| Follow-up in the same session ("And for Tier 3?") | correct (24 hours; it also restated Tier 2), memory showed `turns_seen 1`, TTFT 773 ms |
+| Same Tier 2 question in a NEW session | **cache replay: TTFT 6 ms, total 15 ms**, 0 model calls |
+| Rate limit (8 cached repeats right after) | 1 allowed, **7 blocked with 429**, `Retry-After: 58`; the earlier 5 requests in that minute used up the per-user cloud window (6/min) |
+| Groq fails -> Gemini (container B, real Gemini) | answered correctly ("30-day money-back guarantee"), `model used = gemini-flash-lite`, `fallbacks_used = [groq-gpt-oss]`, TTFT 1,637 ms (includes the failed Groq attempt) |
+**Real model calls used: 3 Groq (answers) + 1 Gemini (fallback) = 4; the invalid-key Groq call was rejected, not billed against quota.**
+Tokens (container A, Groq): 3,119 in / 584 out. Cache events A: 3 exact hits, 2 exact misses; rate-limit rejections A: 4 by user window + 4 by IP window.
+Limits of this test: n is tiny (one run, a handful of questions), so these are functional confirmations, not latency distributions; latency
+includes this Mac's load; the semantic cache was not exercised with a real paraphrase; Groq/Gemini quota was not read back from the providers
+(the count above is the app's own counter).
+**Bugs this test found (both fixed, regression test added):** the metrics counted the Gemini fallback call as a Groq call (labelled the requested
+model instead of the model that answered; the saved `counters_B` in the JSON shows the old wrong label and is annotated);
+and `_count_llm_call` now counts one call per model actually used. Docker Desktop was not running when I started; I started the app
+(I stopped no containers).
+
+## Resume numbers
+`docs/RESUME_NUMBERS.md`: every bracket in the plan's Step 1-4 resume bullets filled from a measurement, or marked NOT MEASURED / not available
+(fallback success rate %, Recall@5 improvement, stage-level Opik tracing, "deployed"). Step 5 not started.
 
 ## Step 2 known gaps
 - nginx stream route untested on real nginx; summaries are in process (lost on restart); facts extraction relies on a

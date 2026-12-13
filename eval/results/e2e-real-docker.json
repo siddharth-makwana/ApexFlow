@@ -1,0 +1,162 @@
+{
+  "date": "2026-12-14 03:57",
+  "note": "real Groq + Gemini free tiers through the Docker image",
+  "models": [
+    "groq-gpt-oss",
+    "gemini-flash-lite"
+  ],
+  "q1_first": {
+    "status": 200,
+    "ms": 837,
+    "answer": "ApexFlow\u2019s core collaboration hours are **10:00\u202fAM to 3:00\u202fPM Eastern Standard Time (EST)** [Document\u202f1].",
+    "cache_hit": false,
+    "cache_kind": null,
+    "model": [
+      "groq-gpt-oss"
+    ],
+    "fallbacks_used": [],
+    "in_tok": 789,
+    "out_tok": 132,
+    "sources": [
+      "apexflow_employee_handbook.txt",
+      "apexflow_customer_support_runbook.txt",
+      "apexflow_product_specs.txt"
+    ],
+    "guardrails": []
+  },
+  "q1_repeat": {
+    "status": 200,
+    "ms": 4,
+    "answer": "ApexFlow\u2019s core collaboration hours are **10:00\u202fAM to 3:00\u202fPM Eastern Standard Time (EST)** [Document\u202f1].",
+    "cache_hit": true,
+    "cache_kind": "exact",
+    "model": [],
+    "fallbacks_used": [],
+    "in_tok": 0,
+    "out_tok": 0,
+    "sources": [
+      "apexflow_employee_handbook.txt",
+      "apexflow_customer_support_runbook.txt",
+      "apexflow_product_specs.txt"
+    ],
+    "guardrails": null
+  },
+  "stream_turn1": {
+    "status": 200,
+    "ttft_ms": 695,
+    "total_ms": 723,
+    "token_events": 21,
+    "answer": "The SLA for Tier\u202f2 support is a response within **6 hours**\u202f[Document\u202f1].",
+    "cache_hit": null,
+    "cache_kind": null,
+    "model": [
+      "groq-gpt-oss"
+    ],
+    "fallbacks_used": [],
+    "memory": {
+      "mode": "rolling",
+      "turns_seen": 0,
+      "recent_turns": 0,
+      "has_summary": false,
+      "facts_used": 0,
+      "history_chars": 0
+    },
+    "in_tok": 1112,
+    "out_tok": 178
+  },
+  "stream_followup": {
+    "status": 200,
+    "ttft_ms": 773,
+    "total_ms": 818,
+    "token_events": 37,
+    "answer": "Tier\u202f2 support: response within **6\u202fhours**\u202f[Document\u202f1]  \nTier\u202f3 support: response within **24\u202fhours**\u202f[Document\u202f1]",
+    "cache_hit": null,
+    "cache_kind": null,
+    "model": [
+      "groq-gpt-oss"
+    ],
+    "fallbacks_used": [],
+    "memory": {
+      "mode": "rolling",
+      "turns_seen": 1,
+      "recent_turns": 1,
+      "has_summary": false,
+      "facts_used": 0,
+      "history_chars": 140
+    },
+    "in_tok": 1218,
+    "out_tok": 274
+  },
+  "stream_turn1_replay_new_session": {
+    "status": 200,
+    "ttft_ms": 6,
+    "total_ms": 15,
+    "token_events": 2,
+    "answer": "The SLA for Tier\u202f2 support is a response within **6 hours**\u202f[Document\u202f1].",
+    "cache_hit": true,
+    "cache_kind": "exact",
+    "model": [],
+    "fallbacks_used": [],
+    "memory": {
+      "mode": "rolling",
+      "turns_seen": 0,
+      "recent_turns": 0,
+      "has_summary": false,
+      "facts_used": 0,
+      "history_chars": 0
+    },
+    "in_tok": 0,
+    "out_tok": 0
+  },
+  "rate_limit_burst_cached_repeats": {
+    "200": 1,
+    "429": 7
+  },
+  "rate_limit_burst_retry_after": "58",
+  "counters_A": {
+    "apexflow_llm_tokens_total{direction=\"input\",model=\"groq-gpt-oss\"}": 3119.0,
+    "apexflow_llm_tokens_total{direction=\"output\",model=\"groq-gpt-oss\"}": 584.0,
+    "apexflow_llm_calls_total{model=\"groq-gpt-oss\",tier=\"cloud\"}": 3.0,
+    "apexflow_rate_limited_total{scope=\"user\",tier=\"cloud\"}": 4.0,
+    "apexflow_rate_limited_total{scope=\"ip\",tier=\"cloud\"}": 4.0,
+    "apexflow_cache_events_total{cache=\"embedding\",result=\"hit\"}": 4.0,
+    "apexflow_cache_events_total{cache=\"embedding\",result=\"miss\"}": 17.0,
+    "apexflow_cache_events_total{cache=\"exact\",result=\"miss\"}": 2.0,
+    "apexflow_cache_events_total{cache=\"semantic\",result=\"miss\"}": 2.0,
+    "apexflow_cache_events_total{cache=\"exact\",result=\"hit\"}": 3.0
+  },
+  "fallback_stream": {
+    "status": 200,
+    "ttft_ms": 1637,
+    "total_ms": 1660,
+    "token_events": 2,
+    "answer": "ApexFlow offers a 30-day money-back guarantee [Document 1].",
+    "cache_hit": null,
+    "cache_kind": null,
+    "model": [
+      "gemini-flash-lite"
+    ],
+    "fallbacks_used": [
+      "groq-gpt-oss"
+    ],
+    "memory": {
+      "mode": "rolling",
+      "turns_seen": 0,
+      "recent_turns": 0,
+      "has_summary": false,
+      "facts_used": 0,
+      "history_chars": 0
+    },
+    "in_tok": 1554,
+    "out_tok": 38
+  },
+  "counters_B": {
+    "apexflow_llm_tokens_total{direction=\"input\",model=\"groq-gpt-oss\"}": 1554.0,
+    "apexflow_llm_tokens_total{direction=\"output\",model=\"groq-gpt-oss\"}": 38.0,
+    "apexflow_llm_calls_total{model=\"groq-gpt-oss\",tier=\"cloud\"}": 1.0,
+    "apexflow_cache_events_total{cache=\"embedding\",result=\"miss\"}": 13.0,
+    "apexflow_cache_events_total{cache=\"exact\",result=\"miss\"}": 1.0,
+    "apexflow_cache_events_total{cache=\"semantic\",result=\"miss\"}": 1.0
+  },
+  "note_counters_B": "Taken BEFORE a metrics fix: the Gemini fallback call was labelled model=groq-gpt-oss (requested model) instead of gemini-flash-lite (the model that answered). The answer itself reports model used=gemini-flash-lite, fallbacks_used=[groq-gpt-oss]. Fixed afterwards in chat_service._count_llm_call with a unit test; not re-run live to save free quota."
+}

@@ -283,11 +283,16 @@ class ChatService:
         }
 
     def _count_llm_call(self, model_id: str, ctx) -> None:
-        spec = self._router.registry.get(model_id)
-        metrics.LLM_CALLS.labels(model=model_id, tier="local" if (spec and spec.local) else "cloud").inc()
-        metrics.LLM_TOKENS.labels(model=model_id, direction="input").inc(ctx.input_tokens or 0)
-        metrics.LLM_TOKENS.labels(model=model_id, direction="output").inc(ctx.output_tokens or 0)
-        metrics.LLM_COST.labels(model=model_id).inc(ctx.cost or 0)
+        """One count per model call, labelled with the model that ANSWERED (a fallback is not the requested model).
+        Tokens and cost go to the last model used, which produced the final answer."""
+        used = list(getattr(ctx, "models_used", None) or [model_id])
+        for name in used:
+            spec = self._router.registry.get(name)
+            metrics.LLM_CALLS.labels(model=name, tier="local" if (spec and spec.local) else "cloud").inc()
+        last = used[-1]
+        metrics.LLM_TOKENS.labels(model=last, direction="input").inc(ctx.input_tokens or 0)
+        metrics.LLM_TOKENS.labels(model=last, direction="output").inc(ctx.output_tokens or 0)
+        metrics.LLM_COST.labels(model=last).inc(ctx.cost or 0)
 
     def _cached_metadata(self, hit, start, model_id, private) -> Dict[str, Any]:
         return {

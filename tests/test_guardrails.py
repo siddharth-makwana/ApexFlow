@@ -209,3 +209,18 @@ def test_json_log_format_is_valid_json():
         lg._LOGGING_CONFIGURED = old
     record = json.loads(buf.getvalue().splitlines()[-1])
     assert record["record"]["message"] == "hello" and record["record"]["extra"]["event"] == "x"
+
+
+def test_metrics_label_a_fallback_by_the_model_that_answered():
+    """Found by the real-model Docker test: a Gemini answer after a Groq failure was counted as a Groq call."""
+    from types import SimpleNamespace
+    s = make_service()
+    s._router.registry = SimpleNamespace(get=lambda i: SimpleNamespace(local=False))
+    before = metrics.snapshot()
+    ctx = SimpleNamespace(models_used=["gemini-flash-lite"], input_tokens=10, output_tokens=5, cost=0.0)
+    s._count_llm_call("groq-gpt-oss", ctx)  # requested Groq, Gemini answered
+    after = metrics.snapshot()
+    d = lambda k: after.get(k, 0) - before.get(k, 0)
+    assert d("apexflow_llm_calls_total{model=gemini-flash-lite,tier=cloud}") == 1
+    assert d("apexflow_llm_calls_total{model=groq-gpt-oss,tier=cloud}") == 0
+    assert d("apexflow_llm_tokens_total{direction=output,model=gemini-flash-lite}") == 5
