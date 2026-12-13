@@ -51,6 +51,14 @@ tenacity==9.0.0
 aiohttp==3.11.11
 tiktoken==0.8.0
 
+# Voice (Step 5) and tracing
+opik==1.9.77
+faster-whisper==1.2.1
+silero-vad==6.3
+piper-tts==1.9.1
+flask-sock==0.7.0
+simple-websocket==1.1.0
+
 # Monitoring & Logging
 loguru==0.7.3
 

@@ -99,7 +99,7 @@ class ChatService:
             )
         return self._answers
 
-    def _cache_bucket(self, engine, session_id, user_id, query, strategy, model_id, private) -> str | None:
+    def _cache_bucket(self, engine, session_id, user_id, query, strategy, model_id, private, voice=False) -> str | None:
         """Cache bucket for this request, or None when it must not be cached. Only context-free requests
         qualify: no conversation history, no remembered facts for this user. The bucket embeds a fingerprint of
         exactly the documents this user may see, so a re-index invalidates it and a private-document answer
@@ -115,7 +115,8 @@ class ChatService:
                 return None
         scope = user_id if self._settings.auth_required else None
         fingerprint = engine.corpus_fingerprint(scope) if hasattr(engine, "corpus_fingerprint") else "nofp"
-        return cache.bucket(model_id, strategy.value, private, fingerprint, self._settings.answer_prompt_version)
+        version = self._settings.answer_prompt_version + ("+voice" if voice else "")  # spoken text is worded differently
+        return cache.bucket(model_id, strategy.value, private, fingerprint, version)
 
     @staticmethod
     def _cacheable_result(result: Dict[str, Any]) -> bool:
@@ -378,6 +379,7 @@ class ChatService:
         model: str | None = None,
         private: bool = False,
         user_id: str | None = None,
+        voice: bool = False,
     ):
         """Validate eagerly (so bad input is a plain 400), then return a generator of
         (event, data) pairs: tool_call*, sources, token*, done | error.
@@ -390,15 +392,15 @@ class ChatService:
             self._session_store.claim(session_id, user_id)
         start = time.perf_counter()
         engine = self.get_engine()
-        bucket = self._cache_bucket(engine, session_id, user_id, clean_query, retrieval_strategy, model_id, private)
+        bucket = self._cache_bucket(engine, session_id, user_id, clean_query, retrieval_strategy, model_id, private, voice)
         if bucket:
             hit = self._answer_cache(engine).get(bucket, clean_query)
             if hit.value is not None:  # a cache hit costs no model call and no free quota
                 return self._replay(hit, clean_query, retrieval_strategy, session_id, user_id, model_id, private, start)
         self._spend_quota(model_id, user_id)  # eager: a refused call is a plain 429 before any stream starts
-        return self._stream(clean_query, retrieval_strategy, session_id, model_id, private, user_id, bucket)
+        return self._stream(clean_query, retrieval_strategy, session_id, model_id, private, user_id, bucket, voice)
 
-    def _stream(self, query, strategy, session_id, model_id, private, user_id, bucket=None):
+    def _stream(self, query, strategy, session_id, model_id, private, user_id, bucket=None, voice=False):
         start = time.perf_counter()
         ctx = RequestContext(model_id=model_id, private=private)
         timings = profiling.start()
@@ -406,13 +408,17 @@ class ChatService:
         gen = None
         try:
             engine = self.get_engine()
-            prep = engine.prepare(query, strategy, True, session_id, user_id, **self._scope_kwargs(user_id))
+            extra = {"voice": True} if voice else {}
+            prep = engine.prepare(query, strategy, True, session_id, user_id, **extra, **self._scope_kwargs(user_id))
             for item in prep.api_trace:
                 yield "tool_call", {"tool": item.get("tool"), "params": item.get("params"),
                                     "status": item.get("status")}
             described = engine.describe(prep, strategy)
-            yield "sources", {"sources": described["sources"], "search_query": prep.search_query,
-                              "rewritten": prep.rewritten}
+            sources_event = {"sources": described["sources"], "search_query": prep.search_query,
+                             "rewritten": prep.rewritten}
+            if voice:  # internal: the voice session checks each sentence against the same evidence before speaking it
+                sources_event["_evidence"], sources_event["_n_docs"] = prep.prompt, prep.n_docs
+            yield "sources", sources_event
 
             ttft_ms = None
             if prep.prompt is None:

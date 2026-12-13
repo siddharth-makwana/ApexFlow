@@ -1037,6 +1037,7 @@ Response:"""
         api_trace: Optional[List[Dict[str, Any]]] = None,
         mem: Optional[MemoryContext] = None,
         search_query: Optional[str] = None,
+        voice: bool = False,
     ) -> Optional[str]:
         """The grounded prompt, or None when nothing can ground an answer (caller declines)."""
         # Relevance gate: if the retrieved chunks cannot ground the question and no tool returned
@@ -1072,7 +1073,7 @@ Response:"""
                 f"- {item.get('tool')}({item.get('params')}) => {item.get('status')}"
                 for item in api_trace[:12]
             )
-        return self.PROMPT_TEMPLATE.format(
+        rendered = self.PROMPT_TEMPLATE.format(
             history=self.format_memory(mem or MemoryContext()),
             context=context,
             api_summary=api_summary,
@@ -1082,6 +1083,12 @@ Response:"""
             + self._parts_block(query),
             no_answer=NO_ANSWER_TEXT,
         )
+        if voice:  # spoken answer: same grounding rules, plus how to write for the ear
+            from rag_system.voice.text import VOICE_RULES
+
+            head, _, tail = rendered.rpartition("Response:")
+            rendered = head.rstrip() + VOICE_RULES + "\n\nResponse:" + tail
+        return rendered
 
     @staticmethod
     def finalize_answer(text: str, n_docs: Optional[int] = None, evidence: Optional[str] = None) -> str:
@@ -1140,6 +1147,7 @@ Response:"""
         session_id: Optional[str] = None,
         user_id: Optional[str] = None,
         scope: Optional[str] = None,
+        voice: bool = False,
     ) -> "Prepared":
         """Everything before the final answer: memory, follow-up rewrite, retrieval, tools, prompt.
 
@@ -1167,7 +1175,8 @@ Response:"""
                 query=search_query, entities=entities, retrieval_context=""
             )
         with stage("prompt_gate") as h_pg:
-            prompt = self.build_prompt(query, retrieval_result, api_data, api_trace, mem, search_query=search_query)
+            prompt = self.build_prompt(query, retrieval_result, api_data, api_trace, mem, search_query=search_query,
+                                       voice=voice)
             h_pg.set(declined=prompt is None, prompt_chars=len(prompt or ""))
         return Prepared(
             query=query, search_query=search_query, rewritten=rewritten, retrieval=retrieval_result,

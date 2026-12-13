@@ -28,7 +28,7 @@ from rag_system.limits import LimitService, QuotaExceeded, Verdict
 
 
 def create_app(settings: AppSettings | None = None, chat_service: ChatService | None = None,
-               redis_client=None, password_hasher=None) -> Tuple[Flask, SocketIO]:
+               redis_client=None, password_hasher=None, voice_registry=None, voice_vad=None) -> Tuple[Flask, SocketIO]:
     settings = settings or get_settings()
     settings.ensure_directories()
     configure_logging(settings)
@@ -91,6 +91,13 @@ def create_app(settings: AppSettings | None = None, chat_service: ChatService | 
 
     if auth_service is not None:
         app.register_blueprint(build_auth_blueprint(settings, auth_service, _error, limits))
+
+    if settings.voice_enabled:
+        from rag_system.api.voice_routes import register_voice
+
+        register_voice(app, settings, chat_service, limits, _error,
+                       client_ip=lambda: client_ip(request, settings.trusted_proxy_hops), redis_client=redis_client,
+                       registry=voice_registry, vad_factory=voice_vad)
 
     def _require_admin():
         """403 unless the caller is an admin. With auth off (local dev) nothing is enforced."""

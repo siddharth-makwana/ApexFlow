@@ -111,6 +111,16 @@ class AppSettings(BaseSettings):
     opik_project: str = "apexflow-live"
     opik_workspace: str = ""
     opik_queue_size: int = 200
+    voice_enabled: bool = False
+    voice_config: str = "rag_system/voice.yaml"
+    voice_models_dir: str = "data/voice_models"
+    voice_ticket_ttl_seconds: int = 30
+    voice_end_silence_ms: int = 600  # silence that ends an utterance (also the floor on end-of-speech -> first audio)
+    voice_max_utterance_seconds: float = 20.0
+    voice_max_call_seconds: int = 300
+    voice_max_turns_per_call: int = 40
+    voice_max_concurrent_calls: int = 4
+    voice_max_frame_bytes: int = 65536
     redis_timeout_seconds: float = 1.0  # a slower Redis counts as down (cloud limits then fail closed)
     redis_url: str = ""  # empty = in-process state (dev, tests); the Docker image points this at its own Redis
     # Cloud models spend a free quota (Groq free: 30 req/min, 1,000 req/day), so they get tighter limits.
