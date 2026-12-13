@@ -22,19 +22,19 @@ def pct(vals, p):
     return vals[lo] + (vals[hi] - vals[lo]) * (k - lo)
 
 
-def one_rest(base, q, extra):
+def one_rest(base, q, extra, model="llama-local"):
     t0 = time.perf_counter()
-    requests.post(f"{base}/api/chat", json={"query": q, "model": "llama-local", "private": True, **extra},
+    requests.post(f"{base}/api/chat", json={"query": q, "model": model, "private": True, **extra},
                   timeout=300).raise_for_status()
     total = (time.perf_counter() - t0) * 1000
     return {"ttft": total, "total": total}
 
 
-def one_stream(base, q, extra):
+def one_stream(base, q, extra, model="llama-local"):
     t0 = time.perf_counter()
     ttft = sources = None
     with requests.post(f"{base}/api/chat/stream", stream=True, timeout=300,
-                       json={"query": q, "model": "llama-local", "private": True, **extra}) as r:
+                       json={"query": q, "model": model, "private": True, **extra}) as r:
         r.raise_for_status()
         event = None
         for raw in r.iter_lines(decode_unicode=True):
@@ -59,16 +59,17 @@ if __name__ == "__main__":
     ap.add_argument("--mode", choices=["rest", "stream"], required=True)
     ap.add_argument("--name", required=True)
     ap.add_argument("--base", default="http://127.0.0.1:5055")
+    ap.add_argument("--model", default="llama-local", help="registry model id (1B: llama-local, 3B: llama-local-3b)")
     ap.add_argument("--extra", default="{}", help="JSON merged into each request body")
     a = ap.parse_args()
     qs = [json.loads(l)["question"] for l in (ROOT / "eval/dataset.jsonl").read_text().splitlines() if l]
     fn = one_rest if a.mode == "rest" else one_stream
     rows = []
     for q in qs:
-        rows.append(fn(a.base, q, json.loads(a.extra)))
+        rows.append(fn(a.base, q, json.loads(a.extra), a.model))
         print(f'{rows[-1]["ttft"]:8.0f} ms  {q[:60]}', flush=True)
     t = [r["ttft"] for r in rows]
-    summary = {"name": a.name, "mode": a.mode, "n": len(t), "ttft_p50_ms": round(pct(t, 50)),
+    summary = {"name": a.name, "mode": a.mode, "model": a.model, "n": len(t), "ttft_p50_ms": round(pct(t, 50)),
                "ttft_p95_ms": round(pct(t, 95)), "ttft_mean_ms": round(statistics.mean(t)),
                "total_p50_ms": round(pct([r["total"] for r in rows], 50))}
     (ROOT / f"eval/results/ttft-{a.name}.json").write_text(json.dumps({"summary": summary, "rows": rows}, indent=2))
