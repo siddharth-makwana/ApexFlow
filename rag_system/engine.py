@@ -641,7 +641,8 @@ Return one sub-query per line."""
     ) -> RetrievalResult:
         """`scope` is the verified user id whose documents may be returned (public chunks plus that user's
         private ones). None = no access filtering (local development and the eval scripts)."""
-        with stage("retrieval"):
+        with stage("retrieval") as h_ret:
+            h_ret.set(strategy=strategy.value, scoped=scope is not None, query=query)
             if strategy == RetrievalStrategy.SEMANTIC:
                 documents = self._semantic_retrieval(query, scope)
             elif strategy == RetrievalStrategy.HYBRID:
@@ -652,10 +653,14 @@ Return one sub-query per line."""
                 documents = self._decomposed_retrieval(query, scope)
             else:
                 documents = self._semantic_retrieval(query, scope)
+            h_ret.set(candidates=len(documents),
+                      sources=[d.metadata.get("source", "?") for d in documents[:8]])
 
         if self.config.enable_reranking and documents:
-            with stage("rerank"):
+            with stage("rerank") as h_rr:
                 documents, scores = self._rerank_documents(query, documents)
+                h_rr.set(candidates=len(documents), top_scores=[round(float(x), 2) for x in list(scores)[:5]],
+                         top_sources=[d.metadata.get("source", "?") for d in documents[:5]])
         else:
             scores = [1.0] * len(documents)
 
@@ -837,13 +842,15 @@ Return one sub-query per line."""
             llm_seed_calls = self._plan_tool_calls_with_llm(
                 query=query, entities=entities, retrieval_context=retrieval_context
             )
-        with stage("tool_calls"):
-            return self.api_orchestrator.execute(
+        with stage("tool_calls") as h_tc:
+            data, trace = self.api_orchestrator.execute(
                 query=query,
                 entities=entities,
                 retrieval_context=retrieval_context,
                 seed_calls=llm_seed_calls,
             )
+            h_tc.set(calls=[{"tool": t.get("tool"), "status": t.get("status")} for t in trace][:10])
+            return data, trace
 
     def _plan_tool_calls_with_llm(
         self,
@@ -1137,16 +1144,19 @@ Response:"""
         """Everything before the final answer: memory, follow-up rewrite, retrieval, tools, prompt.
 
         Fail-open: any memory error just means the question is answered without memory."""
-        mem = self.memory.context(session_id, user_id, query)
+        with stage("memory") as h_mem:
+            mem = self.memory.context(session_id, user_id, query)
+            h_mem.set(turns=mem.total_turns, facts=len(mem.facts), has_summary=bool(mem.summary))
         search_query, rewritten = query, False
         if self.config.memory_rewrite_followups and needs_rewrite(query, mem.has_history):
-            with stage("rewrite"):
+            with stage("rewrite") as h_rw:
                 if self.config.memory_rewrite_mode == "concat":
                     search_query, rewritten = concat_followup(query, mem.recent)
                 else:
                     search_query, rewritten = rewrite_followup(
                         self.small_complete, query, mem.summary, mem.recent
                     )
+                h_rw.set(mode=self.config.memory_rewrite_mode, rewritten_query=search_query)
 
         retrieval_result = self.retrieve_documents(search_query, strategy, scope)
         api_data: Dict[str, Any] = {}
@@ -1156,7 +1166,9 @@ Response:"""
             api_data, api_trace = self.call_api_chain(
                 query=search_query, entities=entities, retrieval_context=""
             )
-        prompt = self.build_prompt(query, retrieval_result, api_data, api_trace, mem, search_query=search_query)
+        with stage("prompt_gate") as h_pg:
+            prompt = self.build_prompt(query, retrieval_result, api_data, api_trace, mem, search_query=search_query)
+            h_pg.set(declined=prompt is None, prompt_chars=len(prompt or ""))
         return Prepared(
             query=query, search_query=search_query, rewritten=rewritten, retrieval=retrieval_result,
             api_data=api_data, api_trace=api_trace, prompt=prompt,

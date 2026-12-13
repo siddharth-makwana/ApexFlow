@@ -1,0 +1,170 @@
+{
+  "project": "apexflow-live",
+  "asked": [
+    {
+      "kind": "rest",
+      "q": "What is the SLA for Tier 2 support?",
+      "ms": 5795,
+      "answer": "SLA for Tier\u202f2 support: **Response within 6 hours** [Document\u202f1]."
+    },
+    {
+      "kind": "stream",
+      "q": "How long does the refund guarantee last?",
+      "ms": 734,
+      "answer": "The refund guarantee lasts **30 days** after the subscription purchase. [Document\u202f1]"
+    },
+    {
+      "kind": "stream-followup",
+      "q": "And for Tier 3?",
+      "ms": 879,
+      "answer": "SLA for Tier\u202f3 support: **Response within 24 hours** [Document\u202f2]."
+    },
+    {
+      "kind": "rest-repeat",
+      "q": "What is the SLA for Tier 2 support?",
+      "ms": 0,
+      "answer": "SLA for Tier\u202f2 support: **Response within 6 hours** [Document\u202f1]."
+    }
+  ],
+  "tracer": {
+    "sent": 4,
+    "dropped": 0,
+    "failed": 0,
+    "queued": 0
+  },
+  "traces": [
+    {
+      "trace": "chat",
+      "input": "What is the SLA for Tier 2 support?",
+      "tags": [
+        "rest",
+        "groq-gpt-oss",
+        "cache:miss"
+      ],
+      "spans": [
+        [
+          "memory",
+          "general",
+          0
+        ],
+        [
+          "retrieval",
+          "general",
+          7
+        ],
+        [
+          "rerank",
+          "general",
+          203
+        ],
+        [
+          "prompt_gate",
+          "general",
+          0
+        ],
+        [
+          "llm_call",
+          "llm",
+          626
+        ]
+      ],
+      "duration_ms": 839
+    },
+    {
+      "trace": "chat",
+      "input": "How long does the refund guarantee last?",
+      "tags": [
+        "groq-gpt-oss",
+        "stream",
+        "cache:miss"
+      ],
+      "spans": [
+        [
+          "memory",
+          "general",
+          0
+        ],
+        [
+          "retrieval",
+          "general",
+          47
+        ],
+        [
+          "rerank",
+          "general",
+          99
+        ],
+        [
+          "prompt_gate",
+          "general",
+          0
+        ],
+        [
+          "llm_call",
+          "llm",
+          586
+        ]
+      ],
+      "duration_ms": 734
+    },
+    {
+      "trace": "chat",
+      "input": "And for Tier 3?",
+      "tags": [
+        "groq-gpt-oss",
+        "stream",
+        "cache:miss"
+      ],
+      "spans": [
+        [
+          "memory",
+          "general",
+          0
+        ],
+        [
+          "rewrite",
+          "general",
+          0
+        ],
+        [
+          "retrieval",
+          "general",
+          11
+        ],
+        [
+          "rerank",
+          "general",
+          144
+        ],
+        [
+          "prompt_gate",
+          "general",
+          0
+        ],
+        [
+          "llm_call",
+          "llm",
+          723
+        ]
+      ],
+      "duration_ms": 878
+    },
+    {
+      "trace": "chat",
+      "input": "What is the SLA for Tier 2 support?",
+      "tags": [
+        "rest",
+        "groq-gpt-oss",
+        "cache:exact"
+      ],
+      "spans": [
+        [
+          "cache_lookup",
+          "general",
+          0
+        ]
+      ],
+      "duration_ms": 0
+    }
+  ]
+}

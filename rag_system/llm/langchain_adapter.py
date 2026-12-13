@@ -46,13 +46,15 @@ class RegistryLLM(LLM):
 
     def _call(self, prompt: str, stop: Optional[List[str]] = None, run_manager=None, **kw) -> str:
         ctx = _ctx.get() or RequestContext()
-        with stage("llm_call"):
+        with stage("llm_call") as h:
             result = self.router.complete(
                 [{"role": "user", "content": prompt}],
                 ctx.model_id,
                 private=ctx.private,
                 temperature=self.temperature,
             )
+            h.set(model=result.model_id, requested=ctx.model_id, fallbacks=list(result.fallbacks_used),
+                  input_tokens=result.usage.input_tokens, output_tokens=result.usage.output_tokens, cost=result.cost)
         ctx.models_used.append(result.model_id)
         ctx.fallbacks_used.extend(result.fallbacks_used)
         ctx.input_tokens += result.usage.input_tokens

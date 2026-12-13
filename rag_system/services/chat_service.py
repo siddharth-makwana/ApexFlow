@@ -15,12 +15,12 @@ from werkzeug.utils import secure_filename
 
 from rag_system import metrics
 from rag_system.cache import AnswerCache, MemoryKV, RedisKV
-from rag_system.guardrails import StreamGuard, collect_literals, guard_answer
+from rag_system.guardrails import StreamGuard, collect_literals, guard_answer, redact
 from rag_system.limits import QuotaExceeded
 from rag_system.clients import BackendApiClient
 from rag_system.config import AppSettings
 from rag_system.engine import ERROR_ANSWER_TEXT, AdvancedRAGEngine, RAGConfig
-from rag_system import profiling
+from rag_system import profiling, tracing
 from rag_system.llm import ModelRouter, NoModelAvailable
 from rag_system.llm.langchain_adapter import (
     RequestContext,
@@ -37,6 +37,7 @@ class ChatService:
     limits = None  # LimitService, set by the API factory; None = no budget (library use, tests)
     _answers = None
     _kv = None
+    _tracer_obj = None
 
     def __init__(self, settings: AppSettings):
         self._settings = settings
@@ -265,7 +266,9 @@ class ChatService:
         result["metadata"]["guardrails"] = guard_events
         self._count_llm_call(model_id, ctx)
         self._observe(timings=timings, model_id=model_id, kind="miss", latency_ms=elapsed_ms, ttft_ms=None, ctx=ctx,
-                      user_id=user_id, query=clean_query, strategy=retrieval_strategy.value)
+                      user_id=user_id, query=clean_query, strategy=retrieval_strategy.value,
+                      answer=result["response"], sources=result.get("sources"), path="rest", session_id=session_id,
+                      guardrails=guard_events)
         if bucket and self._cacheable_result(result):
             self._answer_cache(engine).put(bucket, clean_query, {k: v for k, v in result.items() if k != "metadata"})
 
@@ -308,7 +311,9 @@ class ChatService:
         result = dict(hit.value)
         result["metadata"] = self._cached_metadata(hit, start, model_id, private)
         self._observe(timings=None, model_id=model_id, kind=hit.kind, latency_ms=result["metadata"]["latency_ms"],
-                      ttft_ms=None, ctx=None, user_id=user_id, query=query, strategy=strategy.value)
+                      ttft_ms=None, ctx=None, user_id=user_id, query=query, strategy=strategy.value,
+                      answer=result["response"], sources=result.get("sources"), path="rest", session_id=session_id,
+                      similarity=round(hit.similarity, 4))
         engine = self.get_engine()
         engine.commit_turn(session_id, user_id, query, result["response"])  # the turn still counts as conversation
         if session_id:
@@ -338,7 +343,9 @@ class ChatService:
                                                strategy=strategy.value)
         meta = self._cached_metadata(hit, start, model_id, private)
         self._observe(timings=None, model_id=model_id, kind=hit.kind, latency_ms=meta["latency_ms"], ttft_ms=ttft_ms,
-                      ctx=None, user_id=user_id, query=query, strategy=strategy.value)
+                      ctx=None, user_id=user_id, query=query, strategy=strategy.value, answer=text,
+                      sources=value.get("sources"), path="stream", session_id=session_id,
+                      similarity=round(hit.similarity, 4))
         meta.update({"ttft_ms": ttft_ms, "search_query": value.get("search_query", query), "rewritten": False,
                      "memory": value.get("memory", {}), "num_documents": value.get("num_documents", 0)})
         yield "done", {"final_text": text, "metadata": meta}
@@ -419,7 +426,7 @@ class ChatService:
                     [{"role": "user", "content": prep.prompt}], model_id, private=private,
                     temperature=self._settings.llm_temperature,
                 )
-                with profiling.stage("llm_call"):
+                with profiling.stage("llm_call") as h_llm:
                     for spec, chunk in gen:
                         if ctx.models_used[-1:] != [spec.id]:
                             ctx.models_used.append(spec.id)
@@ -439,6 +446,9 @@ class ChatService:
                                 yield "token", {"text": safe}
                             if sg.truncated:
                                 break  # answer length cap: stop the model (the finally closes its stream)
+                h_llm.set(model=(ctx.models_used[-1] if ctx.models_used else model_id), requested=model_id,
+                          fallbacks=sorted(set(ctx.fallbacks_used)), input_tokens=ctx.input_tokens,
+                          output_tokens=ctx.output_tokens, cost=round(ctx.cost, 6), ttft_ms=ttft_ms)
                 tail = sg.flush()
                 if tail:
                     if ttft_ms is None:
@@ -455,7 +465,8 @@ class ChatService:
             self._count_llm_call(model_id, ctx)
             self._observe(timings=timings, model_id=model_id, kind="miss",
                           latency_ms=round((time.perf_counter() - start) * 1000, 2), ttft_ms=ttft_ms, ctx=ctx,
-                          user_id=user_id, query=query, strategy=strategy.value)
+                          user_id=user_id, query=query, strategy=strategy.value, answer=final_text,
+                          sources=described["sources"], path="stream", session_id=session_id, guardrails=guard_events)
             if bucket and not prep.api_trace and final_text:
                 self._answer_cache(engine).put(bucket, query, {**described, "response": final_text})
             if session_id:
@@ -585,11 +596,19 @@ class ChatService:
             lits = self._lits = collect_literals(self._settings)
         return lits
 
+    @property
+    def tracer(self) -> "tracing.Tracer":
+        if self._tracer_obj is None:
+            self._tracer_obj = tracing.from_settings(
+                self._settings, sanitize=lambda t: redact(t, self._literals())[0])
+        return self._tracer_obj
+
     def _guard(self, text: str) -> tuple[str, list[str]]:
         return guard_answer(text, self._literals(), self._settings.max_answer_chars)
 
-    def _observe(self, *, timings, model_id, kind, latency_ms, ttft_ms, ctx, user_id, query, strategy):
-        """Prometheus histograms plus one structured log line per answered question."""
+    def _observe(self, *, timings, model_id, kind, latency_ms, ttft_ms, ctx, user_id, query, strategy,
+                 answer=None, sources=None, path="rest", session_id=None, guardrails=None, similarity=None):
+        """Prometheus histograms, one structured log line, and one Opik trace per answered question."""
         stages = timings.as_dict() if timings is not None else {}
         for name, v in stages.items():
             metrics.STAGE_SECONDS.labels(stage=name).observe(v["ms"] / 1000)
@@ -600,6 +619,47 @@ class ChatService:
                     input_tokens=getattr(ctx, "input_tokens", 0), output_tokens=getattr(ctx, "output_tokens", 0),
                     cost=round(getattr(ctx, "cost", 0.0) or 0.0, 6), strategy=strategy,
                     query_chars=len(query)).info("chat answered")
+        try:
+            self._trace(timings=timings, model_id=model_id, kind=kind, latency_ms=latency_ms, ttft_ms=ttft_ms, ctx=ctx,
+                        user_id=user_id, query=query, strategy=strategy, answer=answer, sources=sources, path=path,
+                        session_id=session_id, guardrails=guardrails, similarity=similarity)
+        except Exception as exc:  # noqa: BLE001 - tracing must never break an answer
+            logger.debug("trace not built: {}", exc)
+
+    def _trace(self, *, timings, model_id, kind, latency_ms, ttft_ms, ctx, user_id, query, strategy, answer, sources, path,
+               session_id, guardrails, similarity):
+        tracer = self.tracer
+        ext = tracing.external.get()
+        if not tracer.enabled and ext is None:
+            return
+        now = time.time()
+        start = now - (latency_ms or 0) / 1000
+        events = list(timings.events) if timings is not None else []
+        if events:
+            start = min(start, min(e.start for e in events))
+        meta = {"model": model_id, "strategy": strategy, "cache": kind, "path": path, "latency_ms": latency_ms,
+                "ttft_ms": ttft_ms, "user_id": user_id, "session_id": session_id, "guardrails": guardrails or [],
+                "input_tokens": getattr(ctx, "input_tokens", 0), "output_tokens": getattr(ctx, "output_tokens", 0),
+                "cost": round(getattr(ctx, "cost", 0.0) or 0.0, 6),
+                "models_used": list(getattr(ctx, "models_used", []) or []),
+                "fallbacks_used": list(getattr(ctx, "fallbacks_used", []) or [])}
+        if similarity is not None:
+            meta["cache_similarity"] = similarity
+        out = {"answer": answer, "sources": [s.get("source") for s in (sources or [])][:5]}
+        if ext is not None:  # a voice turn owns the trace; our stages nest under its "rag" span
+            builder, parent = ext
+            if kind != "miss":
+                builder.span("cache_lookup", start, now, parent=parent, output={"result": "hit", "kind": kind,
+                                                                                 "similarity": similarity})
+            builder.add_stage_events(events, parent=parent)
+            builder.metadata.update({"rag": meta})
+            return
+        b = tracer.builder("chat", input={"query": query}, metadata=meta, start=start,
+                           tags=[path, f"cache:{kind}", model_id], thread_id=session_id)
+        if kind != "miss":
+            b.span("cache_lookup", start, now, output={"result": "hit", "kind": kind, "similarity": similarity})
+        b.add_stage_events(events)
+        b.finish(out, end=now)
 
     def _scope_kwargs(self, user_id: str | None) -> Dict[str, Any]:
         """Document access scope for retrieval. With auth on, the verified user id limits retrieval to public
