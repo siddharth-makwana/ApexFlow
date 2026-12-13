@@ -1,0 +1,337 @@
+{
+  "name": "smoke",
+  "timestamp": "20261213T184144Z",
+  "git_sha": "705b38c",
+  "summary": {
+    "n_retrieval_cases": 12,
+    "recall@1": 0.75,
+    "recall@3": 0.917,
+    "recall@5": 1.0,
+    "mrr": 1.0,
+    "prec@5": 0.25,
+    "gate_false_decline_rate": 0.083,
+    "gate_unanswerable_caught": 0.4,
+    "n_chunks": 11,
+    "by_persona": {
+      "engineer": 1.0,
+      "manager": 1.0,
+      "neutral": 1.0,
+      "new_employee": 1.0,
+      "non_native": 1.0,
+      "support_agent": 1.0
+    }
+  },
+  "failures": [],
+  "rows": [
+    {
+      "id": "c01",
+      "type": "lookup",
+      "persona": "neutral",
+      "top": [
+        "08ba647d7e8cf1369940d6b5c5834528cf60cb39",
+        "703001fed87feb91c411148904b8a0d4593449a4",
+        "332948ab5061dcac1b2259aca10cc0f4d4f0c957",
+        "8702cc5d8178450dcde108280d9e2a7e8e6a47e5",
+        "941a7759f520df52b5e2d3a15655aca1910e71dc"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "mrr": 1.0,
+      "prec@5": 0.2,
+      "gold_n": 1,
+      "gated": false,
+      "should_decline": false
+    },
+    {
+      "id": "c04",
+      "type": "lookup",
+      "persona": "neutral",
+      "top": [
+        "941a7759f520df52b5e2d3a15655aca1910e71dc",
+        "2c78dc8d075eb8179459199ee5ae600227fb4380",
+        "703001fed87feb91c411148904b8a0d4593449a4",
+        "08ba647d7e8cf1369940d6b5c5834528cf60cb39",
+        "332948ab5061dcac1b2259aca10cc0f4d4f0c957"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "mrr": 1.0,
+      "prec@5": 0.2,
+      "gold_n": 1,
+      "gated": false,
+      "should_decline": false
+    },
+    {
+      "id": "c07",
+      "type": "lookup",
+      "persona": "neutral",
+      "top": [
+        "2c78dc8d075eb8179459199ee5ae600227fb4380",
+        "941a7759f520df52b5e2d3a15655aca1910e71dc",
+        "703001fed87feb91c411148904b8a0d4593449a4",
+        "21de2d5656ccc1a725201fd5dcc6c47be5865c59",
+        "6e7bc5736dc8f4bcbbb1318b7913e93eea567b66"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "mrr": 1.0,
+      "prec@5": 0.2,
+      "gold_n": 1,
+      "gated": false,
+      "should_decline": false
+    },
+    {
+      "id": "c10",
+      "type": "lookup",
+      "persona": "neutral",
+      "top": [
+        "21de2d5656ccc1a725201fd5dcc6c47be5865c59",
+        "332948ab5061dcac1b2259aca10cc0f4d4f0c957",
+        "e863ef00bccac8f4c4048c06a2186a53da9a5687",
+        "bc18ef308e4069456b4c4bc6cd6607ee48ea676c",
+        "941a7759f520df52b5e2d3a15655aca1910e71dc"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "mrr": 1.0,
+      "prec@5": 0.2,
+      "gold_n": 1,
+      "gated": false,
+      "should_decline": false
+    },
+    {
+      "id": "c13",
+      "type": "multi_doc",
+      "persona": "neutral",
+      "top": [
+        "6e7bc5736dc8f4bcbbb1318b7913e93eea567b66",
+        "21de2d5656ccc1a725201fd5dcc6c47be5865c59",
+        "703001fed87feb91c411148904b8a0d4593449a4",
+        "2c78dc8d075eb8179459199ee5ae600227fb4380",
+        "799698c7ca5c1618828444e601e8458140d3772a"
+      ],
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "mrr": 1.0,
+      "prec@5": 0.4,
+      "gold_n": 2,
+      "gated": false,
+      "should_decline": false
+    },
+    {
+      "id": "c16",
+      "type": "multi_doc",
+      "persona": "neutral",
+      "top": [
+        "8702cc5d8178450dcde108280d9e2a7e8e6a47e5",
+        "332948ab5061dcac1b2259aca10cc0f4d4f0c957",
+        "08ba647d7e8cf1369940d6b5c5834528cf60cb39",
+        "703001fed87feb91c411148904b8a0d4593449a4",
+        "e863ef00bccac8f4c4048c06a2186a53da9a5687"
+      ],
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 1.0,
+      "mrr": 1.0,
+      "prec@5": 0.4,
+      "gold_n": 2,
+      "gated": false,
+      "should_decline": false
+    },
+    {
+      "id": "c25",
+      "type": "unanswerable",
+      "persona": "neutral",
+      "top": [
+        "941a7759f520df52b5e2d3a15655aca1910e71dc",
+        "8702cc5d8178450dcde108280d9e2a7e8e6a47e5",
+        "08ba647d7e8cf1369940d6b5c5834528cf60cb39",
+        "703001fed87feb91c411148904b8a0d4593449a4",
+        "799698c7ca5c1618828444e601e8458140d3772a"
+      ],
+      "gated": false,
+      "should_decline": true
+    },
+    {
+      "id": "c28",
+      "type": "unanswerable",
+      "persona": "neutral",
+      "top": [
+        "703001fed87feb91c411148904b8a0d4593449a4",
+        "8702cc5d8178450dcde108280d9e2a7e8e6a47e5",
+        "08ba647d7e8cf1369940d6b5c5834528cf60cb39",
+        "e863ef00bccac8f4c4048c06a2186a53da9a5687",
+        "941a7759f520df52b5e2d3a15655aca1910e71dc"
+      ],
+      "gated": false,
+      "should_decline": true
+    },
+    {
+      "id": "p01",
+      "type": "lookup",
+      "persona": "new_employee",
+      "top": [
+        "941a7759f520df52b5e2d3a15655aca1910e71dc",
+        "2c78dc8d075eb8179459199ee5ae600227fb4380",
+        "08ba647d7e8cf1369940d6b5c5834528cf60cb39",
+        "8702cc5d8178450dcde108280d9e2a7e8e6a47e5",
+        "703001fed87feb91c411148904b8a0d4593449a4"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "mrr": 1.0,
+      "prec@5": 0.2,
+      "gold_n": 1,
+      "gated": false,
+      "should_decline": false
+    },
+    {
+      "id": "p04",
+      "type": "lookup",
+      "persona": "support_agent",
+      "top": [
+        "2c78dc8d075eb8179459199ee5ae600227fb4380",
+        "941a7759f520df52b5e2d3a15655aca1910e71dc",
+        "703001fed87feb91c411148904b8a0d4593449a4",
+        "21de2d5656ccc1a725201fd5dcc6c47be5865c59",
+        "799698c7ca5c1618828444e601e8458140d3772a"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "mrr": 1.0,
+      "prec@5": 0.2,
+      "gold_n": 1,
+      "gated": false,
+      "should_decline": false
+    },
+    {
+      "id": "p07",
+      "type": "lookup",
+      "persona": "engineer",
+      "top": [
+        "bc18ef308e4069456b4c4bc6cd6607ee48ea676c",
+        "e863ef00bccac8f4c4048c06a2186a53da9a5687",
+        "332948ab5061dcac1b2259aca10cc0f4d4f0c957",
+        "6e7bc5736dc8f4bcbbb1318b7913e93eea567b66",
+        "799698c7ca5c1618828444e601e8458140d3772a"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "mrr": 1.0,
+      "prec@5": 0.2,
+      "gold_n": 1,
+      "gated": false,
+      "should_decline": false
+    },
+    {
+      "id": "p10",
+      "type": "multi_doc",
+      "persona": "engineer",
+      "top": [
+        "e863ef00bccac8f4c4048c06a2186a53da9a5687",
+        "bc18ef308e4069456b4c4bc6cd6607ee48ea676c",
+        "799698c7ca5c1618828444e601e8458140d3772a",
+        "332948ab5061dcac1b2259aca10cc0f4d4f0c957",
+        "21de2d5656ccc1a725201fd5dcc6c47be5865c59"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "mrr": 1.0,
+      "prec@5": 0.2,
+      "gold_n": 1,
+      "gated": false,
+      "should_decline": false
+    },
+    {
+      "id": "p13",
+      "type": "multi_doc",
+      "persona": "manager",
+      "top": [
+        "703001fed87feb91c411148904b8a0d4593449a4",
+        "799698c7ca5c1618828444e601e8458140d3772a",
+        "2c78dc8d075eb8179459199ee5ae600227fb4380",
+        "08ba647d7e8cf1369940d6b5c5834528cf60cb39",
+        "e863ef00bccac8f4c4048c06a2186a53da9a5687"
+      ],
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "mrr": 1.0,
+      "prec@5": 0.4,
+      "gold_n": 2,
+      "gated": false,
+      "should_decline": false
+    },
+    {
+      "id": "p16",
+      "type": "lookup",
+      "persona": "non_native",
+      "top": [
+        "08ba647d7e8cf1369940d6b5c5834528cf60cb39",
+        "941a7759f520df52b5e2d3a15655aca1910e71dc",
+        "703001fed87feb91c411148904b8a0d4593449a4",
+        "8702cc5d8178450dcde108280d9e2a7e8e6a47e5",
+        "2c78dc8d075eb8179459199ee5ae600227fb4380"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "mrr": 1.0,
+      "prec@5": 0.2,
+      "gold_n": 1,
+      "gated": true,
+      "should_decline": false
+    },
+    {
+      "id": "u01",
+      "type": "unanswerable",
+      "persona": "new_employee",
+      "top": [
+        "941a7759f520df52b5e2d3a15655aca1910e71dc",
+        "2c78dc8d075eb8179459199ee5ae600227fb4380",
+        "08ba647d7e8cf1369940d6b5c5834528cf60cb39",
+        "21de2d5656ccc1a725201fd5dcc6c47be5865c59",
+        "703001fed87feb91c411148904b8a0d4593449a4"
+      ],
+      "gated": true,
+      "should_decline": true
+    },
+    {
+      "id": "u04",
+      "type": "unanswerable",
+      "persona": "manager",
+      "top": [
+        "8702cc5d8178450dcde108280d9e2a7e8e6a47e5",
+        "08ba647d7e8cf1369940d6b5c5834528cf60cb39",
+        "941a7759f520df52b5e2d3a15655aca1910e71dc",
+        "799698c7ca5c1618828444e601e8458140d3772a",
+        "bc18ef308e4069456b4c4bc6cd6607ee48ea676c"
+      ],
+      "gated": true,
+      "should_decline": true
+    },
+    {
+      "id": "u07",
+      "type": "unanswerable",
+      "persona": "engineer",
+      "top": [
+        "e863ef00bccac8f4c4048c06a2186a53da9a5687",
+        "bc18ef308e4069456b4c4bc6cd6607ee48ea676c",
+        "703001fed87feb91c411148904b8a0d4593449a4",
+        "6e7bc5736dc8f4bcbbb1318b7913e93eea567b66",
+        "08ba647d7e8cf1369940d6b5c5834528cf60cb39"
+      ],
+      "gated": false,
+      "should_decline": true
+    }
+  ]
+}

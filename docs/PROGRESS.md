@@ -470,6 +470,66 @@ A 3B answer takes about 2.6 minutes on 2 threads here; even the 1B needs 16 s. N
 Sources checked: Oracle Always Free docs and InfoQ (Jul 2026); Hugging Face Spaces docs and forum threads; Cloudflare Workers AI pricing and
 changelog; Groq rate-limit docs; Gemini rate-limit docs (exact free numbers not published).
 
+## Step 4 build log (2026-12-13/14) -- built per the approved plan; HF Space NOT created yet
+
+**Free usage only.** No paid model, tier, domain or account was used. The user's existing Groq/Gemini keys are the only keys
+(Space secrets, set by the user); no real model was called by any Step 4 test or load test (stub model only). Test accounts are
+"Claude-simulated": `admin@`, `tester1@`, `tester2@apexflow.test`, created by `scripts/seed_users.py` into a 0600 file outside the repo.
+
+### What was built (each item its own commit, tests with it; full suite 224 passed, 1 skipped)
+| Item | What | Tests |
+|---|---|---|
+| 4.1 Auth | argon2id, 15-min JWT + 7-day rotating refresh in httpOnly SameSite cookies, replay of a used refresh token revokes the family, roles re-read from the DB on every request, per-IP and per-email login throttle, CSRF origin check, body `user_id` ignored when auth is on, admin-only upload/reload, Socket.IO requires the cookie, **open sign-up off** (403), accounts only from `SEED_USERS`/script | `tests/test_auth.py` (32) |
+| 4.2 Access tags | every chunk tagged `public` or `user:<id>`; filter inside Chroma and per-scope BM25; only admins upload on the public demo, per-user private docs implemented and tested (`allow_user_uploads`) | `tests/test_access_control.py` (14); I removed the Chroma filter and 7 of them failed |
+| 4.3 Rate limits | Redis sliding window (atomic Lua), per user and per IP, stricter for cloud models, global per-minute guard + per-user and global daily budget, 429 + `Retry-After`, **cloud fails closed when Redis is down** | `tests/test_limits.py` (19, incl. concurrency and outage) |
+| 4.4 Caching | exact answer cache + semantic cache + embedding cache, keyed on model, strategy, privacy, corpus fingerprint, prompt version; cached answers replay through the paced SSE stream; only context-free turns | `tests/test_cache.py` (21) |
+| 4.5 Observability | request id on every response and log line, JSON logs, Prometheus `/metrics` (admin or bearer token), `/api/admin/stats`, Grafana dashboard + Prometheus config in `deploy/` | `tests/test_guardrails.py` |
+| 4.6 Guardrails | body-size cap (413), query length and control-character checks, output redaction of key shapes / JWTs / configured secrets / canaries **also while streaming** (a secret split across chunks never reaches the client), answer length cap | `tests/test_guardrails.py` (23) |
+| 4.7 Deploy | one `Dockerfile` (React build + CPU torch + models baked in + embedded Redis + gunicorn, uid 1000, port 7860) used for the Space and compose; `docker-compose.yml` with profiles `private` (Ollama), `monitoring`, `https` (Caddy); `.env.example`; README deployment section; frontend sign-in form with silent refresh | `tests/test_static_and_stub.py`; local `docker run -p 7860` smoke test |
+| 4.8 Load test | Locust + `rag_system/models.stub.yaml` (fake model, no quota); `eval/loadtest/run.py` | results below |
+
+### Deviations from the written plan (and why)
+- **Auth lives in the Flask service with SQLite, not Express/Mongo.** The frontend only talks to Flask, and SSE streaming would otherwise need a hop through Express. Express/Mongo still serve tool data.
+- **Chroma stays embedded** (no separate server); **Redis runs inside the Space container** (ephemeral, in-memory only).
+- The Space has an ephemeral disk: accounts are re-seeded from the `SEED_USERS` secret on each start; uploaded documents are lost on restart. In the Space the Express tool backend is off (`BACKEND_ENABLED=false`): documents come from `backend/documents`, live-data tools are disabled.
+- No separate demo keys (user decision), so the global daily budget is conservative (800 calls/day, 60 per user, 24/min globally) and my evals draw on the same Groq/Gemini quota.
+
+### Semantic cache threshold (`eval/cache_threshold.py`, `eval/results/cache_threshold.json`)
+MiniLM is a weak paraphrase detector: the highest similarity of any near-miss pair (different number/entity) was 0.96, so the threshold is **0.97**, plus a guard (numbers must match, names must not conflict). Without the guard 5 of 24 near-misses hit at 0.90; with it 1 of 24 (monthly vs annual stipend, 0.96). Cost: paraphrase hit rate falls from 0.42 at 0.90 to 0.04 at 0.97, so the semantic layer mostly catches typos and the exact cache does the real work.
+
+### Load test (stub LLM: 150 ms first token + 8 ms/token; real auth, limits, Redis, cache, retrieval, rerank, embeddings)
+Hardware: Apple M5, 10 cores, macOS 27.2 arm64; the machine was **shared** with Docker (Opik, Supabase) and other jobs, load average 4-7 at the start of these runs (22 at the start of an earlier run). One gunicorn worker, 16 threads, Redis in Docker Desktop. 10 simulated users, 90 s, 0.5-2 s think time. Mix: 60% from 8 popular questions, 25% long tail, 15% never-seen reworded variants. Raw files: `eval/results/loadtest-*.json`, `abuse-real-limits.json`.
+
+| | cache ON | cache OFF |
+|---|---|---|
+| answers served (90 s) | 648 | 536 |
+| cache hit rate | 78.2% (507 hits) | 0% |
+| model calls per 1,000 answers (**free-tier calls**) | **219** | **1,009** |
+| time to first token p50 / p95 | 8 / 340 ms | 230 / 320 ms |
+| whole answer, cache hit p50 / p95 | 16 / 36 ms | n/a |
+| whole answer, cache miss p50 / p95 | 420 / 560 ms | 360 / 450 ms |
+| errors | 0 | 0 |
+
+Caching cut model calls per 1,000 answers by **78%** on this repeat-heavy mix (it scales with the repeat share; a workload of unique questions gets nothing). These numbers measure our layers only; with a real model, miss latency is the model's latency plus ~0.3-0.4 s of ours.
+The first attempt (before this table) hit a real finding: with Redis behind Docker Desktop's port forward on a loaded VM the 1 s Redis timeout fired (14 times in 90 s), cloud limits **failed closed** as designed and returned 429 for 4 requests. The timeout is now `REDIS_TIMEOUT_SECONDS` (default 1; the load test uses 5), and the same run showed the login throttle working (3 of 10 logins refused from one IP).
+
+### Abuse test (REAL limits, stub model, `eval/results/abuse-real-limits.json`)
+- One user, 60 distinct questions as fast as possible: **5 allowed, 55 blocked (429, all with `Retry-After`)**. The stub model was called 6 times in total (1 warm-up + 5).
+- Four other users from the same IP, 80 requests: **0 allowed, 80 blocked** (the per-IP cloud window was already used up; refused attempts count toward the window).
+- 30 wrong passwords for one account: **3 got 401, 27 blocked**; the correct password was also refused (429) during the lockout window.
+
+### Bugs found by the container smoke test (fixed, regression tests added)
+1. `/readyz` always returned 503 since Step 4.4: `is_ready` is a property on the engine and I had started calling it.
+2. When every model failed, the error text was stored in the answer cache and replayed for 15 minutes; it is now never cached.
+
+### Container smoke test (`docker run -p 7860`, 2 GB limit, no API keys set)
+Livez after 69 s and ready after 93 s on this loaded machine (image bakes the models in; import time dominates); 545 MB RSS container total; non-root uid 1000; embedded Redis answers PONG; unauthenticated API 401; sign-up 403; wrong password 401; admin login 200; `/api/models` shows only the two cloud models; Private mode refused; a normal user gets 403 on admin stats/upload and 401 on `/metrics`; CSP/nosniff/request-id headers present. With no keys, chat returns the error answer cleanly (and, after the fix, does not cache it). **Not tested: a real Groq/Gemini answer through the container**, because that would spend the shared free quota; it needs the Space secrets or a deliberate one-question check.
+
+### Needs you
+1. **Approval to create the Hugging Face Space** (account action; free CPU Space). I will not create it without your yes. Forum reports say free CPU Spaces were refused for some accounts since ~Jul 2026 (unverified): if creation is refused, the fallback is Oracle Always Free (2 OCPU / 12 GB per InfoQ, unconfirmed) and **I will ask before any Oracle sign-up**.
+2. After the Space exists: set its secrets `JWT_SECRET`, `SEED_USERS` (from `~/.apexflow-demo-users.env`), `GROQ_API_KEY`, `GEMINI_API_KEY`, `METRICS_TOKEN`; then open `/api/admin/client-ip` to confirm `TRUSTED_PROXY_HOPS`.
+3. Image build here took ~35 min on the loaded machine (CPU torch + requirements; later builds are cached). GitHub Actions image build was not added (the Space builds from the Dockerfile itself).
+
 ## Step 2 known gaps
 - nginx stream route untested on real nginx; summaries are in process (lost on restart); facts extraction relies on a
   first-person regex then the 1B model (not measured for precision); background summarising competes with the next
@@ -480,6 +540,5 @@ changelog; Groq rate-limit docs; Gemini rate-limit docs (exact free numbers not 
   (`ttft-*.json`, `multiturn-*.json`, `tokens-*.json`).
 
 ## Next (only when the user says go)
-Step 3 (eval suite proper: calibrate the judge against hand labels, CI-style regression gate, more cases) and
-Step 4 (production layer: auth, Mongo-backed summaries, rate limits per user). Step 5 voice.
+Create the HF Space (needs the user's yes) and set its secrets. Step 5 voice only when the user says so.
 

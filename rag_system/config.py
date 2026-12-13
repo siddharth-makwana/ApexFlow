@@ -106,6 +106,7 @@ class AppSettings(BaseSettings):
     log_json: bool = False  # one JSON object per log line (the Docker image turns this on)
 
     # --- Step 4: shared state and limits
+    redis_timeout_seconds: float = 1.0  # a slower Redis counts as down (cloud limits then fail closed)
     redis_url: str = ""  # empty = in-process state (dev, tests); the Docker image points this at its own Redis
     # Cloud models spend a free quota (Groq free: 30 req/min, 1,000 req/day), so they get tighter limits.
     chat_cloud_per_user_per_minute: int = 6

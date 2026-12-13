@@ -1,0 +1,37 @@
+{
+  "name": "real-limits",
+  "hardware": {
+    "cpu": "Apple M5",
+    "cores": 10,
+    "load_avg_1m_at_start": 4.5,
+    "os": "macOS-27.2.1-arm64-arm-64bit",
+    "note": "shared with Docker containers (Opik, Supabase) and other jobs"
+  },
+  "model": "stub-cloud (no real LLM)",
+  "one_user_burst": {
+    "sent": 60,
+    "allowed_200": 5,
+    "blocked_429": 55,
+    "other": {},
+    "retry_after_present_on_all_429": true
+  },
+  "four_users_one_ip_burst": {
+    "sent": 80,
+    "allowed_200": 0,
+    "blocked_429": 80
+  },
+  "password_guessing_30_attempts": {
+    "401": 3,
+    "429": 27
+  },
+  "correct_password_during_lockout": 429,
+  "stub_model_calls_total": 6.0,
+  "rate_limited_by_scope": {
+    "user": 4.0,
+    "ip": 131.0,
+    "global": 0.0,
+    "daily_user": 0.0,
+    "daily_global": 0.0,
+    "login": 28.0
+  }
+}

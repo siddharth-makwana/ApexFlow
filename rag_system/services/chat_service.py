@@ -49,7 +49,8 @@ class ChatService:
             import redis
 
             self._redis = redis.Redis.from_url(settings.redis_url, decode_responses=True,
-                                               socket_timeout=1.0, socket_connect_timeout=1.0)
+                                               socket_timeout=settings.redis_timeout_seconds,
+                                               socket_connect_timeout=settings.redis_timeout_seconds)
         self._kv = RedisKV(self._redis) if self._redis is not None else MemoryKV()
         self._answers: AnswerCache | None = None
         self._backend_client = BackendApiClient(settings) if settings.backend_enabled else None

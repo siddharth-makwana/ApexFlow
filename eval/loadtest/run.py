@@ -52,6 +52,49 @@ def metric(text, name, **labels):
     return total
 
 
+def abuse(base, accounts, hw, name):
+    """Bursts against the REAL limits (stub model, so no quota is spent). Counts what got through and what was blocked."""
+    from concurrent.futures import ThreadPoolExecutor
+    from collections import Counter
+    out = {"name": name, "hardware": hw, "model": "stub-cloud (no real LLM)"}
+
+    def client(i):
+        c = requests.Session()
+        r = c.post(base + "/auth/login", json={"email": accounts[i][0], "password": accounts[i][1]})
+        assert r.status_code == 200, r.status_code
+        return c
+
+    def chat(c, q):
+        r = c.post(base + "/api/chat", json={"query": q, "model": "stub-cloud"}, timeout=120)
+        return r.status_code, r.headers.get("Retry-After")
+
+    # 1. one user, 60 distinct questions as fast as possible (cache cannot help: every question differs)
+    c0 = client(0)
+    with ThreadPoolExecutor(8) as ex:
+        res = list(ex.map(lambda i: chat(c0, f"burst question number {i} about escalation policy"), range(60)))
+    codes = Counter(code for code, _ in res)
+    out["one_user_burst"] = {"sent": 60, "allowed_200": codes[200], "blocked_429": codes[429], "other": {k: v for k, v in codes.items() if k not in (200, 429)},
+                             "retry_after_present_on_all_429": all(ra for code, ra in res if code == 429)}
+    # 2. five different users from the same IP, 20 distinct questions each: per-IP and global cloud guards
+    cs = [client(i) for i in range(1, 5)]
+    jobs = [(c, f"multi user burst {k} {j} about travel policy") for k, c in enumerate(cs) for j in range(20)]
+    with ThreadPoolExecutor(8) as ex:
+        res = list(ex.map(lambda cj: chat(*cj), jobs))
+    codes = Counter(code for code, _ in res)
+    out["four_users_one_ip_burst"] = {"sent": len(jobs), "allowed_200": codes[200], "blocked_429": codes[429]}
+    # 3. password guessing against one account
+    codes = Counter(requests.post(base + "/auth/login", json={"email": accounts[0][0], "password": f"wrong-guess-{i}-xxxxx"}).status_code
+                    for i in range(30))
+    out["password_guessing_30_attempts"] = {"401": codes[401], "429": codes[429]}
+    # 4. after the bursts: the right password is also refused for the throttle window (lockout), and nothing leaked
+    out["correct_password_during_lockout"] = requests.post(base + "/auth/login", json={"email": accounts[0][0], "password": accounts[0][1]}).status_code
+    prom = requests.get(base + "/metrics", headers={"Authorization": "Bearer loadtest-metrics-token"}).text
+    out["stub_model_calls_total"] = metric(prom, "apexflow_llm_calls_total")
+    out["rate_limited_by_scope"] = {k: metric(prom, "apexflow_rate_limited_total", scope=k) for k in ("user", "ip", "global", "daily_user", "daily_global", "login")}
+    (ROOT / f"eval/results/abuse-{name}.json").write_text(json.dumps(out, indent=2))
+    print(json.dumps(out, indent=1))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--name", required=True)
@@ -59,6 +102,7 @@ def main():
     ap.add_argument("--seconds", type=int, default=90)
     ap.add_argument("--spawn-rate", type=float, default=2.0)
     ap.add_argument("--no-cache", action="store_true", help="start the server with the answer cache disabled")
+    ap.add_argument("--abuse", action="store_true", help="keep the REAL limits and fire bursts instead of running Locust")
     a = ap.parse_args()
 
     tmp = Path(tempfile.mkdtemp(prefix="apexflow-lt-"))
@@ -68,7 +112,7 @@ def main():
     redis_started = False
     try:
         out = sh(["docker", "run", "-d", "--rm", "--name", REDIS_NAME, "--memory", "96m", "-p",
-                  f"127.0.0.1:{REDIS_PORT}:6379", "redis:7-alpine", "redis-server", "--save", "", "--appendonly", "no"])
+                  f"127.0.0.1:{REDIS_PORT}:6379", "redis:7.2.4-alpine3.19", "redis-server", "--save", "", "--appendonly", "no"])
         if out.returncode != 0:
             sys.exit(f"could not start Redis: {out.stderr.strip()}")
         redis_started = True
@@ -79,10 +123,13 @@ def main():
                "PUBLIC_DEMO": "false", "METRICS_TOKEN": "loadtest-metrics-token", "LOG_LEVEL": "WARNING",
                "VECTOR_PERSIST_DIRECTORY": str(tmp / "chroma"), "LOG_DIR": str(tmp / "logs"), "UPLOAD_FOLDER": str(tmp / "up"),
                "LLM_TEMPERATURE": "0", "TOKENIZERS_PARALLELISM": "false", "PYTHONPATH": str(ROOT),
-               # capacity run: lift the abuse limits (all clients share 127.0.0.1); the abuse test measures those separately
-               "RATE_LIMIT_REQUESTS_PER_MINUTE": "1000000", "CHAT_CLOUD_PER_USER_PER_MINUTE": "1000000",
-               "CHAT_CLOUD_PER_IP_PER_MINUTE": "1000000", "CLOUD_GLOBAL_PER_MINUTE": "1000000",
-               "CLOUD_DAILY_PER_USER": "1000000", "CLOUD_DAILY_BUDGET": "1000000",
+               **({} if a.abuse else {  # capacity run: lift the abuse limits (every client shares 127.0.0.1); --abuse keeps them
+                   "RATE_LIMIT_REQUESTS_PER_MINUTE": "1000000", "CHAT_CLOUD_PER_USER_PER_MINUTE": "1000000",
+                   "CHAT_CLOUD_PER_IP_PER_MINUTE": "1000000", "CLOUD_GLOBAL_PER_MINUTE": "1000000",
+                   "CLOUD_DAILY_PER_USER": "1000000", "CLOUD_DAILY_BUDGET": "1000000",
+                   "LOGIN_ATTEMPTS_PER_IP": "1000000", "LOGIN_ATTEMPTS_PER_EMAIL": "1000000",
+                   # Redis runs in Docker Desktop behind a port forward on a loaded VM: the 1 s default timed out
+                   "REDIS_TIMEOUT_SECONDS": "5"}),
                "ANSWER_CACHE_ENABLED": "false" if a.no_cache else "true"}
         log = open(tmp / "server.log", "w")
         server = subprocess.Popen([PY, "-m", "gunicorn", "rag_system.server:app", "-k", "gthread", "-w", "1", "--threads", "16",
@@ -105,6 +152,8 @@ def main():
         s.post(base + "/auth/login", json={"email": accounts[0][0], "password": accounts[0][1]})
         s.post(base + "/api/chat", json={"query": "warm up question about support", "model": "stub-cloud"})
         hw = hardware()
+        if a.abuse:
+            return abuse(base, accounts, hw, a.name)
         t_start = time.time()
         csv_prefix = tmp / "lt"
         lt = subprocess.run(
@@ -133,7 +182,9 @@ def main():
             "errors": stats.get("total [error]", {}).get("requests", 0), "latency": stats,
             "embedding_cache_hits": metric(prom, "apexflow_cache_events_total", cache="embedding", result="hit"),
             "embedding_cache_misses": metric(prom, "apexflow_cache_events_total", cache="embedding", result="miss"),
-            "server_rss_mb": round(int(sh(["ps", "-o", "rss=", "-p", str(server.pid)]).stdout.strip() or 0) / 1024),
+            "redis_timeouts_in_server_log": (tmp / "server.log").read_text().count("Timeout reading from socket"),
+            "failures": [{"name": r["Name"], "error": r["Error"], "count": int(r["Occurrences"])}
+                         for r in csv.DictReader(open(f"{csv_prefix}_failures.csv"))] if (tmp / "lt_failures.csv").exists() else [],
             "locust_exit": lt.returncode,
         }
         (ROOT / f"eval/results/loadtest-{a.name}.json").write_text(json.dumps(result, indent=2))

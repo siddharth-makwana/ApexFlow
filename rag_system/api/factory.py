@@ -71,7 +71,8 @@ def create_app(settings: AppSettings | None = None, chat_service: ChatService | 
         import redis
 
         redis_client = redis.Redis.from_url(settings.redis_url, decode_responses=True,
-                                            socket_timeout=1.0, socket_connect_timeout=1.0)
+                                            socket_timeout=settings.redis_timeout_seconds,
+                                            socket_connect_timeout=settings.redis_timeout_seconds)
     limits = LimitService(settings, redis_client)
     chat_service.limits = limits
     if redis_client is not None:
