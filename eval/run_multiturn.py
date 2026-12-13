@@ -33,13 +33,14 @@ def main() -> None:
     ap.add_argument("--mode", choices=["history", "nomemory"], default="history")
     ap.add_argument("--name", required=True)
     ap.add_argument("--model", default="llama-local")
+    ap.add_argument("--file", default="eval/multiturn.jsonl")
     args = ap.parse_args()
 
     from rag_system.config import get_settings
     from rag_system.services.chat_service import ChatService
 
     service = ChatService(get_settings())
-    convs = [json.loads(l) for l in (ROOT / "eval/multiturn.jsonl").read_text().splitlines() if l]
+    convs = [json.loads(l) for l in (ROOT / args.file).read_text().splitlines() if l]
     results, prompt_tokens = [], []
     for conv in convs:
         sid = str(uuid.uuid4()) if args.mode == "history" else None
