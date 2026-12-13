@@ -26,6 +26,10 @@ RUN pip install --user torch==2.6.0 --index-url https://download.pytorch.org/whl
 RUN python -c "from sentence_transformers import SentenceTransformer, CrossEncoder; \
 SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2'); CrossEncoder('cross-encoder/ms-marco-MiniLM-L-6-v2')"
 
+# Voice models (Step 5): the Piper voice (~63 MB) and faster-whisper base.en (~145 MB). Silero VAD ships inside its wheel.
+RUN python -m piper.download_voices en_US-lessac-medium --data-dir /home/user/voice_models/piper \
+    && python -c "from faster_whisper import WhisperModel; WhisperModel('base.en', device='cpu', compute_type='int8')"
+
 COPY --chown=user rag_system ./rag_system
 COPY --chown=user backend/documents ./backend/documents
 COPY --chown=user scripts ./scripts
@@ -34,7 +38,7 @@ COPY --chown=user --from=web /web/dist ./static
 
 # Public-demo defaults. Secrets (JWT_SECRET, SEED_USERS, GROQ_API_KEY, GEMINI_API_KEY) are NEVER baked in:
 # they come from the Space's secrets or compose's environment.
-ENV ANONYMIZED_TELEMETRY=False PORT=7860 AUTH_REQUIRED=true PUBLIC_DEMO=true BACKEND_ENABLED=false \
+ENV VOICE_MODELS_DIR=/home/user/voice_models ANONYMIZED_TELEMETRY=False PORT=7860 AUTH_REQUIRED=true PUBLIC_DEMO=true BACKEND_ENABLED=false \
     MODELS_CONFIG=rag_system/models.public.yaml STATIC_DIR=/home/user/app/static \
     EMBEDDED_REDIS=1 REDIS_URL=redis://127.0.0.1:6379/0 COOKIE_SECURE=true LOG_JSON=true \
     AUTH_DB_PATH=/home/user/app/data/auth.sqlite3 ENVIRONMENT=production

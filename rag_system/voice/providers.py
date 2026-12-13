@@ -38,9 +38,10 @@ class FasterWhisperSTT:
             if self._model is None:
                 from faster_whisper import WhisperModel
 
+                root = Path(self.models_dir) / "whisper"  # a pre-downloaded copy if present, else the Hugging Face cache
                 self._model = WhisperModel(self.cfg.get("model", "base.en"), device="cpu",
                                            compute_type=self.cfg.get("compute_type", "int8"),
-                                           download_root=str(Path(self.models_dir) / "whisper"))
+                                           download_root=str(root) if root.exists() else None)
         return self._model
 
     def transcribe(self, pcm: bytes) -> Transcript:

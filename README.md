@@ -33,6 +33,13 @@ cd frontend && npm install && npm run dev
 
 Configure environment variables via `.env` (see `backend/.env.example` for the backend's required keys).
 
+## Voice and tracing (Step 5)
+`VOICE_ENABLED=true` adds a voice call button: the browser streams 16 kHz microphone audio over one WebSocket, the server
+detects the end of speech (Silero VAD), transcribes it (faster-whisper on this machine by default, Groq Whisper optional and
+refused in Private mode), answers through the same RAG pipeline with a spoken-style prompt, and speaks the answer sentence by
+sentence (Piper, local). Talking over the answer stops it. `OPIK_ENABLED=true` sends one Opik trace per question or voice turn
+with a span per step. Measurements: `docs/RESUME_NUMBERS.md`, `docs/PROGRESS.md` ("Step 5").
+
 ## Deploying (Step 4)
 
 Two modes, chosen by environment variables, not by code:

@@ -417,3 +417,28 @@ def test_websocket_call_end_to_end_and_concurrency_cap(voice_server):
                 break
     assert audio >= 2 and "transcript" in types and "sentence" in types and types[-1] == "turn_end"
     c.close()
+
+
+def test_audio_is_sent_no_further_ahead_of_playback_than_the_lead_so_barge_in_has_something_to_cancel():
+    class LongTTS(FakeTTS):
+        def synthesize(self, text):
+            self.spoken.append(text)
+            for _ in range(20):  # 20 x 8192 bytes at 22.05 kHz = 3.7 s of speech, produced instantly
+                yield b"\x01\x00" * 4096
+
+    reg = FakeRegistry()
+    reg.tts = LongTTS()
+    chat = FakeChat(["This is one long answer that needs several seconds of speech to read out loud."])
+    out = {"json": [], "audio": []}
+    s = AppSettings(_env_file=None, voice_enabled=True, voice_end_silence_ms=300, voice_lead_seconds=0.3)
+    sess = VoiceSession(chat=chat, registry=reg, settings=s, send_json=out["json"].append, send_audio=out["audio"].append,
+                        prob_fn=lambda f: 0.9 if f[:2] == b"\x01\x00" else 0.0)
+    sess.start()
+    speak(sess)
+    time.sleep(0.9)
+    sent = len(out["audio"])
+    assert 0 < sent <= 8, f"{sent} frames (~0.19 s each) went out in under a second: the lead is not holding"
+    sess.on_control({"type": "barge_in"})
+    sess.join(5)
+    assert len(out["audio"]) <= sent + 1
+    assert [m for m in out["json"] if m["type"] == "turn_end"][-1]["cancelled"]

@@ -26,6 +26,10 @@ services:
       TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-0}  # 1 when behind exactly one reverse proxy (Caddy, nginx)
       PUBLIC_DEMO: ${PUBLIC_DEMO:-true}
       MODELS_CONFIG: ${MODELS_CONFIG:-rag_system/models.public.yaml}
+      VOICE_ENABLED: ${VOICE_ENABLED:-false}        # voice calls (Step 5); models are baked into the image
+      OPIK_ENABLED: ${OPIK_ENABLED:-false}          # one Opik trace per question / voice turn
+      OPIK_URL: ${OPIK_URL:-http://host.docker.internal:5173/api}
+    extra_hosts: ["host.docker.internal:host-gateway"]
     volumes: ["appdata:/home/user/app/data", "chroma:/home/user/app/chroma_db"]
     restart: unless-stopped
 

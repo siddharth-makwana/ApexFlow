@@ -121,6 +121,7 @@ class AppSettings(BaseSettings):
     voice_max_turns_per_call: int = 40
     voice_max_concurrent_calls: int = 4
     voice_max_frame_bytes: int = 65536
+    voice_lead_seconds: float = 1.5  # send audio at most this far ahead of when it plays, so a barge-in has something to cancel
     redis_timeout_seconds: float = 1.0  # a slower Redis counts as down (cloud limits then fail closed)
     redis_url: str = ""  # empty = in-process state (dev, tests); the Docker image points this at its own Redis
     # Cloud models spend a free quota (Groq free: 30 req/min, 1,000 req/day), so they get tighter limits.

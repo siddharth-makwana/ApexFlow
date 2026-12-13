@@ -99,6 +99,8 @@ class VoiceSession:
             self.barge_in("client")
         elif kind == "config" and self.audio_received_bytes == 0:
             self.private = bool(msg.get("private", False))
+            if isinstance(msg.get("model"), str):
+                self.model = msg["model"][:64]  # validated against the registry when the turn runs
             name = msg.get("stt")
             if name:
                 try:
@@ -308,16 +310,28 @@ class VoiceSession:
         tts = self.registry.pick_tts()
         t0 = self.clock()
         try:
+            rate = getattr(tts, "sample_rate", 22050)
             for chunk in tts.synthesize(text):
                 for i in range(0, len(chunk), OUT_FRAME_BYTES):
+                    piece = chunk[i:i + OUT_FRAME_BYTES]
+                    if "audio_t0" in marks:  # keep at most `lead` seconds of audio ahead of what the listener has heard
+                        while True:
+                            ahead = marks["audio_sent_s"] - (time.monotonic() - marks["audio_t0"])
+                            if ahead <= self.s.voice_lead_seconds:
+                                break
+                            if cancel.wait(min(ahead - self.s.voice_lead_seconds, 0.25)):
+                                return
                     if cancel.is_set():
                         return
-                    ok = self._audio(turn, idx, chunk[i:i + OUT_FRAME_BYTES], cancel)
-                    if ok and "first_audio" not in marks:
-                        marks["first_audio"] = self.clock()
-                        marks["tts_first_start"] = t0
+                    ok = self._audio(turn, idx, piece, cancel)
                     if not ok:
                         return
+                    if "first_audio" not in marks:
+                        marks["first_audio"] = self.clock()
+                        marks["tts_first_start"] = t0
+                        marks["audio_t0"] = time.monotonic()
+                        marks["audio_sent_s"] = 0.0
+                    marks["audio_sent_s"] += len(piece) / 2 / rate
         except SpeechError as exc:
             raise _Fail("tts", str(exc)) from exc
 
