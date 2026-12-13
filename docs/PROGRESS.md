@@ -525,7 +525,11 @@ The first attempt (before this table) hit a real finding: with Redis behind Dock
 ### Container smoke test (`docker run -p 7860`, 2 GB limit, no API keys set)
 Livez after 69 s and ready after 93 s on this loaded machine (image bakes the models in; import time dominates); 545 MB RSS container total; non-root uid 1000; embedded Redis answers PONG; unauthenticated API 401; sign-up 403; wrong password 401; admin login 200; `/api/models` shows only the two cloud models; Private mode refused; a normal user gets 403 on admin stats/upload and 401 on `/metrics`; CSP/nosniff/request-id headers present. With no keys, chat returns the error answer cleanly (and, after the fix, does not cache it). **Not tested: a real Groq/Gemini answer through the container**, because that would spend the shared free quota; it needs the Space secrets or a deliberate one-question check.
 
+### Hosting update (2026-12-14)
+The user approved creating the Hugging Face Space, but Chrome was not signed in to Hugging Face, no token exists on this machine, and the user could not sign up. Nothing was created. The user chose **Oracle Always Free**; steps are in `docs/DEPLOY_ORACLE.md` and `deploy/oracle-setup.sh` (free `sslip.io` hostname, Caddy HTTPS, app bound to loopback). The user does the sign-up and fills the secrets.
+
 ### Needs you
+0. (Replaced by the Oracle plan above; the Space items below no longer apply.)
 1. **Approval to create the Hugging Face Space** (account action; free CPU Space). I will not create it without your yes. Forum reports say free CPU Spaces were refused for some accounts since ~Jul 2026 (unverified): if creation is refused, the fallback is Oracle Always Free (2 OCPU / 12 GB per InfoQ, unconfirmed) and **I will ask before any Oracle sign-up**.
 2. After the Space exists: set its secrets `JWT_SECRET`, `SEED_USERS` (from `~/.apexflow-demo-users.env`), `GROQ_API_KEY`, `GEMINI_API_KEY`, `METRICS_TOKEN`; then open `/api/admin/client-ip` to confirm `TRUSTED_PROXY_HOPS`.
 3. Image build here took ~35 min on the loaded machine (CPU torch + requirements; later builds are cached). GitHub Actions image build was not added (the Space builds from the Dockerfile itself).
