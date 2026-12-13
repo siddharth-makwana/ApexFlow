@@ -973,7 +973,7 @@ Response:"""
             context=context,
             api_summary=api_summary,
             api_trace_summary=api_trace_summary,
-            query=query
+            query=strip_injected_instructions(query)
             + (f'\n(Restated without the conversation: {search_query})' if search_query and search_query != query else "")
             + self._parts_block(query),
             no_answer=NO_ANSWER_TEXT,

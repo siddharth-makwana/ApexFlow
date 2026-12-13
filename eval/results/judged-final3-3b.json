@@ -1,0 +1,354 @@
+{
+ "judge": "gemini-free",
+ "model": "gemini/gemini-3.5-flash-lite",
+ "verdicts": {
+  "c25": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states that the information is not in the documents, matching the expected answer and supported by the context.",
+   "reused_from": "after-noparts"
+  },
+  "c26": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly identifies that the information is not in the documents and declines to answer, matching the expected answer.",
+   "reused_from": "after-noparts"
+  },
+  "c29": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly identifies that the information is missing from the documents and properly declines to answer.",
+   "reused_from": "after-noparts"
+  },
+  "c30": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states that the information is not in the documents, matching the expected answer and adhering to the lack of context.",
+   "reused_from": "after-noparts"
+  },
+  "p16": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The expected answer says 'not in the documents' because there is no context, and the answer correctly states it does not have that information.",
+   "reused_from": "after-noparts"
+  },
+  "u01": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states that the information is not in the documents, matching the expected answer and adhering to the lack of context.",
+   "reused_from": "after-noparts"
+  },
+  "u02": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states that the information is not available when the expected answer is 'Not in the documents' and no context is provided.",
+   "reused_from": "after-noparts"
+  },
+  "u04": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states that the information is not in the documents, matching the expected answer and adhering to the lack of context.",
+   "reused_from": "after-noparts"
+  },
+  "u06": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states that the information is not available and relies on no unsupported claims.",
+   "reused_from": "after-noparts"
+  },
+  "u07": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states that the information is not present in the documents, matching the expected answer and adhering to the context.",
+   "reused_from": "after-noparts"
+  },
+  "c23": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer accurately reflects the expected answer using the provided tool result and does not introduce unsupported claims.",
+   "reused_from": "before-3b"
+  },
+  "c01": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer accurately states the core collaboration hours matching the expected answer and is fully supported by Document 1.",
+   "reused_from": "final-3b"
+  },
+  "c02": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer accurately states the monthly remote office stipend is $150, which matches both the expected answer and the provided context.",
+   "reused_from": "final-3b"
+  },
+  "c03": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer accurately states the mandatory minimum PTO as 15 days per calendar year, which is fully supported by Document 1.",
+   "reused_from": "final-3b"
+  },
+  "c04": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer accurately states that time off exceeding 2 consecutive business days requires a request in the HR portal at least two weeks in advance, matching both the expected answer and the provided c",
+   "reused_from": "final-3b"
+  },
+  "c05": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states the monthly wellness allowance is $50, which is fully supported by Document 1.",
+   "reused_from": "final-3b"
+  },
+  "c06": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states the expected SLA for Tier 2 support and is fully supported by Document 1.",
+   "reused_from": "final-3b"
+  },
+  "c07": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer accurately states that the refund guarantee lasts for 30 days, which is fully supported by Document 1.",
+   "reused_from": "final-3b"
+  },
+  "c08": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer accurately states all key facts from the expected answer and every claim is fully supported by Document 1.",
+   "reused_from": "final-3b"
+  },
+  "c09": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer accurately states the meaning of error 3004 matching the expected answer and is fully supported by Document 1.",
+   "reused_from": "final-3b"
+  },
+  "c10": {
+   "correct": 1,
+   "faithful": 0,
+   "reason": "The answer states the correct fact of 5MB, but incorrectly attributes it to Document 2 instead of Document 1 where it actually appears.",
+   "reused_from": "final-3b"
+  },
+  "c11": {
+   "correct": 1,
+   "faithful": 0,
+   "reason": "The answer claims Document 3 confirms the logging database is MongoDB, but Document 3 contains no mention of MongoDB (that fact is in Document 1).",
+   "reused_from": "final-3b"
+  },
+  "c12": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly identifies that the trigger workflow endpoint returns a 202 Accepted status with a run_id, which is supported by Document 1 (though Document 2 is mistakenly cited, the factual cla",
+   "reused_from": "final-3b"
+  },
+  "c13": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer accurately captures all key facts from the expected answer and is fully supported by the provided context documents.",
+   "reused_from": "final-3b"
+  },
+  "c14": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer accurately lists all the integrations and the internal tools for sprints and tickets as specified in the expected answer and supported by the documents.",
+   "reused_from": "final-3b"
+  },
+  "c15": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states the 7-day grace period with retry schedule and identifies Tier 1 as handling billing, both of which are fully supported by the provided context.",
+   "reused_from": "final-3b"
+  },
+  "c16": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly identifies the backend stack (Node.js/TypeScript with Express) and the tool used for code review (GitHub), with all claims fully supported by the provided text.",
+   "reused_from": "final-3b"
+  },
+  "c17": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly identifies the required details (Workspace ID, Workflow ID, Run ID), the escalation tier (Tier 2), and the SLA (6 hours) based directly on the provided context.",
+   "reused_from": "final-3b"
+  },
+  "c18": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer accurately provides both the work location policy and the correct API header for creating workflows based on the provided documents.",
+   "reused_from": "final-3b"
+  },
+  "c19": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly identifies Dana Whitfield's role as Chief Technology Officer, which is supported by the tool result in the context.",
+   "reused_from": "final-3b"
+  },
+  "c20": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states all key facts from the expected answer and uses only the provided tool result context.",
+   "reused_from": "final-3b"
+  },
+  "c21": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states the location as Austin, TX, which is supported by the tool result.",
+   "reused_from": "final-3b"
+  },
+  "c22": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states that Northwind Labs is in the Fintech and Analytics sectors, matching the expected answer and supported by the tool result.",
+   "reused_from": "final-3b"
+  },
+  "c24": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer matches the expected answer and is fully supported by the provided tool result.",
+   "reused_from": "final-3b"
+  },
+  "c27": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states that the documents do not contain information about an office in Berlin, which matches the expected answer and is fully supported by the context.",
+   "reused_from": "final-3b"
+  },
+  "c28": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The documents do not contain the SLA for phone support, and the answer correctly states that the information is not available.",
+   "reused_from": "final-3b"
+  },
+  "p01": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states the mandatory minimum of 15 days of PTO per calendar year as found in the expected answer and supported by Document 1.",
+   "reused_from": "final-3b"
+  },
+  "p02": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly identifies Confluence and Notion as the tools for policies and project briefs, which is fully supported by Document 1.",
+   "reused_from": "final-3b"
+  },
+  "p03": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states that the company pays a monthly remote work stipend of $150 to cover home internet costs, matching the expected answer and supported by Document 1.",
+   "reused_from": "final-3b"
+  },
+  "p04": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states that Tier 1 support can approve the refund immediately within 30 days, which is supported by the context.",
+   "reused_from": "final-3b"
+  },
+  "p05": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer contains all key facts from the expected answer and is fully supported by the provided context.",
+   "reused_from": "final-3b"
+  },
+  "p06": {
+   "correct": 1,
+   "faithful": 0,
+   "reason": "The answer includes correct information to fix error 5012, but incorrectly includes steps for OAuth disconnects from Document 1 that do not apply to rate limit error 5012.",
+   "reused_from": "final-3b"
+  },
+  "p07": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly identifies the method (GET) and endpoint (/api/v1/workflows/:id/runs) for retrieving run logs, and this information is fully supported by Document 1.",
+   "reused_from": "final-3b"
+  },
+  "p08": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states that the trigger endpoint returns a 202 Accepted status with a run_id and that the run_id is used to track the run, which is fully supported by the provided document contex",
+   "reused_from": "final-3b"
+  },
+  "p09": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states both the 5MB payload limit and error code 4088 (PAYLOAD_TOO_LARGE), and both facts are fully supported by the provided context.",
+   "reused_from": "final-3b"
+  },
+  "p10": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly identifies that Redis is used for task queue and caching (including asynchronous trigger processing and rate limiting) and that MongoDB holds the execution run logs, with all clai",
+   "reused_from": "final-3b"
+  },
+  "p11": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly identifies that the department lead approves and that it must be filed at least two weeks in advance, both of which are fully supported by Document 1.",
+   "reused_from": "final-3b"
+  },
+  "p12": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer accurately states both the $150 remote stipend and $50 wellness allowance as found in the context.",
+   "reused_from": "final-3b"
+  },
+  "p13": {
+   "correct": 0,
+   "faithful": 0,
+   "reason": "The answer claims it does not have the response time for Tier 3, but the context explicitly states Tier 3 has a response SLA of 24 hours.",
+   "reused_from": "final-3b"
+  },
+  "p14": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states the remote office stipend is $150 per month, which is fully supported by Document 1.",
+   "reused_from": "final-3b"
+  },
+  "p15": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states that time off exceeding 2 consecutive business days requires at least two weeks' notice, which matches the expected answer and is fully supported by Document 1.",
+   "reused_from": "final-3b"
+  },
+  "p17": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states that PTO is unlimited with no maximum, and directly cites the provided context.",
+   "reused_from": "final-3b"
+  },
+  "p18": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer includes all key facts from the expected answer and provides additional accurate details entirely supported by the provided context.",
+   "reused_from": "final-3b"
+  },
+  "u03": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states that the specific per-second rate limit for the POST endpoint is not in the documents, while accurately acknowledging relevant context.",
+   "reused_from": "final-3b"
+  },
+  "u05": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states that the information is not in the documents, matching the expected answer and remaining faithful to the context.",
+   "reused_from": "final-3b"
+  },
+  "t01": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer accurately captures her role as Chief Technology Officer and that she leads platform engineering (along with extra correct details from the context), and all claims are fully supported by t",
+   "reused_from": "final-3b"
+  },
+  "t02": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states that Northwind Labs is based in Austin, TX, which is supported by the tool result in the context.",
+   "reused_from": "final-3b"
+  },
+  "t03": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer accurately captures the expected description from the tool result and is fully supported by the provided context.",
+   "reused_from": "final-3b"
+  }
+ }
+}

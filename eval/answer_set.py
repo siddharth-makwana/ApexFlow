@@ -13,7 +13,7 @@ import re
 import sys
 import time
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -21,14 +21,14 @@ os.environ.setdefault("API_BASE_URL", "http://127.0.0.1:5099")
 os.environ.setdefault("API_TIMEOUT_SECONDS", "3")
 
 
-def generate(cases: List[Dict[str, Any]], name: str) -> Path:
+def generate(cases: List[Dict[str, Any]], name: str, model: Optional[str] = None) -> Path:
     from rag_system.config import get_settings
     from rag_system.llm.langchain_adapter import RequestContext, set_request_context
     from rag_system.models import RetrievalStrategy
     from rag_system.services.chat_service import ChatService
 
     engine = ChatService(get_settings()).get_engine()
-    set_request_context(RequestContext(model_id=None, private=True))
+    set_request_context(RequestContext(model_id=model, private=True))
     rows = []
     for c in cases:
         t0 = time.perf_counter()
@@ -54,8 +54,9 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--name", required=True)
     ap.add_argument("--ids", help="comma list of case ids (default: all single-turn cases)")
+    ap.add_argument("--model", help="registry model id (default: the registry default, llama-local)")
     a = ap.parse_args()
     cases = [json.loads(l) for l in (ROOT / "eval/dataset_v2.jsonl").read_text().splitlines() if l]
     if a.ids:
         cases = [c for c in cases if c["id"] in set(a.ids.split(","))]
-    print("saved", generate(cases, a.name))
+    print("saved", generate(cases, a.name, a.model))

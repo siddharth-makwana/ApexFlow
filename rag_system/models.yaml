@@ -27,6 +27,14 @@ models:
     local: true
     supports_tools: false
     fallbacks: []
+  - id: llama-local-3b
+    provider: ollama
+    model: llama3.2:3b
+    display_name: LLaMA 3B (local)
+    context_window: 4096
+    local: true
+    supports_tools: false
+    fallbacks: []
   - id: groq-gpt-oss
     provider: groq
     model: openai/gpt-oss-20b
