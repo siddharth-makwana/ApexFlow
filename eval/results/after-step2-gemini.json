@@ -1,0 +1,170 @@
+{
+  "experiment": "after-step2-gemini",
+  "judge": "gemini/gemini-3.5-flash-lite",
+  "n_cases": 30,
+  "overall": {
+    "decline_correct": {
+      "mean": 0.833,
+      "n": 30
+    },
+    "latency_ms": {
+      "mean": 1483.427,
+      "n": 30,
+      "p50": 1245
+    },
+    "hallucination_metric": {
+      "mean": 0.24,
+      "n": 30
+    },
+    "answer_relevance_metric": {
+      "mean": 0.817,
+      "n": 30
+    },
+    "context_precision_metric": {
+      "mean": 0.813,
+      "n": 30
+    },
+    "context_recall_metric": {
+      "mean": 0.837,
+      "n": 30
+    },
+    "tool_correct": {
+      "mean": 1.0,
+      "n": 6
+    },
+    "recall_at_5": {
+      "mean": 1.0,
+      "n": 18
+    },
+    "mrr": {
+      "mean": 0.899,
+      "n": 18
+    }
+  },
+  "by_type": {
+    "unanswerable": {
+      "decline_correct": {
+        "mean": 0.667,
+        "n": 6
+      },
+      "latency_ms": {
+        "mean": 1323.175,
+        "n": 6
+      },
+      "hallucination_metric": {
+        "mean": 0.167,
+        "n": 6
+      },
+      "answer_relevance_metric": {
+        "mean": 0.892,
+        "n": 6
+      },
+      "context_precision_metric": {
+        "mean": 0.9,
+        "n": 6
+      },
+      "context_recall_metric": {
+        "mean": 0.9,
+        "n": 6
+      }
+    },
+    "tool": {
+      "tool_correct": {
+        "mean": 1.0,
+        "n": 6
+      },
+      "decline_correct": {
+        "mean": 0.667,
+        "n": 6
+      },
+      "latency_ms": {
+        "mean": 904.148,
+        "n": 6
+      },
+      "hallucination_metric": {
+        "mean": 0.333,
+        "n": 6
+      },
+      "answer_relevance_metric": {
+        "mean": 0.567,
+        "n": 6
+      },
+      "context_precision_metric": {
+        "mean": 0.567,
+        "n": 6
+      },
+      "context_recall_metric": {
+        "mean": 0.583,
+        "n": 6
+      }
+    },
+    "multi_doc": {
+      "recall_at_5": {
+        "mean": 1.0,
+        "n": 6
+      },
+      "mrr": {
+        "mean": 0.697,
+        "n": 6
+      },
+      "decline_correct": {
+        "mean": 1.0,
+        "n": 6
+      },
+      "latency_ms": {
+        "mean": 2482.726,
+        "n": 6
+      },
+      "hallucination_metric": {
+        "mean": 0.45,
+        "n": 6
+      },
+      "answer_relevance_metric": {
+        "mean": 0.858,
+        "n": 6
+      },
+      "context_precision_metric": {
+        "mean": 0.867,
+        "n": 6
+      },
+      "context_recall_metric": {
+        "mean": 0.867,
+        "n": 6
+      }
+    },
+    "lookup": {
+      "recall_at_5": {
+        "mean": 1.0,
+        "n": 12
+      },
+      "mrr": {
+        "mean": 1.0,
+        "n": 12
+      },
+      "decline_correct": {
+        "mean": 0.917,
+        "n": 12
+      },
+      "latency_ms": {
+        "mean": 1353.542,
+        "n": 12
+      },
+      "hallucination_metric": {
+        "mean": 0.125,
+        "n": 12
+      },
+      "answer_relevance_metric": {
+        "mean": 0.883,
+        "n": 12
+      },
+      "context_precision_metric": {
+        "mean": 0.867,
+        "n": 12
+      },
+      "context_recall_metric": {
+        "mean": 0.917,
+        "n": 12
+      }
+    }
+  }
+}

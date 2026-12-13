@@ -1,0 +1,42 @@
+Gemini-judged (gemini/gemini-3.5-flash-lite, free tier), same 30 cases, same harness, temperature 0.7 (n=30: differences of ~0.03-0.05 are noise).
+after-fixes = commit before Step 2 (eval/results/after-fixes.json); step2 = commit f4089e6 (eval/results/after-step2-gemini.json)
+metric                           after-fixes    step2
+Recall@5                               1.000    1.000
+MRR                                    0.899    0.899
+Tool correct                           1.000    1.000
+Decline correct                        0.867    0.833
+Hallucination (lower=better)           0.297    0.240
+Answer relevance                       0.790    0.817
+Context precision                      0.780    0.813
+Context recall                         0.807    0.837
+Latency mean ms                         1762     1483
+p50 latency ms: 1588 -> 1245
+lookup (n=12)
+   Recall@5                            1.000    1.000
+   MRR                                 1.000    1.000
+   Decline correct                     1.000    0.917
+   Hallucination (lower=better)        0.158    0.125
+   Answer relevance                    0.867    0.883
+   Context precision                   0.867    0.867
+   Context recall                      0.892    0.917
+multi_doc (n=6)
+   Recall@5                            1.000    1.000
+   MRR                                 0.697    0.697
+   Decline correct                     1.000    1.000
+   Hallucination (lower=better)        0.500    0.450
+   Answer relevance                    0.700    0.858
+   Context precision                   0.667    0.867
+   Context recall                      0.750    0.867
+tool (n=6)
+   Tool correct                        1.000    1.000
+   Decline correct                     0.667    0.667
+   Hallucination (lower=better)        0.333    0.333
+   Answer relevance                    0.683    0.567
+   Context precision                   0.667    0.567
+   Context recall                      0.667    0.583
+unanswerable (n=6)
+   Decline correct                     0.667    0.667
+   Hallucination (lower=better)        0.333    0.167
+   Answer relevance                    0.833    0.892
+   Context precision                   0.833    0.900
+   Context recall                      0.833    0.900

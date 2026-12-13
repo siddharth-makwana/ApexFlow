@@ -209,6 +209,30 @@ source ~/.apexflow.env; cd $S && OPIK_URL_OVERRIDE=http://localhost:5173/api OLL
 Check all Opik/Supabase containers healthy first; do not stop any without asking. Save as a separate Gemini result
 (Groq numbers, if ever completed, stay separate and labelled).
 
+### Step 2 Gemini-judged eval (run 2026-12-13)
+Judge `gemini/gemini-3.5-flash-lite` (free tier), same 30 cases and harness as `COMPARISON.txt`, default temperature 0.7,
+run on the Step 2 code (commit `f4089e6`, from a git archive, so the Step 3 gate retune is NOT in it). Files:
+`eval/results/after-step2-gemini.json`, `eval/results/COMPARISON_STEP2_GEMINI.txt` (per-type detail). Gemini had no
+quota errors. Command: `source ~/.apexflow.env; OPIK_URL_OVERRIDE=http://localhost:5173/api OLLAMA_API_BASE=http://localhost:11434 python eval/run_eval.py --name after-step2-gemini` (stub backend on :5099).
+
+| metric | after-fixes | Step 2 |
+|---|---|---|
+| Recall@5 / MRR | 1.000 / 0.899 | 1.000 / 0.899 |
+| Tool correct | 1.000 | 1.000 |
+| Decline correct | 0.867 | 0.833 |
+| Hallucination (lower=better) | 0.297 | 0.240 |
+| Answer relevance | 0.790 | 0.817 |
+| Context precision | 0.780 | 0.813 |
+| Context recall | 0.807 | 0.837 |
+| Latency mean / p50 ms | 1762 / 1588 | 1483 / 1245 |
+
+Reading: Step 2 did not move retrieval and did not break quality; judged metrics are within about 0.03-0.06 of
+after-fixes, with n=30 and temperature 0.7 that is inside run-to-run noise, so **no quality gain is claimed**. Decline correct
+is one case lower (lookup 12/12 -> 11/12). Tool-type answer relevance/precision/recall dipped (0.683 -> 0.567, n=6),
+multi-doc rose (answer relevance 0.700 -> 0.858, n=6); neither is significant. The value of Step 2 is the measured
+TTFT and memory results above, not these numbers. Judge scores come from a 1B local generator judged by a free
+Gemini model on Claude-drafted cases (0 hand-verified); the judge is not yet calibrated against human labels.
+
 ## Step 2 known gaps
 - nginx stream route untested on real nginx; summaries are in process (lost on restart); facts extraction relies on a
   first-person regex then the 1B model (not measured for precision); background summarising competes with the next
