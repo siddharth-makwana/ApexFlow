@@ -78,6 +78,13 @@ class AppSettings(BaseSettings):
     max_session_messages: int = 100
     max_query_chars: int = 4000
     response_cache_size: int = 200
+    # --- Step 4: caching
+    answer_cache_enabled: bool = True
+    answer_cache_ttl_seconds: int = 900
+    semantic_cache_enabled: bool = True
+    semantic_cache_threshold: float = 0.93  # cosine similarity; chosen from eval/cache_threshold.py, see PROGRESS.md
+    cache_replay_chunk_chars: int = 40  # cached answers replay through the same SSE stream, in paced chunks
+    cache_replay_delay_ms: int = 8
 
     log_dir: str = "logs"
     log_level: str = "INFO"

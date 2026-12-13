@@ -37,13 +37,13 @@ class Identity:
 
 class AuthService:
     def __init__(self, store: AuthStore, secret: str, access_ttl: int = 900, refresh_ttl: int = 7 * 86400,
-                 issuer: str = "apexflow"):
+                 issuer: str = "apexflow", hasher: Optional[PasswordHasher] = None):
         if len(secret) < 32:
             raise ValueError("JWT secret must be at least 32 characters")
         self.store, self._secret = store, secret
         self.access_ttl, self.refresh_ttl, self.issuer = access_ttl, refresh_ttl, issuer
         # argon2id with the library defaults (RFC 9106 low-memory profile)
-        self._hasher = PasswordHasher()
+        self._hasher = hasher or PasswordHasher()
         self._dummy_hash = self._hasher.hash("not-a-real-password")  # equalises timing for unknown emails
 
     # ---------------------------------------------------------------- users

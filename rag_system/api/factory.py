@@ -24,7 +24,7 @@ from rag_system.limits import LimitService, QuotaExceeded, Verdict
 
 
 def create_app(settings: AppSettings | None = None, chat_service: ChatService | None = None,
-               redis_client=None) -> Tuple[Flask, SocketIO]:
+               redis_client=None, password_hasher=None) -> Tuple[Flask, SocketIO]:
     settings = settings or get_settings()
     settings.ensure_directories()
     configure_logging(settings)
@@ -55,6 +55,7 @@ def create_app(settings: AppSettings | None = None, chat_service: ChatService | 
         auth_service = AuthService(
             AuthStore(settings.auth_db_path), settings.jwt_secret,
             access_ttl=settings.access_token_ttl_seconds, refresh_ttl=settings.refresh_token_ttl_seconds,
+            hasher=password_hasher,
         )
     app.extensions["auth_service"] = auth_service
     if auth_service is not None and settings.seed_users:
@@ -69,6 +70,8 @@ def create_app(settings: AppSettings | None = None, chat_service: ChatService | 
                                             socket_timeout=1.0, socket_connect_timeout=1.0)
     limits = LimitService(settings, redis_client)
     chat_service.limits = limits
+    if redis_client is not None:
+        chat_service.attach_redis(redis_client)  # answer + embedding caches shared across workers
     app.extensions["limits"] = limits
 
     def _get_request_id() -> str:

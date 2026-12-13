@@ -25,6 +25,7 @@ from sentence_transformers import CrossEncoder
 
 from rag_system.clients import BackendApiClient
 from rag_system.config import AppSettings
+from rag_system.cache import CachedEmbeddings
 from rag_system.llm import ModelRouter
 from rag_system.llm.langchain_adapter import RegistryLLM
 from rag_system.memory import (
@@ -272,8 +273,10 @@ class AdvancedRAGEngine:
         config: Optional[RAGConfig] = None,
         backend_client: Optional[BackendApiClient] = None,
         router: Optional[ModelRouter] = None,
+        embedding_kv=None,
     ):
         self.config = config or RAGConfig()
+        self._embedding_kv = embedding_kv  # shared store for the embedding cache (Redis), None = in-process
         self.router = router or ModelRouter()
         self.backend_client = backend_client
 
@@ -322,13 +325,15 @@ class AdvancedRAGEngine:
     def forget_session(self, session_id: str) -> None:
         self.memory.forget(session_id)
 
-    def _init_embeddings(self) -> HuggingFaceEmbeddings:
+    def _init_embeddings(self):
         logger.info("Loading embedding model: {}", self.config.embedding_model)
-        return HuggingFaceEmbeddings(
+        inner = HuggingFaceEmbeddings(
             model_name=self.config.embedding_model,
             model_kwargs={"device": "cpu"},
             encode_kwargs={"normalize_embeddings": True},
         )
+        # Identical text is never embedded twice: queries, semantic-cache lookups, fact search, boot re-indexing.
+        return CachedEmbeddings(inner, self._embedding_kv, self.config.embedding_model)
 
     def _init_llm(self) -> RegistryLLM:
         logger.info("Initializing registry-backed LLM")
@@ -452,6 +457,24 @@ class AdvancedRAGEngine:
         self._indexed_chunks = list(chunks)
         self.index_version += 1
         self._restore_uploads()
+
+    def corpus_fingerprint(self, scope: Optional[str] = None) -> str:
+        """Short digest of the chunks `scope` may see (public + their own; scope None = everything). It changes
+        whenever a visible document is added or re-indexed, so cache keys built on it are invalidated by
+        construction, and two users share a fingerprint only if they can see exactly the same corpus."""
+        with self._scope_lock:
+            if getattr(self, "_digest_version", None) != self.index_version:
+                by_owner: Dict[str, List[str]] = {}
+                for chunk, cid in zip(self._indexed_chunks, self.chunk_ids(self._indexed_chunks)):
+                    by_owner.setdefault(chunk.metadata.get("owner", PUBLIC_OWNER), []).append(cid)
+                self._digests = {o: hashlib.sha1("\n".join(sorted(v)).encode()).hexdigest() for o, v in by_owner.items()}
+                self._digest_version = self.index_version
+            digests = self._digests
+        if scope is None:
+            raw = "|".join(f"{o}:{d}" for o, d in sorted(digests.items()))
+        else:
+            raw = f"{digests.get(PUBLIC_OWNER, '')}|{digests.get(scope, '')}"
+        return hashlib.sha1(raw.encode()).hexdigest()[:16]
 
     def _restore_uploads(self) -> None:
         """Documents uploaded in an earlier run live in Chroma but not in the freshly built corpus: bring them

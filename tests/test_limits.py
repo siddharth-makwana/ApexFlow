@@ -125,8 +125,8 @@ def test_api_429_with_retry_after_for_cloud_model(tmp_path):
     app, _, _, engine, _ = make_app(tmp_path, chat_cloud_per_user_per_minute=2, cloud_global_per_minute=100)
     c = app.test_client()
     login(c, "alice@x.test", "alicepass-12345")
-    assert [chat(c, model="groq-gpt-oss").status_code for _ in range(2)] == [200, 200]
-    r = chat(c, model="groq-gpt-oss")
+    assert [chat(c, model="groq-gpt-oss", query=f"question {i}").status_code for i in range(2)] == [200, 200]
+    r = chat(c, model="groq-gpt-oss", query="question 3")
     assert r.status_code == 429 and int(r.headers["Retry-After"]) >= 1
     assert r.get_json()["limit"] == "user" and r.get_json()["retry_after"] >= 1
     assert chat(c, model="llama-local").status_code == 200  # local model has its own, looser window

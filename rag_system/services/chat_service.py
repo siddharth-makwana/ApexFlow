@@ -12,6 +12,8 @@ from loguru import logger
 from werkzeug.datastructures import FileStorage
 from werkzeug.utils import secure_filename
 
+from rag_system import metrics
+from rag_system.cache import AnswerCache, MemoryKV, RedisKV
 from rag_system.limits import QuotaExceeded
 from rag_system.clients import BackendApiClient
 from rag_system.config import AppSettings
@@ -31,13 +33,23 @@ class ChatService:
     """Application service for RAG chat operations."""
 
     limits = None  # LimitService, set by the API factory; None = no budget (library use, tests)
+    _answers = None
+    _kv = None
 
     def __init__(self, settings: AppSettings):
         self._settings = settings
         self._session_store = InMemorySessionStore(
             max_messages=settings.max_session_messages
         )
-        self._response_cache = ResponseCache(max_size=settings.response_cache_size)
+        self._response_cache = ResponseCache(max_size=settings.response_cache_size)  # legacy, unused
+        self._redis = None
+        if settings.redis_url:
+            import redis
+
+            self._redis = redis.Redis.from_url(settings.redis_url, decode_responses=True,
+                                               socket_timeout=1.0, socket_connect_timeout=1.0)
+        self._kv = RedisKV(self._redis) if self._redis is not None else MemoryKV()
+        self._answers: AnswerCache | None = None
         self._backend_client = BackendApiClient(settings)
         self._router = ModelRouter()
 
@@ -63,6 +75,49 @@ class ChatService:
     def _now_iso() -> str:
         return datetime.now(timezone.utc).isoformat()
 
+    def attach_redis(self, client) -> None:
+        """Use a shared Redis for answer and embedding caches (the API factory passes its client in)."""
+        self._redis = client
+        self._kv = RedisKV(client)
+        self._answers = None
+
+    def _answer_cache(self, engine) -> AnswerCache | None:
+        if not self._settings.answer_cache_enabled:
+            return None
+        if self._answers is None:
+            embeddings = getattr(engine, "embeddings", None)
+            self._answers = AnswerCache(
+                kv=self._kv if self._kv is not None else MemoryKV(),
+                embed=embeddings.embed_query if embeddings is not None else None,
+                ttl_seconds=self._settings.answer_cache_ttl_seconds,
+                semantic_threshold=self._settings.semantic_cache_threshold,
+                semantic_enabled=self._settings.semantic_cache_enabled and embeddings is not None,
+            )
+        return self._answers
+
+    def _cache_bucket(self, engine, session_id, user_id, query, strategy, model_id, private) -> str | None:
+        """Cache bucket for this request, or None when it must not be cached. Only context-free requests
+        qualify: no conversation history, no remembered facts for this user. The bucket embeds a fingerprint of
+        exactly the documents this user may see, so a re-index invalidates it and a private-document answer
+        cannot reach anyone else."""
+        cache = self._answer_cache(engine)
+        if cache is None:
+            return None
+        memory = getattr(engine, "memory", None)
+        if session_id and memory is not None:
+            if memory.has_history(session_id):
+                return None
+            if user_id and hasattr(memory, "context") and memory.context(session_id, user_id, query).facts:
+                return None
+        scope = user_id if self._settings.auth_required else None
+        fingerprint = engine.corpus_fingerprint(scope) if hasattr(engine, "corpus_fingerprint") else "nofp"
+        return cache.bucket(model_id, strategy.value, private, fingerprint, self._settings.answer_prompt_version)
+
+    @staticmethod
+    def _cacheable_result(result: Dict[str, Any]) -> bool:
+        """Answers built on live tool data go stale in seconds; declined/empty answers are fine to cache."""
+        return bool(result.get("response")) and not result.get("api_chain_trace")
+
     def get_engine(self) -> AdvancedRAGEngine:
         if self._engine is None:
             with self._engine_lock:
@@ -73,13 +128,14 @@ class ChatService:
                         config=config,
                         backend_client=self._backend_client,
                         router=self._router,
+                        embedding_kv=self._kv,
                     )
                     self._engine.initialize_from_api()
         return self._engine
 
     def is_ready(self) -> bool:
         try:
-            return self.get_engine().is_ready
+            return bool(self.get_engine().is_ready())
         except Exception:
             return False
 
@@ -93,7 +149,7 @@ class ChatService:
             "rag_engine_ready": self.is_ready(),
             "backend_api_available": self._backend_client.is_available(),
             "active_sessions": self._session_store.count(),
-            "response_cache_size": self._response_cache.size(),
+            "response_cache_size": self._answers.size() if self._answers is not None else 0,
         }
 
     def create_session(self, owner: str | None = None) -> Dict[str, Any]:
@@ -151,18 +207,16 @@ class ChatService:
             session_id, clean_query, retrieval_strategy, f"{model_id}|{private}"
         )
 
-        # A follow-up's text means something different each turn ("and for Tier 3?"), and facts
-        # change answers: only cache context-free requests.
-        engine = self._engine
-        use_cache = use_cache and not user_id and not (engine and engine.memory.has_history(session_id))
+        start = time.perf_counter()
+        engine = self.get_engine()
+        bucket = None
         if use_cache:
-            cached = self._response_cache.get(cache_key)
-            if cached is not None:
-                cached["metadata"] = {**cached.get("metadata", {}), "cache_hit": True}
-                return {
-                    "session_id": session_id,
-                    "result": cached,
-                }
+            bucket = self._cache_bucket(engine, session_id, user_id, clean_query, retrieval_strategy, model_id, private)
+        if bucket:
+            hit = self._answer_cache(engine).get(bucket, clean_query)
+            if hit.value is not None:
+                return self._serve_cached_rest(hit, clean_query, retrieval_strategy, session_id, user_id, model_id,
+                                               private, start)
 
         self._spend_quota(model_id, user_id)
         start = time.perf_counter()
@@ -170,7 +224,7 @@ class ChatService:
         timings = profiling.start()
         token = set_request_context(ctx)
         try:
-            result = self.get_engine().query(
+            result = engine.query(
                 clean_query, strategy=retrieval_strategy, session_id=session_id, user_id=user_id,
                 **self._scope_kwargs(user_id),
             )
@@ -198,8 +252,9 @@ class ChatService:
             },
         }
 
-        if use_cache:
-            self._response_cache.set(cache_key, result)
+        self._count_llm_call(model_id, ctx)
+        if bucket and self._cacheable_result(result):
+            self._answer_cache(engine).put(bucket, clean_query, {k: v for k, v in result.items() if k != "metadata"})
 
         if session_id:
             self._session_store.append_message(
@@ -213,6 +268,58 @@ class ChatService:
             "session_id": session_id,
             "result": result,
         }
+
+    def _count_llm_call(self, model_id: str, ctx) -> None:
+        spec = self._router.registry.get(model_id)
+        metrics.LLM_CALLS.labels(model=model_id, tier="local" if (spec and spec.local) else "cloud").inc()
+        metrics.LLM_TOKENS.labels(model=model_id, direction="input").inc(ctx.input_tokens or 0)
+        metrics.LLM_TOKENS.labels(model=model_id, direction="output").inc(ctx.output_tokens or 0)
+        metrics.LLM_COST.labels(model=model_id).inc(ctx.cost or 0)
+
+    def _cached_metadata(self, hit, start, model_id, private) -> Dict[str, Any]:
+        return {
+            "cache_hit": True, "cache_kind": hit.kind, "cache_similarity": round(hit.similarity, 4),
+            "cache_matched_query": hit.matched_query if hit.kind == "semantic" else None,
+            "latency_ms": round((time.perf_counter() - start) * 1000, 2), "timestamp": self._now_iso(),
+            "api_chain_calls": 0, "timings": {},
+            "model": {"requested": model_id, "used": [], "fallbacks_used": [], "private": private, "cached": True,
+                      "input_tokens": 0, "output_tokens": 0, "cost": 0.0},
+        }
+
+    def _serve_cached_rest(self, hit, query, strategy, session_id, user_id, model_id, private, start):
+        result = dict(hit.value)
+        result["metadata"] = self._cached_metadata(hit, start, model_id, private)
+        engine = self.get_engine()
+        engine.commit_turn(session_id, user_id, query, result["response"])  # the turn still counts as conversation
+        if session_id:
+            self._session_store.append_message(session_id=session_id, query=query, response=result["response"],
+                                               strategy=strategy.value)
+        return {"session_id": session_id, "result": result}
+
+    def _replay(self, hit, query, strategy, session_id, user_id, model_id, private, start):
+        """A cached answer replayed through the same typed SSE events a live answer uses, in paced chunks."""
+        value, engine = hit.value, self.get_engine()
+        text = value["response"]
+        yield "sources", {"sources": value.get("sources", []), "search_query": value.get("search_query", query),
+                          "rewritten": False}
+        step, delay = max(1, self._settings.cache_replay_chunk_chars), self._settings.cache_replay_delay_ms / 1000
+        ttft_ms = None
+        for i in range(0, len(text), step):
+            if ttft_ms is None:
+                ttft_ms = round((time.perf_counter() - start) * 1000, 2)
+            yield "token", {"text": text[i:i + step]}
+            if delay and i + step < len(text):
+                time.sleep(delay)
+        if ttft_ms is None:
+            ttft_ms = round((time.perf_counter() - start) * 1000, 2)
+        engine.commit_turn(session_id, user_id, query, text)
+        if session_id:
+            self._session_store.append_message(session_id=session_id, query=query, response=text,
+                                               strategy=strategy.value)
+        meta = self._cached_metadata(hit, start, model_id, private)
+        meta.update({"ttft_ms": ttft_ms, "search_query": value.get("search_query", query), "rewritten": False,
+                     "memory": value.get("memory", {}), "num_documents": value.get("num_documents", 0)})
+        yield "done", {"final_text": text, "metadata": meta}
 
     # ------------------------------------------------------------------ streaming
     def _validated(self, query, strategy, model, private):
@@ -248,10 +355,17 @@ class ChatService:
         clean_query, retrieval_strategy, model_id = self._validated(query, strategy, model, private)
         if session_id:
             self._session_store.claim(session_id, user_id)
+        start = time.perf_counter()
+        engine = self.get_engine()
+        bucket = self._cache_bucket(engine, session_id, user_id, clean_query, retrieval_strategy, model_id, private)
+        if bucket:
+            hit = self._answer_cache(engine).get(bucket, clean_query)
+            if hit.value is not None:  # a cache hit costs no model call and no free quota
+                return self._replay(hit, clean_query, retrieval_strategy, session_id, user_id, model_id, private, start)
         self._spend_quota(model_id, user_id)  # eager: a refused call is a plain 429 before any stream starts
-        return self._stream(clean_query, retrieval_strategy, session_id, model_id, private, user_id)
+        return self._stream(clean_query, retrieval_strategy, session_id, model_id, private, user_id, bucket)
 
-    def _stream(self, query, strategy, session_id, model_id, private, user_id):
+    def _stream(self, query, strategy, session_id, model_id, private, user_id, bucket=None):
         start = time.perf_counter()
         ctx = RequestContext(model_id=model_id, private=private)
         timings = profiling.start()
@@ -299,6 +413,9 @@ class ChatService:
             # Only a completed answer is remembered/saved: a cancelled stream never gets here.
             final_text = engine.finalize_answer(text, prep.n_docs, prep.prompt)
             engine.commit_turn(session_id, user_id, query, final_text)
+            self._count_llm_call(model_id, ctx)
+            if bucket and not prep.api_trace and final_text:
+                self._answer_cache(engine).put(bucket, query, {**described, "response": final_text})
             if session_id:
                 self._session_store.append_message(
                     session_id=session_id, query=query, response=final_text, strategy=strategy.value

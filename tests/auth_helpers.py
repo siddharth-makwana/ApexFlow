@@ -1,11 +1,15 @@
 """Shared builders for the Step 4 API tests: a real Flask app and ChatService with a fake engine (no LLM, no models)."""
 from types import SimpleNamespace
 
+from argon2 import PasswordHasher
+
 from rag_system.api import create_app
 from rag_system.config import AppSettings
 from rag_system.services.chat_service import ChatService
 
 SECRET = "t" * 48
+# Same algorithm (argon2id), minimal cost, so the suite stays fast. Production uses the library defaults.
+FAST_HASHER = PasswordHasher(time_cost=1, memory_cost=1024, parallelism=1)
 
 
 class FakeEngine:
@@ -21,6 +25,9 @@ class FakeEngine:
         return {"response": f"answer to {q}", "sources": [], "metadata": {}, "api_chain_trace": []}
 
     def forget_session(self, session_id):
+        pass
+
+    def commit_turn(self, *a):
         pass
 
     def ingest_uploaded_file(self, path, owner=None, **kw):
@@ -40,7 +47,7 @@ def make_app(tmp_path, redis_client=None, **overrides):
     service = ChatService(settings)
     engine = FakeEngine()
     service._engine = engine
-    app, socketio = create_app(settings, chat_service=service, redis_client=redis_client)
+    app, socketio = create_app(settings, chat_service=service, redis_client=redis_client, password_hasher=FAST_HASHER)
     app.config["TESTING"] = True
     return app, socketio, service, engine, settings
 
