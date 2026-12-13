@@ -34,7 +34,7 @@ COPY --chown=user --from=web /web/dist ./static
 
 # Public-demo defaults. Secrets (JWT_SECRET, SEED_USERS, GROQ_API_KEY, GEMINI_API_KEY) are NEVER baked in:
 # they come from the Space's secrets or compose's environment.
-ENV PORT=7860 AUTH_REQUIRED=true PUBLIC_DEMO=true BACKEND_ENABLED=false \
+ENV ANONYMIZED_TELEMETRY=False PORT=7860 AUTH_REQUIRED=true PUBLIC_DEMO=true BACKEND_ENABLED=false \
     MODELS_CONFIG=rag_system/models.public.yaml STATIC_DIR=/home/user/app/static \
     EMBEDDED_REDIS=1 REDIS_URL=redis://127.0.0.1:6379/0 COOKIE_SECURE=true LOG_JSON=true \
     AUTH_DB_PATH=/home/user/app/data/auth.sqlite3 ENVIRONMENT=production

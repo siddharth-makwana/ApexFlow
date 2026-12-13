@@ -182,6 +182,7 @@ TOOL_INTENT = re.compile(
 )
 
 NO_ANSWER_TEXT = "I don't have that information in the provided documents."
+ERROR_ANSWER_TEXT = "I apologize, but I encountered an error generating a response. Please try again."
 
 
 @dataclass
@@ -1091,7 +1092,7 @@ Response:"""
 
     def commit_turn(self, session_id: Optional[str], user_id: Optional[str], query: str, answer: str) -> None:
         """Only completed, non-decline answers enter memory (never a cancelled partial)."""
-        if answer == NO_ANSWER_TEXT or answer.startswith("I apologize, but I encountered an error"):
+        if answer == NO_ANSWER_TEXT or answer == ERROR_ANSWER_TEXT:
             return
         self.memory.record_turn(session_id, query, answer)
         self.memory.after_turn(session_id, user_id, query)
@@ -1102,7 +1103,7 @@ Response:"""
             return out if isinstance(out, str) else str(getattr(out, "content", out))
         except Exception as exc:
             logger.error("Error generating LLM response: {}", exc)
-            return "I apologize, but I encountered an error generating a response. Please try again."
+            return ERROR_ANSWER_TEXT
 
     def generate_response(
         self,

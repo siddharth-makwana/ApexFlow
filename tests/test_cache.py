@@ -296,3 +296,30 @@ def test_embedding_cache_is_shared_through_redis_and_keyed_by_model():
     CachedEmbeddings(other, RedisKV(r), "different-model").embed_query("shared text")
     assert (a.texts, b.texts, other.texts) == (1, 0, 1)
     assert np.allclose(CachedEmbeddings(CountingEmbed(), RedisKV(r), "m").embed_query("shared text"), [11.0, 1.0, 0.5])
+
+
+def test_a_model_outage_answer_is_never_cached():
+    """Found by the container smoke test: with no API keys the error text was cached and replayed for 15 minutes."""
+    from rag_system.engine import ERROR_ANSWER_TEXT
+    s = make_service()
+    calls = []
+
+    def failing(q, *a, **k):
+        calls.append(q)
+        return {"response": ERROR_ANSWER_TEXT, "sources": [], "api_chain_trace": [], "metadata": {}}
+
+    s._engine.query = failing
+    ask(s, "What is the SLA for Tier 2?")
+    again = ask(s, "What is the SLA for Tier 2?")
+    assert len(calls) == 2 and again["metadata"]["cache_hit"] is False  # the outage is retried, not remembered
+
+
+def test_readiness_reads_the_engines_is_ready_property():
+    """Regression: /readyz was always 503 because is_ready (a property on the real engine) was being called."""
+    s = make_service()
+    s._engine = SimpleNamespace()
+    assert AdvancedRAGEngine.is_ready.fget(SimpleNamespace(vector_store=object())) is True  # it IS a property
+    s._engine.is_ready = True
+    assert s.is_ready() is True
+    s._engine.is_ready = False
+    assert s.is_ready() is False

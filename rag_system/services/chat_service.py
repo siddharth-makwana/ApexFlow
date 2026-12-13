@@ -19,7 +19,7 @@ from rag_system.guardrails import StreamGuard, collect_literals, guard_answer
 from rag_system.limits import QuotaExceeded
 from rag_system.clients import BackendApiClient
 from rag_system.config import AppSettings
-from rag_system.engine import AdvancedRAGEngine, RAGConfig
+from rag_system.engine import ERROR_ANSWER_TEXT, AdvancedRAGEngine, RAGConfig
 from rag_system import profiling
 from rag_system.llm import ModelRouter, NoModelAvailable
 from rag_system.llm.langchain_adapter import (
@@ -118,7 +118,9 @@ class ChatService:
     @staticmethod
     def _cacheable_result(result: Dict[str, Any]) -> bool:
         """Answers built on live tool data go stale in seconds; declined/empty answers are fine to cache."""
-        return bool(result.get("response")) and not result.get("api_chain_trace")
+        # A model outage must never be remembered: the error text is not an answer.
+        return (bool(result.get("response")) and result.get("response") != ERROR_ANSWER_TEXT
+                and not result.get("api_chain_trace"))
 
     def get_engine(self) -> AdvancedRAGEngine:
         if self._engine is None:
@@ -137,7 +139,7 @@ class ChatService:
 
     def is_ready(self) -> bool:
         try:
-            return bool(self.get_engine().is_ready())
+            return bool(self.get_engine().is_ready)  # a property on the engine (not a method)
         except Exception:
             return False
 
