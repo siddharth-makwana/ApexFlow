@@ -1,0 +1,25 @@
+# Load-test registry: a fake model with simulated latency. Spends no free quota and needs no keys.
+# MODELS_CONFIG=rag_system/models.stub.yaml  (stub-cloud counts as a cloud model for limits and quota budgets)
+default: stub-cloud
+
+providers:
+  stub:
+    type: stub
+    first_token_ms: 150
+    token_ms: 8
+
+models:
+  - id: stub-cloud
+    provider: stub
+    model: stub
+    display_name: Stub model (load test, cloud-tier rules)
+    context_window: 8192
+    local: false
+    fallbacks: []
+  - id: stub-local
+    provider: stub
+    model: stub
+    display_name: Stub model (load test, local-tier rules)
+    context_window: 8192
+    local: true
+    fallbacks: []

@@ -273,3 +273,11 @@ def test_user_uploads_when_enabled_are_always_private(tmp_path):
         r = alice.post("/api/upload", data={**_pdf_like(), **form}, content_type="multipart/form-data")
         assert r.status_code == 200 and r.get_json()["visibility"] == "private"
         assert engine.uploads[-1][1] == alice_id  # a user cannot publish to everyone
+
+
+def test_client_ip_check_is_admin_only(env):
+    app = env[0]
+    assert client_for(app, "alice@x.test", "alicepass-12345").get("/api/admin/client-ip").status_code == 403
+    body = client_for(app, "admin@x.test", "adminpass-12345").get(
+        "/api/admin/client-ip", headers={"X-Forwarded-For": "1.2.3.4"}).get_json()
+    assert body["trusted_proxy_hops"] == 0 and body["computed"] == body["remote_addr"]  # header ignored without a trusted hop

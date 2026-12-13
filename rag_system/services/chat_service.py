@@ -52,7 +52,7 @@ class ChatService:
                                                socket_timeout=1.0, socket_connect_timeout=1.0)
         self._kv = RedisKV(self._redis) if self._redis is not None else MemoryKV()
         self._answers: AnswerCache | None = None
-        self._backend_client = BackendApiClient(settings)
+        self._backend_client = BackendApiClient(settings) if settings.backend_enabled else None
         self._router = ModelRouter()
 
         self._engine_lock = threading.Lock()
@@ -149,7 +149,7 @@ class ChatService:
             "environment": self._settings.environment,
             "rag_engine_initialized": self._engine is not None,
             "rag_engine_ready": self.is_ready(),
-            "backend_api_available": self._backend_client.is_available(),
+            "backend_api_available": bool(self._backend_client and self._backend_client.is_available()),
             "active_sessions": self._session_store.count(),
             "response_cache_size": self._answers.size() if self._answers is not None else 0,
         }
@@ -652,7 +652,7 @@ class ChatService:
             "available_strategies": [
                 item["id"] for item in self.get_strategies()["strategies"]
             ],
-            "backend_tools": self._backend_client.tool_names(),
+            "backend_tools": self._backend_client.tool_names() if self._backend_client else [],
         }
 
     def upload_document(self, file_storage: FileStorage, owner: str | None = None) -> Dict[str, Any]:

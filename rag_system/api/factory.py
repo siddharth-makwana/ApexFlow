@@ -7,7 +7,9 @@ from typing import Any, Dict, Tuple
 
 import json
 
-from flask import Flask, Response, g, jsonify, request
+from pathlib import Path
+
+from flask import Flask, Response, g, jsonify, request, send_from_directory
 from flask_cors import CORS
 from flask_socketio import SocketIO, emit, join_room, leave_room
 from loguru import logger
@@ -163,6 +165,10 @@ def create_app(settings: AppSettings | None = None, chat_service: ChatService | 
     @app.after_request
     def _after_request(response):
         response.headers["X-Request-ID"] = _get_request_id()
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        # frame-ancestors instead of X-Frame-Options so a Hugging Face Space can still embed its own page
+        response.headers.setdefault("Content-Security-Policy", "frame-ancestors 'self' https://huggingface.co")
         elapsed_ms = round((time.perf_counter() - g.request_start) * 1000, 2)
         route = request.url_rule.rule if request.url_rule else "unmatched"  # rule, not path: bounded cardinality
         metrics.REQUESTS.labels(route=route, method=request.method, status=str(response.status_code)).inc()
@@ -194,12 +200,41 @@ def create_app(settings: AppSettings | None = None, chat_service: ChatService | 
 
         return Response(generate_latest(metrics.REGISTRY), mimetype=CONTENT_TYPE_LATEST)
 
+    @app.get("/api/admin/client-ip")
+    def admin_client_ip():
+        """Check TRUSTED_PROXY_HOPS after deploying: `computed` must be YOUR address, not a proxy's."""
+        denied = _require_admin()
+        if denied:
+            return denied
+        return jsonify({"computed": client_ip(request, settings.trusted_proxy_hops),
+                        "trusted_proxy_hops": settings.trusted_proxy_hops, "remote_addr": request.remote_addr,
+                        "x_forwarded_for": request.headers.get("X-Forwarded-For", "")})
+
     @app.get("/api/admin/stats")
     def admin_stats():
         denied = _require_admin()
         if denied:
             return denied
         return jsonify({"success": True, "stats": metrics.snapshot(), "request_id": _get_request_id()})
+
+    static_dir = Path(settings.static_dir) if settings.static_dir else None
+    if static_dir is not None and (static_dir / "index.html").exists():
+        @app.get("/", defaults={"path": ""})
+        @app.get("/<path:path>")
+        def frontend(path: str):
+            """The built React app, served from this process (one container). API-looking paths that matched no
+            route stay 404 instead of returning the page."""
+            if path.startswith(("api/", "auth/", "socket.io/")):
+                return _error("Not found", HTTPStatus.NOT_FOUND)
+            target = (static_dir / path).resolve()
+            if path and target.is_file() and static_dir.resolve() in target.parents:
+                resp = send_from_directory(static_dir, path)
+                if path.startswith("assets/"):
+                    resp.headers["Cache-Control"] = "public, max-age=604800, immutable"
+                return resp
+            resp = send_from_directory(static_dir, "index.html")
+            resp.headers["Cache-Control"] = "no-cache"
+            return resp
 
     @app.get("/livez")
     def liveness():

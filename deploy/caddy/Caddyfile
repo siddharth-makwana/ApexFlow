@@ -1,0 +1,8 @@
+# HTTPS in front of the app on any VM (automatic Let's Encrypt certificate). Replace the host name with yours,
+# set TRUSTED_PROXY_HOPS=1 and COOKIE_SECURE=true for the app.
+{$APEXFLOW_HOST} {
+    encode zstd gzip
+    reverse_proxy app:7860 {
+        flush_interval -1    # do not buffer the SSE stream
+    }
+}

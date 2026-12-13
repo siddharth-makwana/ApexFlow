@@ -29,6 +29,8 @@ class AppSettings(BaseSettings):
     max_content_length_mb: int = 16
     upload_folder: str = "uploads"
 
+    backend_enabled: bool = True  # False = no Express API: documents come from backend/documents and live-data tools are off
+    static_dir: str = ""  # a built frontend (frontend/dist) to serve from this process; empty = API only
     api_base_url: str = "https://rag-langchain-ai-system.onrender.com"
     api_token: str = "token"
     api_timeout_seconds: int = 10

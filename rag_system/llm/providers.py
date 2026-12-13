@@ -247,7 +247,24 @@ class AnthropicProvider(ModelProvider):
             _close(resp)
 
 
+class StubProvider(ModelProvider):
+    """Deterministic fake model for load tests and offline demos. It never leaves the process, so it spends no
+    free-tier quota. Config: first_token_ms, token_ms (simulated latency), reply."""
+
+    def stream(self, spec, messages, tools=None, temperature=0.7):
+        import time
+
+        time.sleep(float(self.cfg.get("first_token_ms", 150)) / 1000)
+        reply = self.cfg.get("reply", "This is a stub answer used for load testing, based on [Document 1].")
+        words = reply.split(" ")
+        for i, w in enumerate(words):
+            yield Chunk(text=w + (" " if i < len(words) - 1 else ""))
+            time.sleep(float(self.cfg.get("token_ms", 8)) / 1000)
+        yield Chunk(usage=Usage(self.count_tokens(spec, messages), len(words)))
+
+
 PROVIDER_TYPES: Dict[str, Callable[..., ModelProvider]] = {
+    "stub": StubProvider,
     "ollama": OllamaProvider,
     "openai_compat": OpenAICompatProvider,
     "anthropic": AnthropicProvider,
