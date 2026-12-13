@@ -33,6 +33,32 @@ cd frontend && npm install && npm run dev
 
 Configure environment variables via `.env` (see `backend/.env.example` for the backend's required keys).
 
+## Deploying (Step 4)
+
+Two modes, chosen by environment variables, not by code:
+
+| | **Public demo** | **Private mode (self-hosted)** |
+|---|---|---|
+| Models | Cloud free tiers only: Groq `gpt-oss-20b`, Gemini flash-lite as fallback (`rag_system/models.public.yaml`) | Local `llama3.2:3b` (or 1B) through Ollama, `rag_system/models.yaml` |
+| Why | A free 2-vCPU host answers with the 3B in about 158 s per question (measured, see `docs/PROGRESS.md`), so no local model on a free host | Your own machine; nothing leaves it |
+| Sign-in | Seeded test accounts only, no sign-up | Same, or turn `AUTH_REQUIRED` off on localhost |
+| Documents | Only admins add shared documents; per-user access tags are implemented and tested | Same |
+
+```bash
+cp .env.example .env            # fill JWT_SECRET, SEED_USERS, GROQ_API_KEY, GEMINI_API_KEY (free tiers)
+python scripts/seed_users.py    # makes test accounts, writes them to ~/.apexflow-demo-users.env (never printed)
+docker compose up --build       # app + Redis on http://localhost:7860
+docker compose --profile private up   # + Ollama for Private mode (PUBLIC_DEMO=false MODELS_CONFIG=rag_system/models.yaml)
+docker compose --profile monitoring up # + Prometheus + Grafana (needs deploy/prometheus/metrics_token)
+docker compose --profile https up      # + Caddy for HTTPS (set APEXFLOW_HOST, TRUSTED_PROXY_HOPS=1, COOKIE_SECURE=true)
+```
+
+The same `Dockerfile` is the Hugging Face Space image (port 7860, uid 1000, embedded Redis). The Space's disk is
+ephemeral: accounts are re-seeded from the `SEED_USERS` secret on every start, and uploaded documents are lost on restart.
+Secrets (`JWT_SECRET`, `SEED_USERS`, `GROQ_API_KEY`, `GEMINI_API_KEY`, `METRICS_TOKEN`) are only ever set as environment
+variables or Space secrets; nothing is baked into the image. After deploying behind a proxy, sign in as admin and open
+`/api/admin/client-ip` to check that `TRUSTED_PROXY_HOPS` yields your real address.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).

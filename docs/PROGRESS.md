@@ -386,7 +386,7 @@ Memory still helps answers (16 conversations, 26 follow-up turns, substring scor
 memory -> 0.692 with; 3B 0.692 -> 0.808 (n=26, one question = 3.8 points).
 Files: `eval/results/ttft-ttft3-*.json`, `tokens-3b-*.json`, `multiturn-v2-*.json`, `eval/bench_cpu_only.py`.
 
-## Step 4 PLAN: production layer (2026-12-13) -- PLAN ONLY, NOTHING BUILT, WAITING FOR THE USER'S YES
+## Step 4 PLAN: production layer (2026-12-13) -- the plan as approved; see "Step 4 build log" below for what was built and the deviations
 Free usage only. Everything below uses free software and free tiers; any step that needs an account, card, domain or secret
 is listed under "Needs you" and I stop there instead of guessing.
 
@@ -452,12 +452,12 @@ A 3B answer takes about 2.6 minutes on 2 threads here; even the 1B needs 16 s. N
    (and can push to ghcr.io, free for a public repo); the deploy itself is `docker compose pull && up -d` unless you give me an SSH key secret. HTTPS via Caddy + Let's Encrypt.
 8. **Load test.** Locust (Python, same toolchain). The load test runs against a stub LLM entry, because hammering Groq/Gemini would burn
    the free quota and may break their terms; the stub measures our own layers (auth, limits, cache, retrieval, rerank) under
-   N concurrent users, plus a small real-model sample for realism. Reported: p95 at N users, cache hit vs miss latency, hit rate on a
+   N concurrent users. No real-model sample (user decision: keep the free quota for evals). Reported: p95 at N users, cache hit vs miss latency, hit rate on a
    repeat-heavy mix, requests blocked in the abuse test, free calls per 1,000 queries with and without caching. Hardware named next to each number.
 
 ### Needs you (I will stop and ask at each)
 - Oracle Cloud sign-up (identity card check; the account must stay on the free tier) or a different host; a domain or free DuckDNS name for HTTPS.
-- Separate free Groq key and Gemini project for the public demo, so abuse of the demo cannot use up the quota my evals use.
+- (Dropped by the user: no separate demo keys. The existing Groq/Gemini keys are used, so the demo's global daily budget is conservative.)
 - Optional: Google OAuth client; GitHub Actions secret for SSH deploy.
 - The repo is public: no keys, no demo user passwords in git; server secrets live only in env on the VM.
 
