@@ -20,10 +20,11 @@ from rag_system.api.schemas import ChatRequest, OpenAIChatCompletionRequest
 from rag_system.config import AppSettings, get_settings
 from rag_system.logging import configure_logging
 from rag_system.services.chat_service import ChatService
-from rag_system.storage import InMemoryRateLimiter
+from rag_system.limits import LimitService, QuotaExceeded, Verdict
 
 
-def create_app(settings: AppSettings | None = None, chat_service: ChatService | None = None) -> Tuple[Flask, SocketIO]:
+def create_app(settings: AppSettings | None = None, chat_service: ChatService | None = None,
+               redis_client=None) -> Tuple[Flask, SocketIO]:
     settings = settings or get_settings()
     settings.ensure_directories()
     configure_logging(settings)
@@ -61,10 +62,14 @@ def create_app(settings: AppSettings | None = None, chat_service: ChatService | 
 
     app.extensions["chat_service"] = chat_service
     app.extensions["socketio"] = socketio
-    rate_limiter = InMemoryRateLimiter(
-        max_requests=settings.rate_limit_requests_per_minute,
-        window_seconds=60,
-    )
+    if redis_client is None and settings.redis_url:
+        import redis
+
+        redis_client = redis.Redis.from_url(settings.redis_url, decode_responses=True,
+                                            socket_timeout=1.0, socket_connect_timeout=1.0)
+    limits = LimitService(settings, redis_client)
+    chat_service.limits = limits
+    app.extensions["limits"] = limits
 
     def _get_request_id() -> str:
         return getattr(g, "request_id", str(uuid.uuid4()))
@@ -77,7 +82,7 @@ def create_app(settings: AppSettings | None = None, chat_service: ChatService | 
         return jsonify(payload), status
 
     if auth_service is not None:
-        app.register_blueprint(build_auth_blueprint(settings, auth_service, _error))
+        app.register_blueprint(build_auth_blueprint(settings, auth_service, _error, limits))
 
     def _require_admin():
         """403 unless the caller is an admin. With auth off (local dev) nothing is enforced."""
@@ -92,6 +97,20 @@ def create_app(settings: AppSettings | None = None, chat_service: ChatService | 
         if auth_service is not None:
             return g.user.id if g.user else None
         return client_supplied
+
+    def _limited(verdict: Verdict):
+        response, status = _error(verdict.message or "Rate limit exceeded", HTTPStatus.TOO_MANY_REQUESTS)
+        body = response.get_json()
+        body.update({"limit": verdict.scope, "retry_after": verdict.retry_after})
+        response = jsonify(body)
+        response.headers["Retry-After"] = str(max(1, verdict.retry_after))
+        return response, status
+
+    def _chat_rate(model: str | None, private: bool, user_id: str | None):
+        """Per-user / per-IP window for a chat request, stricter for cloud models. Returns a 429 or None."""
+        cloud = chat_service.is_cloud(model, private)
+        verdict = limits.check_rate(user_id, client_ip(request, settings.trusted_proxy_hops), cloud)
+        return None if verdict.allowed else _limited(verdict)
 
     @app.before_request
     def _before_request() -> None:
@@ -125,22 +144,13 @@ def create_app(settings: AppSettings | None = None, chat_service: ChatService | 
 
         if settings.enable_rate_limit and request.path.startswith("/api/"):
             client_key = client_ip(request, settings.trusted_proxy_hops)
-            decision = rate_limiter.allow(client_key)
-            g.rate_limit_remaining = decision.remaining
-            g.rate_limit_reset = decision.reset_in_seconds
-            if not decision.allowed:
-                response, status = _error(
-                    "Rate limit exceeded", HTTPStatus.TOO_MANY_REQUESTS
-                )
-                response.headers["Retry-After"] = str(decision.reset_in_seconds)
-                return response, status
+            verdict = limits.check_api(client_key)
+            if not verdict.allowed:
+                return _limited(verdict)
 
     @app.after_request
     def _after_request(response):
         response.headers["X-Request-ID"] = _get_request_id()
-        if hasattr(g, "rate_limit_remaining"):
-            response.headers["X-RateLimit-Remaining"] = str(g.rate_limit_remaining)
-            response.headers["X-RateLimit-Reset"] = str(g.rate_limit_reset)
         elapsed_ms = round((time.perf_counter() - g.request_start) * 1000, 2)
         logger.info(
             "{method} {path} -> {status} ({elapsed} ms) [request_id={request_id}]",
@@ -251,6 +261,9 @@ def create_app(settings: AppSettings | None = None, chat_service: ChatService | 
     def chat():
         try:
             payload = ChatRequest.model_validate(request.get_json(silent=True) or {})
+            limited = _chat_rate(payload.model, payload.private, _caller_id(payload.user_id))
+            if limited:
+                return limited
             result = chat_service.process_chat(
                 query=payload.query,
                 strategy=payload.strategy,
@@ -272,6 +285,8 @@ def create_app(settings: AppSettings | None = None, chat_service: ChatService | 
                 ),
                 HTTPStatus.OK,
             )
+        except QuotaExceeded as exc:
+            return _limited(exc.verdict)
         except PermissionError:
             return _error("Session not found", HTTPStatus.NOT_FOUND)
         except ValidationError as exc:
@@ -290,10 +305,15 @@ def create_app(settings: AppSettings | None = None, chat_service: ChatService | 
         """Server-sent events with typed events: tool_call, sources, token, done, error."""
         try:
             payload = ChatRequest.model_validate(request.get_json(silent=True) or {})
+            limited = _chat_rate(payload.model, payload.private, _caller_id(payload.user_id))
+            if limited:
+                return limited
             events = chat_service.stream_chat(
                 query=payload.query, strategy=payload.strategy, session_id=payload.session_id,
                 model=payload.model, private=payload.private, user_id=_caller_id(payload.user_id),
             )
+        except QuotaExceeded as exc:
+            return _limited(exc.verdict)
         except PermissionError:
             return _error("Session not found", HTTPStatus.NOT_FOUND)
         except ValidationError as exc:
@@ -324,6 +344,9 @@ def create_app(settings: AppSettings | None = None, chat_service: ChatService | 
             payload = OpenAIChatCompletionRequest.model_validate(
                 request.get_json(silent=True) or {}
             )
+            limited = _chat_rate(payload.model, False, _caller_id(None))
+            if limited:
+                return limited
             completion = chat_service.process_openai_completion(
                 messages=[item.model_dump(mode="json") for item in payload.messages],
                 model=payload.model,
@@ -335,6 +358,8 @@ def create_app(settings: AppSettings | None = None, chat_service: ChatService | 
                 jsonify({**completion, "request_id": _get_request_id()}),
                 HTTPStatus.OK,
             )
+        except QuotaExceeded as exc:
+            return _limited(exc.verdict)
         except PermissionError:
             return _error("Session not found", HTTPStatus.NOT_FOUND)
         except ValidationError as exc:
@@ -523,6 +548,11 @@ def create_app(settings: AppSettings | None = None, chat_service: ChatService | 
             return
 
         try:
+            cloud = chat_service.is_cloud(model, private)
+            verdict = limits.check_rate(_sid_user_id(), client_ip(request, settings.trusted_proxy_hops), cloud)
+            if not verdict.allowed:
+                emit("error", {"message": verdict.message, "retry_after": verdict.retry_after})
+                return
             emit("thinking", {"status": "Processing your query..."})
             emit(
                 "status",
@@ -559,6 +589,8 @@ def create_app(settings: AppSettings | None = None, chat_service: ChatService | 
                     "api_chain_trace": result["result"].get("api_chain_trace", []),
                 },
             )
+        except QuotaExceeded as exc:
+            emit("error", {"message": exc.verdict.message, "retry_after": exc.verdict.retry_after})
         except PermissionError:
             emit("error", {"message": "Session not found"})
         except ValueError as exc:

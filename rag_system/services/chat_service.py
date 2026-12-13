@@ -12,6 +12,7 @@ from loguru import logger
 from werkzeug.datastructures import FileStorage
 from werkzeug.utils import secure_filename
 
+from rag_system.limits import QuotaExceeded
 from rag_system.clients import BackendApiClient
 from rag_system.config import AppSettings
 from rag_system.engine import AdvancedRAGEngine, RAGConfig
@@ -28,6 +29,8 @@ from rag_system.storage import InMemorySessionStore, ResponseCache
 
 class ChatService:
     """Application service for RAG chat operations."""
+
+    limits = None  # LimitService, set by the API factory; None = no budget (library use, tests)
 
     def __init__(self, settings: AppSettings):
         self._settings = settings
@@ -161,6 +164,7 @@ class ChatService:
                     "result": cached,
                 }
 
+        self._spend_quota(model_id, user_id)
         start = time.perf_counter()
         ctx = RequestContext(model_id=model_id, private=private)
         timings = profiling.start()
@@ -244,6 +248,7 @@ class ChatService:
         clean_query, retrieval_strategy, model_id = self._validated(query, strategy, model, private)
         if session_id:
             self._session_store.claim(session_id, user_id)
+        self._spend_quota(model_id, user_id)  # eager: a refused call is a plain 429 before any stream starts
         return self._stream(clean_query, retrieval_strategy, session_id, model_id, private, user_id)
 
     def _stream(self, query, strategy, session_id, model_id, private, user_id):
@@ -398,6 +403,19 @@ class ChatService:
                 "api_chain_trace": result.get("api_chain_trace", []),
             },
         }
+
+    def is_cloud(self, model: str | None, private: bool) -> bool:
+        spec = self._router.registry.get(self._pick_model(model, private))
+        return bool(spec is not None and not spec.local)
+
+    def _spend_quota(self, model_id: str, user_id: str | None) -> None:
+        """Count one cloud call against the free-tier budget, just before the model is used."""
+        spec = self._router.registry.get(model_id)
+        if self.limits is None or spec is None or spec.local:
+            return
+        verdict = self.limits.spend_cloud(user_id)
+        if not verdict.allowed:
+            raise QuotaExceeded(verdict)
 
     def _scope_kwargs(self, user_id: str | None) -> Dict[str, Any]:
         """Document access scope for retrieval. With auth on, the verified user id limits retrieval to public

@@ -28,7 +28,7 @@ class FakeEngine:
         return 3
 
 
-def make_app(tmp_path, **overrides):
+def make_app(tmp_path, redis_client=None, **overrides):
     cfg = dict(
         auth_required=True, jwt_secret=SECRET, auth_db_path=":memory:", log_dir=str(tmp_path / "logs"),
         upload_folder=str(tmp_path / "up"), vector_persist_directory=str(tmp_path / "chroma"),
@@ -40,7 +40,7 @@ def make_app(tmp_path, **overrides):
     service = ChatService(settings)
     engine = FakeEngine()
     service._engine = engine
-    app, socketio = create_app(settings, chat_service=service)
+    app, socketio = create_app(settings, chat_service=service, redis_client=redis_client)
     app.config["TESTING"] = True
     return app, socketio, service, engine, settings
 

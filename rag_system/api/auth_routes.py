@@ -11,7 +11,7 @@ from flask import Blueprint, Flask, g, jsonify, make_response, request
 from rag_system.api.net import client_ip
 from rag_system.auth import AuthError, AuthService, Identity
 from rag_system.config import AppSettings
-from rag_system.storage import InMemoryRateLimiter
+from rag_system import metrics
 
 ACCESS_COOKIE = "access_token"
 REFRESH_COOKIE = "refresh_token"
@@ -38,10 +38,8 @@ def origin_allowed(settings: AppSettings) -> bool:
     return urlparse(origin).netloc == request.host
 
 
-def build_auth_blueprint(settings: AppSettings, auth: AuthService, error: Callable) -> Blueprint:
+def build_auth_blueprint(settings: AppSettings, auth: AuthService, error: Callable, limits) -> Blueprint:
     bp = Blueprint("auth", __name__, url_prefix="/auth")
-    ip_limiter = InMemoryRateLimiter(settings.login_attempts_per_ip, 900)
-    email_limiter = InMemoryRateLimiter(settings.login_attempts_per_email, 900)
 
     def _set_cookies(resp, user, refresh: str):
         common = {"httponly": True, "secure": settings.cookie_secure, "samesite": "Lax"}
@@ -62,11 +60,13 @@ def build_auth_blueprint(settings: AppSettings, auth: AuthService, error: Callab
         body = request.get_json(silent=True) or {}
         email = str(body.get("email", "")).strip().lower()
         ip = client_ip(request, settings.trusted_proxy_hops)
-        for limiter, key in ((ip_limiter, ip), (email_limiter, email or "-")):
-            decision = limiter.allow(key)
+        for key, limit in ((f"login:ip:{ip}", settings.login_attempts_per_ip),
+                           (f"login:email:{email or '-'}", settings.login_attempts_per_email)):
+            decision = limits.window(key, limit, 900, critical=True)  # fail closed: this guards password guessing
             if not decision.allowed:
+                metrics.RATE_LIMITED.labels(scope="login", tier="auth").inc()
                 resp, status = error("Too many login attempts", HTTPStatus.TOO_MANY_REQUESTS)
-                resp.headers["Retry-After"] = str(decision.reset_in_seconds)
+                resp.headers["Retry-After"] = str(decision.retry_after)
                 return resp, status
         try:
             user = auth.authenticate(email, str(body.get("password", "")))

@@ -89,6 +89,18 @@ class AppSettings(BaseSettings):
     enable_rate_limit: bool = True
     rate_limit_requests_per_minute: int = 60
 
+    # --- Step 4: shared state and limits
+    redis_url: str = ""  # empty = in-process state (dev, tests); the Docker image points this at its own Redis
+    # Cloud models spend a free quota (Groq free: 30 req/min, 1,000 req/day), so they get tighter limits.
+    chat_cloud_per_user_per_minute: int = 6
+    chat_cloud_per_ip_per_minute: int = 10
+    chat_local_per_user_per_minute: int = 20
+    chat_local_per_ip_per_minute: int = 30
+    cloud_global_per_minute: int = 24  # under Groq's 30/min
+    cloud_daily_per_user: int = 60
+    cloud_daily_budget: int = 800  # 80% of Groq's 1,000/day; the shared key is also used for evals
+    max_stream_seconds: int = 120
+
     # --- Step 4: authentication (off by default so local dev and the eval scripts keep working; the Docker image sets it on)
     auth_required: bool = False
     jwt_secret: str = ""  # >= 32 chars when auth_required; never commit one
