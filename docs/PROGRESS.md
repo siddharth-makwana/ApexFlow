@@ -386,6 +386,85 @@ Memory still helps answers (16 conversations, 26 follow-up turns, substring scor
 memory -> 0.692 with; 3B 0.692 -> 0.808 (n=26, one question = 3.8 points).
 Files: `eval/results/ttft-ttft3-*.json`, `tokens-3b-*.json`, `multiturn-v2-*.json`, `eval/bench_cpu_only.py`.
 
+## Step 4 PLAN: production layer (2026-12-13) -- PLAN ONLY, NOTHING BUILT, WAITING FOR THE USER'S YES
+Free usage only. Everything below uses free software and free tiers; any step that needs an account, card, domain or secret
+is listed under "Needs you" and I stop there instead of guessing.
+
+### Where the code is today (read from the repo)
+- Express auth is a stub: `GET /auth/token` returns a hard-coded token and `bearerAuth` compares against it. No users, no JWT.
+- No Redis anywhere. The Flask service has an in-process `ResponseCache` (keyed on session, strategy, model, query hash) and an
+  optional shared gateway token. CORS and an `X-Request-ID` header are already allowed.
+- Stage timings (retrieval, rerank, llm_call) are already returned per request; memory and facts already take a `user_id`.
+- No Dockerfile or compose file exists. The retrieval engine peaks at ~350 MB RSS (measured, without any LLM).
+
+### Hosting decision (the question you asked)
+Facts checked on 2026-12-13 (web search; sources at the end). Free tiers shrank a lot in 2026, so the plan must not depend on one.
+| Option | Free allowance found | Fit for the 3B |
+|---|---|---|
+| Oracle Cloud Always Free (Ampere A1) | docs now say 2 OCPU / 12 GB (was 4 / 24; InfoQ reports the cut from 15 Jun 2026, no public announcement); card needed for sign-up; instances over the limit are disabled | RAM is enough (3B q4 ~2.9 GB + 350 MB engine) but 2 ARM cores are slow, see the CPU test below |
+| Hugging Face Spaces, CPU Basic | docs: 2 vCPU / 16 GB, sleeps after 48 h; forum threads report free CPU Basic quota being refused since ~Jul 2026 (docs and enforcement disagree) | same CPU problem, plus an unreliable free tier |
+| Cloudflare Workers AI | 10,000 neurons/day, hard stop after; changelog 28 Jul 2026 says some models now need the paid plan; I did not find the 3B's rate | hosted model, not self-hosted; unverified for the 3B |
+| Groq free, `openai/gpt-oss-20b` | 30 req/min, 1,000 req/day, 8K tokens/min, 200K tokens/day | hosted model |
+| Gemini free, flash-lite | Google does not publish the exact numbers; shown in AI Studio; limits are per project | hosted model |
+| Render / Fly / Railway | not checked, not relying on them | -- |
+**CPU-only test of the 3B** (`eval/bench_cpu_only.py`: real RAG prompts, GPU off, 2 threads like a 2-vCPU VM): started on this Mac and
+**had not finished 6 prompts after 14 minutes**, i.e. well over two minutes per answer even on Apple-silicon cores that are faster than
+cloud vCPUs. The final numbers are not in yet; when they land they go in `eval/results/cpuonly-*.json` and the table in this file.
+**Recommendation: the public demo is cloud-first on free hosted models, and the 3B is the self-hosted "Private mode".**
+- Public default: Groq `gpt-oss-20b`, fallback Gemini flash-lite (both already in `models.yaml` with provider fallback).
+- The 3B stays the default for anyone running it themselves with `docker compose up` (Ollama on their machine); the README says
+  which mode is which, as the plan PDF asks. The public site hides the local-model choice.
+- The app itself (Express, Flask retrieval, Mongo, Redis, Caddy for HTTPS) runs on one small VM: Oracle Always Free A1
+  (2 OCPU / 12 GB) if you can get an account; fallback a HF Space (Docker). Retrieval, rerank and embeddings are cheap; only generation is not.
+- Free quota is the cost control: "cost per 1,000 queries" is reported as free-tier calls and tokens used per 1,000 queries,
+  with and without caching (the money cost is 0 by design).
+- Risk: free tiers change under us (Oracle, HF and Cloudflare all changed in 2026). Mitigation: everything is Docker Compose,
+  the provider is a config line in the registry, and the README states the date these limits were checked.
+
+### Build order (each item = its own commit with tests; nothing starts without your yes)
+1. **Auth.** Users in Mongo; argon2id password hashes; 15-minute JWT access token plus 7-day refresh token in httpOnly,
+   SameSite cookies, with refresh rotation; roles `admin` and `user`; replace the stub token; the Flask service verifies the same JWT
+   (shared secret from env) so SSE streaming does not need a hop through Express. Google sign-in is optional and skipped unless you create OAuth credentials.
+   Done when: tests for expired, tampered and wrong-role tokens pass, and the frontend has a login screen.
+2. **Document access control.** Every chunk gets an access tag (`public`, or `user:<id>`); the filter is applied at query time in
+   Chroma (`where`) and in BM25 (filter before ranking, because BM25 cannot filter natively). Caches are keyed on the access scope.
+   Admins manage shared documents; whether normal users may upload private documents is your call (see questions).
+   Done when: a test proves user B never retrieves user A's private chunk through dense, BM25, hybrid or the cache, plus 2 eval cases.
+3. **Rate limits.** Redis sliding window (sorted set in a Lua script) per user and per IP; stricter for cloud models; a global daily
+   budget that tracks free-tier quota (e.g. stop cloud calls at 80% of Groq's 1,000/day and show "demo quota used up, try
+   tomorrow or run it locally"). 429 with `Retry-After`. Cloud limits fail closed if Redis is down.
+   Done when: an abuse test (scripted burst from one IP and one user) shows requests blocked by the limiter, with counts recorded.
+4. **Caching.** Exact answer cache in Redis (normalized question + model + document version + access scope; only for context-free
+   turns, as today); semantic cache using the existing MiniLM embeddings with a threshold chosen from paraphrase and
+   near-miss pairs, reporting the wrong-hit rate; embedding cache; invalidation by bumping the document version on re-index; cached
+   answers replay through the same paced SSE stream. Done when: hit rate, hit-vs-miss latency and wrong-hit rate are measured.
+5. **Observability.** Request id on every call and log line, structured JSON logs, Prometheus `/metrics` (retrieval, rerank, first
+   token, total, tokens, quota used), a small Grafana dashboard in the compose file (optional on the public VM to save RAM).
+6. **Guardrails.** Input size limits (characters and tokens), keep the existing injection stripping for query, chunks and tool
+   output, add output checks (length cap, secret/canary leak check) and tests for each.
+7. **Deploy.** Dockerfiles (Flask with CPU torch, Express, frontend behind Caddy); compose with Redis and Mongo; Chroma stays
+   embedded on a volume (a separate Chroma server only costs RAM here); secrets only via env on the server; GitHub Actions builds images
+   (and can push to ghcr.io, free for a public repo); the deploy itself is `docker compose pull && up -d` unless you give me an SSH key secret. HTTPS via Caddy + Let's Encrypt.
+8. **Load test.** Locust (Python, same toolchain). The load test runs against a stub LLM entry, because hammering Groq/Gemini would burn
+   the free quota and may break their terms; the stub measures our own layers (auth, limits, cache, retrieval, rerank) under
+   N concurrent users, plus a small real-model sample for realism. Reported: p95 at N users, cache hit vs miss latency, hit rate on a
+   repeat-heavy mix, requests blocked in the abuse test, free calls per 1,000 queries with and without caching. Hardware named next to each number.
+
+### Needs you (I will stop and ask at each)
+- Oracle Cloud sign-up (identity card check; the account must stay on the free tier) or a different host; a domain or free DuckDNS name for HTTPS.
+- Separate free Groq key and Gemini project for the public demo, so abuse of the demo cannot use up the quota my evals use.
+- Optional: Google OAuth client; GitHub Actions secret for SSH deploy.
+- The repo is public: no keys, no demo user passwords in git; server secrets live only in env on the VM.
+
+### Open questions for you
+1. Cloud-first public demo with the 3B as self-hosted Private mode (recommended) or do you want the 3B live in public even if it takes minutes per answer?
+2. May ordinary users upload private documents, or only admins manage the shared set (smaller attack surface; recommended for the first public version)?
+3. Skip Google sign-in for now (recommended) or include it?
+4. Oracle Always Free if you can get it, otherwise HF Space: fine?
+
+Sources checked: Oracle Always Free docs and InfoQ (Jul 2026); Hugging Face Spaces docs and forum threads; Cloudflare Workers AI pricing and
+changelog; Groq rate-limit docs; Gemini rate-limit docs (exact free numbers not published).
+
 ## Step 2 known gaps
 - nginx stream route untested on real nginx; summaries are in process (lost on restart); facts extraction relies on a
   first-person regex then the 1B model (not measured for precision); background summarising competes with the next
