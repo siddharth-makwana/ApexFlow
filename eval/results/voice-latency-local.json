@@ -1,0 +1,187 @@
+{
+  "summary": {
+    "name": "local",
+    "model": "llama-local-3b",
+    "stt": "local-whisper",
+    "private": true,
+    "turns": 6,
+    "with_audio": 6,
+    "synthetic_speech": true,
+    "client_eos_to_first_audio_ms": {
+      "p50": 2716.0,
+      "p95": 3018.9,
+      "min": 2278.2,
+      "max": 3034.3
+    },
+    "breakdown_p50_ms": {
+      "endpoint_wait_ms": 576.9,
+      "stt_ms": 412.4,
+      "to_first_token_ms": 1121.2,
+      "first_token_to_first_sentence_ms": 298.4,
+      "tts_first_chunk_ms": 219.2,
+      "detected_to_first_audio_ms": 2201.4,
+      "eos_to_first_audio_ms": 2777.2
+    },
+    "breakdown_p95_ms": {
+      "endpoint_wait_ms": 580.8,
+      "stt_ms": 509.5,
+      "to_first_token_ms": 1331.4,
+      "first_token_to_first_sentence_ms": 561.2,
+      "tts_first_chunk_ms": 322.9,
+      "detected_to_first_audio_ms": 2509.0,
+      "eos_to_first_audio_ms": 3085.9
+    },
+    "answers_ok": "5/6",
+    "answers_ok_answerable": "5/6",
+    "declines_ok": "0/0",
+    "spoken_clean": "6/6",
+    "spoken_words_p50": 16.0,
+    "errors": []
+  },
+  "turns": [
+    {
+      "id": "c01",
+      "question": "What are ApexFlow's core collaboration hours?",
+      "transcript": "What are Apex Flow's core collaboration hours?",
+      "spoken": "ApexFlow's core collaboration hours are from 10 a.m. to 3 p.m. Eastern Standard Time.",
+      "error": null,
+      "client_eos_to_first_audio_ms": 3034.3,
+      "server": {
+        "endpoint_wait_ms": 575.9,
+        "stt_ms": 422.1,
+        "to_first_token_ms": 1389.9,
+        "first_token_to_first_sentence_ms": 499.5,
+        "tts_first_chunk_ms": 211.3,
+        "eos_to_first_audio_ms": 3101.4,
+        "detected_to_first_audio_ms": 2525.5,
+        "barge_in_stop_ms": null
+      },
+      "stt_wer_errors": 0,
+      "ref_words": 6,
+      "should_decline": false,
+      "answer_ok": true,
+      "spoken_clean": true,
+      "spoken_words": 14
+    },
+    {
+      "id": "c02",
+      "question": "How much is the monthly remote office stipend?",
+      "transcript": "How much is the monthly remote office stipend?",
+      "spoken": "This amount covers home internet costs, co-working space memberships, or home office supplies.",
+      "error": null,
+      "client_eos_to_first_audio_ms": 2839.5,
+      "server": {
+        "endpoint_wait_ms": 575.2,
+        "stt_ms": 412.1,
+        "to_first_token_ms": 1079.2,
+        "first_token_to_first_sentence_ms": 221.6,
+        "tts_first_chunk_ms": 265.9,
+        "eos_to_first_audio_ms": 2903.0,
+        "detected_to_first_audio_ms": 2327.9,
+        "barge_in_stop_ms": null
+      },
+      "stt_wer_errors": 0,
+      "ref_words": 8,
+      "should_decline": false,
+      "answer_ok": false,
+      "spoken_clean": true,
+      "spoken_words": 13
+    },
+    {
+      "id": "c03",
+      "question": "What is the mandatory minimum PTO per year?",
+      "transcript": "What is the mandatory minimum PTO per year?",
+      "spoken": "The mandatory minimum PTO per year is 15 days. This applies to all employees.",
+      "error": null,
+      "client_eos_to_first_audio_ms": 2592.5,
+      "server": {
+        "endpoint_wait_ms": 576.7,
+        "stt_ms": 538.6,
+        "to_first_token_ms": 1155.8,
+        "first_token_to_first_sentence_ms": 215.8,
+        "tts_first_chunk_ms": 162.2,
+        "eos_to_first_audio_ms": 2651.5,
+        "detected_to_first_audio_ms": 2074.8,
+        "barge_in_stop_ms": null
+      },
+      "stt_wer_errors": 0,
+      "ref_words": 8,
+      "should_decline": false,
+      "answer_ok": true,
+      "spoken_clean": true,
+      "spoken_words": 14
+    },
+    {
+      "id": "c04",
+      "question": "How far in advance must I request time off longer than 2 consecutive business days?",
+      "transcript": "How far in advance must I request time off longer than two consecutive business days?",
+      "spoken": "You need to request time off more than two consecutive business days at least two weeks in advance.",
+      "error": null,
+      "client_eos_to_first_audio_ms": 2486.4,
+      "server": {
+        "endpoint_wait_ms": 581.1,
+        "stt_ms": 412.7,
+        "to_first_token_ms": 949.3,
+        "first_token_to_first_sentence_ms": 375.3,
+        "tts_first_chunk_ms": 227.1,
+        "eos_to_first_audio_ms": 2548.3,
+        "detected_to_first_audio_ms": 1967.1,
+        "barge_in_stop_ms": null
+      },
+      "stt_wer_errors": 1,
+      "ref_words": 15,
+      "should_decline": false,
+      "answer_ok": true,
+      "spoken_clean": true,
+      "spoken_words": 18
+    },
+    {
+      "id": "c06",
+      "question": "What is the SLA for Tier 2 support?",
+      "transcript": "What is the law for Tier 2 support?",
+      "spoken": "For Tier 2 support, according to, it handles custom webhook issues, OAuth integration disconnects, and API rate-limiting errors. The SLA is response within 6 hours.",
+      "error": null,
+      "client_eos_to_first_audio_ms": 2972.8,
+      "server": {
+        "endpoint_wait_ms": 579.9,
+        "stt_ms": 403.1,
+        "to_first_token_ms": 1128.7,
+        "first_token_to_first_sentence_ms": 581.8,
+        "tts_first_chunk_ms": 341.9,
+        "eos_to_first_audio_ms": 3039.5,
+        "detected_to_first_audio_ms": 2459.6,
+        "barge_in_stop_ms": null
+      },
+      "stt_wer_errors": 1,
+      "ref_words": 8,
+      "should_decline": false,
+      "answer_ok": true,
+      "spoken_clean": true,
+      "spoken_words": 25
+    },
+    {
+      "id": "c07",
+      "question": "How long does the refund guarantee last?",
+      "transcript": "How long does the refund guarantee last?",
+      "spoken": "The refund guarantee lasts thirty days. That's right, within thirty days of subscription purchase, Tier 1 support can approve and process a refund immediately.",
+      "error": null,
+      "client_eos_to_first_audio_ms": 2278.2,
+      "server": {
+        "endpoint_wait_ms": 577.1,
+        "stt_ms": 412.0,
+        "to_first_token_ms": 1113.8,
+        "first_token_to_first_sentence_ms": 121.8,
+        "tts_first_chunk_ms": 140.5,
+        "eos_to_first_audio_ms": 2368.5,
+        "detected_to_first_audio_ms": 1791.5,
+        "barge_in_stop_ms": null
+      },
+      "stt_wer_errors": 0,
+      "ref_words": 7,
+      "should_decline": false,
+      "answer_ok": true,
+      "spoken_clean": true,
+      "spoken_words": 24
+    }
+  ]
+}

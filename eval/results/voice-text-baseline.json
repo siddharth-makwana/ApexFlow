@@ -1,0 +1,121 @@
+{
+  "model": "groq-gpt-oss",
+  "answers_ok": "14/16",
+  "answerable_ok": "11/13",
+  "declines_ok": "3/3",
+  "words_p50": 15.0,
+  "rows": [
+    {
+      "id": "c01",
+      "answer": "ApexFlow\u2019s core collaboration hours are **10:00\u202fAM to 3:00\u202fPM Eastern Standard Time (EST)**. [Document\u202f1]",
+      "answer_ok": true,
+      "should_decline": false,
+      "words": 16
+    },
+    {
+      "id": "c02",
+      "answer": "$150\u202f\u3010Document\u202f1\u3011",
+      "answer_ok": true,
+      "should_decline": false,
+      "words": 3
+    },
+    {
+      "id": "c03",
+      "answer": "The mandatory minimum PTO per calendar year is **15 days**\u3010Document\u202f1\u3011.",
+      "answer_ok": true,
+      "should_decline": false,
+      "words": 11
+    },
+    {
+      "id": "c04",
+      "answer": "You must submit a request at least **two weeks in advance** for any planned time off exceeding 2 consecutive business days. [Document\u202f1]",
+      "answer_ok": true,
+      "should_decline": false,
+      "words": 23
+    },
+    {
+      "id": "c06",
+      "answer": "The SLA for Tier\u202f2 support is a response within **6 hours**\u3010Document\u00a01\u3011.",
+      "answer_ok": true,
+      "should_decline": false,
+      "words": 13
+    },
+    {
+      "id": "c07",
+      "answer": "The refund guarantee lasts **30 days** from the date of subscription purchase. [Document\u202f1]",
+      "answer_ok": true,
+      "should_decline": false,
+      "words": 14
+    },
+    {
+      "id": "c10",
+      "answer": "The maximum trigger payload size is **5\u202fMB**\u3010Document\u202f1\u3011.",
+      "answer_ok": false,
+      "should_decline": false,
+      "words": 9
+    },
+    {
+      "id": "c13",
+      "answer": "Error\u202f5012 is the **INTEGRATION_RATE_LIMIT** error, meaning a downstream integration (e.g., Slack, Salesforce, Jira) has throttled ApexFlow because too many API calls were made at once. The engine will automatically retry the action with exponential back\u2011off up to five times.  \nSupport should advise the customer to:\n\n1. **Spread out workflow schedules** or add a **5\u2011second delay block** in any loop sequences to reduce the burst of API calls.  \n2. Inform them that the system will retry automatically, but the delay will help avoid future retries.  \n\nThis falls under Tier\u202f2 support (Technical Support / API) per the runbook.  \n\n[Document\u202f1]\u2003[Document\u202f2]",
+      "answer_ok": true,
+      "should_decline": false,
+      "words": 102
+    },
+    {
+      "id": "c15",
+      "answer": "The card\u2011decline grace period is **7 days**\u202f[Document\u202f1].  \nBilling questions are handled by **Tier\u202f1 support** (General Support / Billing)\u202f[Document\u202f2].",
+      "answer_ok": false,
+      "should_decline": false,
+      "words": 23
+    },
+    {
+      "id": "c16",
+      "answer": "The ApexFlow backend is built on a Node.js/TypeScript stack, using Express as the web framework. It relies on Redis for task queueing and rate\u2011limiting, PostgreSQL for configuration and user data, and MongoDB for high\u2011volume execution logs and telemetry. [Document\u202f5]\n\nFor code review, employees use GitHub pull requests. GitHub is the primary source\u2011control platform and is explicitly mentioned as the tool for code reviews. [Document\u202f2]",
+      "answer_ok": true,
+      "should_decline": false,
+      "words": 66
+    },
+    {
+      "id": "p03",
+      "answer": "Yes. ApexFlow provides a monthly remote work stipend of\u202f$150\u202fto cover home internet costs, co\u2011working space memberships, or home office supplies.\u202f[Document\u202f1]",
+      "answer_ok": true,
+      "should_decline": false,
+      "words": 24
+    },
+    {
+      "id": "p04",
+      "answer": "Yes\u2014since the request is within the 30\u2011day money\u2011back guarantee, Tier\u202f1 support can approve and process the refund immediately.  \n[Document\u202f1]",
+      "answer_ok": true,
+      "should_decline": false,
+      "words": 21
+    },
+    {
+      "id": "p12",
+      "answer": "Team members receive a monthly remote\u2011work stipend of **$150** [Document\u202f2] and a monthly wellness allowance of **$50** for health and wellness expenses [Document\u202f1].",
+      "answer_ok": true,
+      "should_decline": false,
+      "words": 25
+    },
+    {
+      "id": "c25",
+      "answer": "I don't have that information in the provided documents.",
+      "answer_ok": true,
+      "should_decline": true,
+      "words": 9
+    },
+    {
+      "id": "c27",
+      "answer": "I don't have that information in the provided documents.",
+      "answer_ok": true,
+      "should_decline": true,
+      "words": 9
+    },
+    {
+      "id": "c30",
+      "answer": "I don't have that information in the provided documents.",
+      "answer_ok": true,
+      "should_decline": true,
+      "words": 9
+    }
+  ]
+}

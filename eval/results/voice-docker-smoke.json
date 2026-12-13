@@ -1,0 +1,13 @@
+{
+  "image": "apexflow:voice",
+  "auth_required": true,
+  "ready_after_s": 7,
+  "ticket_without_login_status": 401,
+  "login_status": 200,
+  "first_audio_after_end_of_speech_ms": 2578,
+  "transcript": "What are Apex Flow's core collaboration hours?",
+  "spoken": "Core hours. 10 a.m. to 3 p.m. EST.",
+  "turn_end": true,
+  "reused_ticket": "bad_ticket",
+  "new_voice_traces_in_opik": "NOT CHECKED (Opik query failed)"
+}

@@ -1,0 +1,206 @@
+{
+  "note": "SYNTHETIC speech (macOS say voices Samantha and Daniel, plus Samantha with 10 dB white noise), 16 kHz mono; optimistic compared with recorded human speech",
+  "sets": {
+    "samantha": {
+      "local-whisper-base.en": {
+        "wer_pct": 3.7,
+        "errors": 6,
+        "ref_words": 162,
+        "stt_ms_p50": 431,
+        "stt_ms_p95": 454,
+        "clips": 16,
+        "mistakes": [
+          {
+            "id": "c04",
+            "ref": "How far in advance must I request time off longer than 2 consecutive business days?",
+            "hyp": "How far in advance must I request time off longer than two consecutive business days?"
+          },
+          {
+            "id": "c06",
+            "ref": "What is the SLA for Tier 2 support?",
+            "hyp": "What is the law for Tier 2 support?"
+          },
+          {
+            "id": "c13",
+            "ref": "Error 5012 appears in a customer's workflow. What does it mean and what should support advise?",
+            "hyp": "Error 512 appears in a customer's workflow. What does it mean and what should support advice?"
+          },
+          {
+            "id": "c16",
+            "ref": "What stack does the ApexFlow backend use, and what tools do employees use for code review?",
+            "hyp": "What stack does the Apex flow back and use, and what tools do employees use for code review?"
+          }
+        ]
+      },
+      "groq-whisper-large-v3-turbo": {
+        "wer_pct": 1.23,
+        "errors": 2,
+        "ref_words": 162,
+        "stt_ms_p50": 351,
+        "stt_ms_p95": 490,
+        "clips": 16,
+        "mistakes": [
+          {
+            "id": "c04",
+            "ref": "How far in advance must I request time off longer than 2 consecutive business days?",
+            "hyp": "How far in advance must I request time off longer than two consecutive business days?"
+          },
+          {
+            "id": "c13",
+            "ref": "Error 5012 appears in a customer's workflow. What does it mean and what should support advise?",
+            "hyp": "Error 5012 appears in a customer's workflow. What does it mean and what should support advice?"
+          }
+        ]
+      }
+    },
+    "daniel": {
+      "local-whisper-base.en": {
+        "wer_pct": 3.09,
+        "errors": 5,
+        "ref_words": 162,
+        "stt_ms_p50": 399,
+        "stt_ms_p95": 423,
+        "clips": 16,
+        "mistakes": [
+          {
+            "id": "c04",
+            "ref": "How far in advance must I request time off longer than 2 consecutive business days?",
+            "hyp": "How far in advance must I request time off longer than two consecutive business days?"
+          },
+          {
+            "id": "c06",
+            "ref": "What is the SLA for Tier 2 support?",
+            "hyp": "What is the Slafo Tier 2 support?"
+          },
+          {
+            "id": "c16",
+            "ref": "What stack does the ApexFlow backend use, and what tools do employees use for code review?",
+            "hyp": "What stack does the Apex flow back end use, and what tools do employees use for code review?"
+          }
+        ]
+      },
+      "groq-whisper-large-v3-turbo": {
+        "wer_pct": 1.85,
+        "errors": 3,
+        "ref_words": 162,
+        "stt_ms_p50": 378,
+        "stt_ms_p95": 801,
+        "clips": 16,
+        "mistakes": [
+          {
+            "id": "c04",
+            "ref": "How far in advance must I request time off longer than 2 consecutive business days?",
+            "hyp": "How far in advance must I request time off longer than two consecutive business days?"
+          },
+          {
+            "id": "c06",
+            "ref": "What is the SLA for Tier 2 support?",
+            "hyp": "What is the Slava tier 2 support?"
+          }
+        ]
+      }
+    },
+    "noisy": {
+      "local-whisper-base.en": {
+        "wer_pct": 11.73,
+        "errors": 19,
+        "ref_words": 162,
+        "stt_ms_p50": 404,
+        "stt_ms_p95": 428,
+        "clips": 16,
+        "mistakes": [
+          {
+            "id": "c01",
+            "ref": "What are ApexFlow's core collaboration hours?",
+            "hyp": "WebR8X closed core collaboration hours."
+          },
+          {
+            "id": "c03",
+            "ref": "What is the mandatory minimum PTO per year?",
+            "hyp": "What is the mandatory minimum PTO for years?"
+          },
+          {
+            "id": "c04",
+            "ref": "How far in advance must I request time off longer than 2 consecutive business days?",
+            "hyp": "How far in advance must I request time off longer than two consecutive business days?"
+          },
+          {
+            "id": "c06",
+            "ref": "What is the SLA for Tier 2 support?",
+            "hyp": "What is the spot for Tier 2 support?"
+          },
+          {
+            "id": "c13",
+            "ref": "Error 5012 appears in a customer's workflow. What does it mean and what should support advise?",
+            "hyp": "Error 5,012 appears in the customer's workflow, what does it mean and what should support advice?"
+          },
+          {
+            "id": "c15",
+            "ref": "If a customer's card is declined, how long is the grace period and which team handles billing questions?",
+            "hyp": "If the customer's card is declined, how long is the grace period and which team handles filling questions?"
+          },
+          {
+            "id": "c16",
+            "ref": "What stack does the ApexFlow backend use, and what tools do employees use for code review?",
+            "hyp": "What stack does the Apex flow back and use, and what tools do employees use for code reviews?"
+          },
+          {
+            "id": "p04",
+            "ref": "customer wants refund, bought 12 days ago. can i approve it myself?",
+            "hyp": "The customer wants refunds, about 12 days ago can I approve it myself?"
+          }
+        ]
+      },
+      "groq-whisper-large-v3-turbo": {
+        "wer_pct": 8.02,
+        "errors": 13,
+        "ref_words": 162,
+        "stt_ms_p50": 357,
+        "stt_ms_p95": 442,
+        "clips": 16,
+        "mistakes": [
+          {
+            "id": "c04",
+            "ref": "How far in advance must I request time off longer than 2 consecutive business days?",
+            "hyp": "How far in advance must I request time off longer than two consecutive business days?"
+          },
+          {
+            "id": "c06",
+            "ref": "What is the SLA for Tier 2 support?",
+            "hyp": "What is the slot for Tier 2 support?"
+          },
+          {
+            "id": "c13",
+            "ref": "Error 5012 appears in a customer's workflow. What does it mean and what should support advise?",
+            "hyp": "Area 5012 appears in the customer's workflow. What does it mean and what should support advice?"
+          },
+          {
+            "id": "c15",
+            "ref": "If a customer's card is declined, how long is the grace period and which team handles billing questions?",
+            "hyp": "If the customer's card is declined, how long is the grace period and which team handles billing questions?"
+          },
+          {
+            "id": "c16",
+            "ref": "What stack does the ApexFlow backend use, and what tools do employees use for code review?",
+            "hyp": "What stack does the Apex Flow back-end use? And what tools do employees use for code review?"
+          },
+          {
+            "id": "p03",
+            "ref": "Does the company pay anything toward my home internet?",
+            "hyp": "Does the company pay anything towards my home internet?"
+          },
+          {
+            "id": "p04",
+            "ref": "customer wants refund, bought 12 days ago. can i approve it myself?",
+            "hyp": "Customer wants to respond, bought 12 days ago can I approve it myself?"
+          },
+          {
+            "id": "c25",
+            "ref": "What is ApexFlow's parental leave policy?",
+            "hyp": "What is Apex Close Parental Leave Policy?"
+          }
+        ]
+      }
+    }
+  }
+}
