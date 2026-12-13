@@ -1,6 +1,6 @@
 # Model registry. Add a model = add one entry here; the file hot-reloads.
 # Cloud keys are read from the env var named in api_key_env (never stored here).
-default: llama-local
+default: llama-local-3b
 
 providers:
   ollama:
@@ -42,7 +42,7 @@ models:
     context_window: 131072
     supports_tools: true
     enabled: false          # flip to true once GROQ_API_KEY is set
-    fallbacks: [llama-local]
+    fallbacks: [llama-local-3b]
   - id: gemini-flash-lite
     provider: gemini
     model: gemini-3.5-flash-lite
@@ -50,7 +50,7 @@ models:
     context_window: 1000000
     supports_tools: true
     enabled: false
-    fallbacks: [groq-gpt-oss, llama-local]
+    fallbacks: [groq-gpt-oss, llama-local-3b]
   - id: claude-haiku
     provider: anthropic
     model: claude-haiku-5-5
@@ -60,4 +60,4 @@ models:
     cost_per_1k_output: 0.005
     supports_tools: true
     enabled: false
-    fallbacks: [llama-local]
+    fallbacks: [llama-local-3b]
