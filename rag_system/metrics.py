@@ -20,3 +20,15 @@ RATE_LIMITED = Counter("apexflow_rate_limited_total", "Requests rejected with 42
 CACHE_EVENTS = Counter("apexflow_cache_events_total", "Cache lookups", ["cache", "result"], registry=REGISTRY)
 QUOTA_USED = Gauge("apexflow_cloud_quota_used", "Cloud model calls counted against today's free-tier budget", registry=REGISTRY)
 GUARDRAIL_BLOCKS = Counter("apexflow_guardrail_blocks_total", "Requests or answers stopped by a guardrail", ["kind"], registry=REGISTRY)
+
+
+def snapshot() -> dict:
+    """Compact JSON view of the counters (for /api/admin/stats and the load-test report)."""
+    out: dict = {}
+    for family in REGISTRY.collect():
+        for sample in family.samples:
+            if sample.name.endswith(("_bucket", "_created")):
+                continue
+            key = sample.name + ("{" + ",".join(f"{k}={v}" for k, v in sorted(sample.labels.items())) + "}" if sample.labels else "")
+            out[key] = sample.value
+    return out

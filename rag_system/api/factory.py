@@ -12,9 +12,11 @@ from flask_cors import CORS
 from flask_socketio import SocketIO, emit, join_room, leave_room
 from loguru import logger
 from pydantic import ValidationError
+from werkzeug.exceptions import HTTPException
 
 from rag_system.api.auth_routes import (ACCESS_COOKIE, build_auth_blueprint, origin_allowed, resolve_identity)
 from rag_system.api.net import client_ip
+from rag_system import metrics
 from rag_system.auth import AuthService, AuthStore, Identity
 from rag_system.api.schemas import ChatRequest, OpenAIChatCompletionRequest
 from rag_system.config import AppSettings, get_settings
@@ -122,7 +124,14 @@ def create_app(settings: AppSettings | None = None, chat_service: ChatService | 
         g.request_id = request_id or str(uuid.uuid4())
         g.user = None
 
-        public_paths = {"/livez", "/readyz", "/health", "/openapi.json"}
+        if not request.path.startswith("/api/upload"):
+            limit = settings.max_json_body_bytes  # uploads keep their own, larger cap
+            request.max_content_length = limit  # also covers chunked bodies with no Content-Length
+            if request.content_length is not None and request.content_length > limit:
+                metrics.GUARDRAIL_BLOCKS.labels(kind="body_too_large").inc()
+                return _error("Request body too large", HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
+
+        public_paths = {"/livez", "/readyz", "/health", "/openapi.json", "/metrics"}
         if request.path in public_paths:
             return
 
@@ -155,6 +164,9 @@ def create_app(settings: AppSettings | None = None, chat_service: ChatService | 
     def _after_request(response):
         response.headers["X-Request-ID"] = _get_request_id()
         elapsed_ms = round((time.perf_counter() - g.request_start) * 1000, 2)
+        route = request.url_rule.rule if request.url_rule else "unmatched"  # rule, not path: bounded cardinality
+        metrics.REQUESTS.labels(route=route, method=request.method, status=str(response.status_code)).inc()
+        metrics.REQUEST_SECONDS.labels(route=route).observe(elapsed_ms / 1000)
         logger.info(
             "{method} {path} -> {status} ({elapsed} ms) [request_id={request_id}]",
             method=request.method,
@@ -164,6 +176,30 @@ def create_app(settings: AppSettings | None = None, chat_service: ChatService | 
             request_id=_get_request_id(),
         )
         return response
+
+    def _metrics_allowed() -> bool:
+        if auth_service is None and not settings.metrics_token:
+            return True
+        header = request.headers.get("Authorization", "")
+        if settings.metrics_token and header == f"Bearer {settings.metrics_token}":
+            return True
+        user = resolve_identity(auth_service, header, request.cookies.get(ACCESS_COOKIE)) if auth_service else None
+        return bool(user and user.is_admin)
+
+    @app.get("/metrics")
+    def prometheus_metrics():
+        if not _metrics_allowed():
+            return _error("Unauthorized", HTTPStatus.UNAUTHORIZED)
+        from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
+
+        return Response(generate_latest(metrics.REGISTRY), mimetype=CONTENT_TYPE_LATEST)
+
+    @app.get("/api/admin/stats")
+    def admin_stats():
+        denied = _require_admin()
+        if denied:
+            return denied
+        return jsonify({"success": True, "stats": metrics.snapshot(), "request_id": _get_request_id()})
 
     @app.get("/livez")
     def liveness():
@@ -299,6 +335,8 @@ def create_app(settings: AppSettings | None = None, chat_service: ChatService | 
             )
         except ValueError as exc:
             return _error(str(exc), HTTPStatus.BAD_REQUEST)
+        except HTTPException as exc:  # e.g. 413 raised while reading a chunked body
+            return _error(exc.description or exc.name, exc.code or 400)
         except Exception as exc:
             logger.exception("Error in chat endpoint")
             return _error(str(exc), HTTPStatus.INTERNAL_SERVER_ERROR)
@@ -372,6 +410,8 @@ def create_app(settings: AppSettings | None = None, chat_service: ChatService | 
             )
         except ValueError as exc:
             return _error(str(exc), HTTPStatus.BAD_REQUEST)
+        except HTTPException as exc:
+            return _error(exc.description or exc.name, exc.code or 400)
         except Exception as exc:
             logger.exception("Error in chat completions endpoint")
             return _error(str(exc), HTTPStatus.INTERNAL_SERVER_ERROR)

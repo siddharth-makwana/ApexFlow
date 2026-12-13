@@ -96,6 +96,13 @@ class AppSettings(BaseSettings):
     enable_rate_limit: bool = True
     rate_limit_requests_per_minute: int = 60
 
+    # --- Step 4: guardrails and observability
+    max_json_body_bytes: int = 32768  # chat/auth/session JSON bodies; uploads have max_content_length_mb
+    max_answer_chars: int = 4000
+    output_canaries: str = ""  # comma-separated strings that must never appear in an answer
+    metrics_token: str = ""  # lets a Prometheus scraper read /metrics; admins can always read it
+    log_json: bool = False  # one JSON object per log line (the Docker image turns this on)
+
     # --- Step 4: shared state and limits
     redis_url: str = ""  # empty = in-process state (dev, tests); the Docker image points this at its own Redis
     # Cloud models spend a free quota (Groq free: 30 req/min, 1,000 req/day), so they get tighter limits.

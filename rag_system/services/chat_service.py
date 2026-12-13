@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 import threading
 import time
 import uuid
@@ -14,6 +15,7 @@ from werkzeug.utils import secure_filename
 
 from rag_system import metrics
 from rag_system.cache import AnswerCache, MemoryKV, RedisKV
+from rag_system.guardrails import StreamGuard, collect_literals, guard_answer
 from rag_system.limits import QuotaExceeded
 from rag_system.clients import BackendApiClient
 from rag_system.config import AppSettings
@@ -190,9 +192,13 @@ class ChatService:
             raise ValueError("Query is required")
 
         if len(clean_query) > self._settings.max_query_chars:
+            metrics.GUARDRAIL_BLOCKS.labels(kind="input_too_long").inc()
             raise ValueError(
                 f"Query exceeds max length ({self._settings.max_query_chars} characters)"
             )
+        if self._CONTROL.search(clean_query):
+            metrics.GUARDRAIL_BLOCKS.labels(kind="input_control_chars").inc()
+            raise ValueError("Query contains invalid characters")
 
         retrieval_strategy = RetrievalStrategy.from_value(strategy)
         model_id = self._pick_model(model, private)
@@ -252,7 +258,11 @@ class ChatService:
             },
         }
 
+        result["response"], guard_events = self._guard(result["response"])
+        result["metadata"]["guardrails"] = guard_events
         self._count_llm_call(model_id, ctx)
+        self._observe(timings=timings, model_id=model_id, kind="miss", latency_ms=elapsed_ms, ttft_ms=None, ctx=ctx,
+                      user_id=user_id, query=clean_query, strategy=retrieval_strategy.value)
         if bucket and self._cacheable_result(result):
             self._answer_cache(engine).put(bucket, clean_query, {k: v for k, v in result.items() if k != "metadata"})
 
@@ -289,6 +299,8 @@ class ChatService:
     def _serve_cached_rest(self, hit, query, strategy, session_id, user_id, model_id, private, start):
         result = dict(hit.value)
         result["metadata"] = self._cached_metadata(hit, start, model_id, private)
+        self._observe(timings=None, model_id=model_id, kind=hit.kind, latency_ms=result["metadata"]["latency_ms"],
+                      ttft_ms=None, ctx=None, user_id=user_id, query=query, strategy=strategy.value)
         engine = self.get_engine()
         engine.commit_turn(session_id, user_id, query, result["response"])  # the turn still counts as conversation
         if session_id:
@@ -317,6 +329,8 @@ class ChatService:
             self._session_store.append_message(session_id=session_id, query=query, response=text,
                                                strategy=strategy.value)
         meta = self._cached_metadata(hit, start, model_id, private)
+        self._observe(timings=None, model_id=model_id, kind=hit.kind, latency_ms=meta["latency_ms"], ttft_ms=ttft_ms,
+                      ctx=None, user_id=user_id, query=query, strategy=strategy.value)
         meta.update({"ttft_ms": ttft_ms, "search_query": value.get("search_query", query), "rewritten": False,
                      "memory": value.get("memory", {}), "num_documents": value.get("num_documents", 0)})
         yield "done", {"final_text": text, "metadata": meta}
@@ -327,7 +341,11 @@ class ChatService:
         if not clean_query:
             raise ValueError("Query is required")
         if len(clean_query) > self._settings.max_query_chars:
+            metrics.GUARDRAIL_BLOCKS.labels(kind="input_too_long").inc()
             raise ValueError(f"Query exceeds max length ({self._settings.max_query_chars} characters)")
+        if self._CONTROL.search(clean_query):
+            metrics.GUARDRAIL_BLOCKS.labels(kind="input_control_chars").inc()
+            raise ValueError("Query contains invalid characters")
         retrieval_strategy = RetrievalStrategy.from_value(strategy)
         model_id = self._pick_model(model, private)
         spec = self._router.registry.get(model_id)
@@ -388,6 +406,7 @@ class ChatService:
                 yield "token", {"text": text}
             else:
                 parts = []
+                sg = StreamGuard(self._literals(), self._settings.max_answer_chars)
                 gen = self._router.stream_with_spec(
                     [{"role": "user", "content": prep.prompt}], model_id, private=private,
                     temperature=self._settings.llm_temperature,
@@ -404,16 +423,31 @@ class ChatService:
                             ctx.cost += (chunk.usage.input_tokens * spec.cost_per_1k_input
                                          + chunk.usage.output_tokens * spec.cost_per_1k_output) / 1000
                         if chunk.text:
-                            if ttft_ms is None:
-                                ttft_ms = round((time.perf_counter() - start) * 1000, 2)
                             parts.append(chunk.text)
-                            yield "token", {"text": chunk.text}
+                            safe = sg.feed(chunk.text)  # secrets are caught before they reach the client
+                            if safe:
+                                if ttft_ms is None:
+                                    ttft_ms = round((time.perf_counter() - start) * 1000, 2)
+                                yield "token", {"text": safe}
+                            if sg.truncated:
+                                break  # answer length cap: stop the model (the finally closes its stream)
+                tail = sg.flush()
+                if tail:
+                    if ttft_ms is None:
+                        ttft_ms = round((time.perf_counter() - start) * 1000, 2)
+                    yield "token", {"text": tail}
+                if sg.redactions:
+                    metrics.GUARDRAIL_BLOCKS.labels(kind="secret_redacted").inc(sg.redactions)
                 text = "".join(parts)
 
             # Only a completed answer is remembered/saved: a cancelled stream never gets here.
             final_text = engine.finalize_answer(text, prep.n_docs, prep.prompt)
+            final_text, guard_events = self._guard(final_text)
             engine.commit_turn(session_id, user_id, query, final_text)
             self._count_llm_call(model_id, ctx)
+            self._observe(timings=timings, model_id=model_id, kind="miss",
+                          latency_ms=round((time.perf_counter() - start) * 1000, 2), ttft_ms=ttft_ms, ctx=ctx,
+                          user_id=user_id, query=query, strategy=strategy.value)
             if bucket and not prep.api_trace and final_text:
                 self._answer_cache(engine).put(bucket, query, {**described, "response": final_text})
             if session_id:
@@ -429,6 +463,7 @@ class ChatService:
                     "timings": timings.as_dict(),
                     "search_query": prep.search_query,
                     "rewritten": prep.rewritten,
+                    "guardrails": guard_events,
                     "memory": described["memory"],
                     "num_documents": described["num_documents"],
                     "api_chain_calls": len(prep.api_trace),
@@ -533,6 +568,30 @@ class ChatService:
         verdict = self.limits.spend_cloud(user_id)
         if not verdict.allowed:
             raise QuotaExceeded(verdict)
+
+    _CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
+
+    def _literals(self):
+        lits = getattr(self, "_lits", None)
+        if lits is None:
+            lits = self._lits = collect_literals(self._settings)
+        return lits
+
+    def _guard(self, text: str) -> tuple[str, list[str]]:
+        return guard_answer(text, self._literals(), self._settings.max_answer_chars)
+
+    def _observe(self, *, timings, model_id, kind, latency_ms, ttft_ms, ctx, user_id, query, strategy):
+        """Prometheus histograms plus one structured log line per answered question."""
+        stages = timings.as_dict() if timings is not None else {}
+        for name, v in stages.items():
+            metrics.STAGE_SECONDS.labels(stage=name).observe(v["ms"] / 1000)
+        if ttft_ms is not None:
+            metrics.FIRST_TOKEN_SECONDS.observe(ttft_ms / 1000)
+        logger.bind(event="chat", model=model_id, cache=kind, latency_ms=latency_ms, ttft_ms=ttft_ms,
+                    stages_ms={k: v["ms"] for k, v in stages.items()},
+                    input_tokens=getattr(ctx, "input_tokens", 0), output_tokens=getattr(ctx, "output_tokens", 0),
+                    cost=round(getattr(ctx, "cost", 0.0) or 0.0, 6), strategy=strategy,
+                    query_chars=len(query)).info("chat answered")
 
     def _scope_kwargs(self, user_id: str | None) -> Dict[str, Any]:
         """Document access scope for retrieval. With auth on, the verified user id limits retrieval to public
