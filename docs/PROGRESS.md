@@ -401,15 +401,20 @@ is listed under "Needs you" and I stop there instead of guessing.
 Facts checked on 2026-12-13 (web search; sources at the end). Free tiers shrank a lot in 2026, so the plan must not depend on one.
 | Option | Free allowance found | Fit for the 3B |
 |---|---|---|
-| Oracle Cloud Always Free (Ampere A1) | docs now say 2 OCPU / 12 GB (was 4 / 24; InfoQ reports the cut from 15 Jun 2026, no public announcement); card needed for sign-up; instances over the limit are disabled | RAM is enough (3B q4 ~2.9 GB + 350 MB engine) but 2 ARM cores are slow, see the CPU test below |
+| Oracle Cloud Always Free (Ampere A1) | docs now say 2 OCPU / 12 GB (was 4 / 24; InfoQ reports the cut from 15 Jun 2026, no public announcement); card needed for sign-up; instances over the limit are disabled | RAM is enough (3B q4 ~2.9 GB + 350 MB engine) but 2 cores are far too slow, see the CPU test below |
 | Hugging Face Spaces, CPU Basic | docs: 2 vCPU / 16 GB, sleeps after 48 h; forum threads report free CPU Basic quota being refused since ~Jul 2026 (docs and enforcement disagree) | same CPU problem, plus an unreliable free tier |
 | Cloudflare Workers AI | 10,000 neurons/day, hard stop after; changelog 28 Jul 2026 says some models now need the paid plan; I did not find the 3B's rate | hosted model, not self-hosted; unverified for the 3B |
 | Groq free, `openai/gpt-oss-20b` | 30 req/min, 1,000 req/day, 8K tokens/min, 200K tokens/day | hosted model |
 | Gemini free, flash-lite | Google does not publish the exact numbers; shown in AI Studio; limits are per project | hosted model |
 | Render / Fly / Railway | not checked, not relying on them | -- |
-**CPU-only test of the 3B** (`eval/bench_cpu_only.py`: real RAG prompts, GPU off, 2 threads like a 2-vCPU VM): started on this Mac and
-**had not finished 6 prompts after 14 minutes**, i.e. well over two minutes per answer even on Apple-silicon cores that are faster than
-cloud vCPUs. The final numbers are not in yet; when they land they go in `eval/results/cpuonly-*.json` and the table in this file.
+**CPU-only test** (`eval/bench_cpu_only.py`: 6 real RAG prompts of ~594 tokens, GPU off, 2 threads like a 2-vCPU VM, answers ~25 tokens;
+raw rows in `eval/results/cpuonly-*.json`). Caveat: run on this Mac **while it was loaded** (Docker at ~80% CPU), so it is pessimistic for the
+CPU share, but the gap is far too big for that to change the conclusion:
+| model | first call (incl. load) | warm total p50 | prompt processing p50 | generation |
+|---|---|---|---|---|
+| llama3.2:1b | 57 s | 16 s | 11.9 s | 8.2 tok/s |
+| llama3.2:3b | 159 s | 158 s | 73.6 s | 0.3 tok/s |
+A 3B answer takes about 2.6 minutes on 2 threads here; even the 1B needs 16 s. Neither is usable as a public live model on a 2-vCPU free host.
 **Recommendation: the public demo is cloud-first on free hosted models, and the 3B is the self-hosted "Private mode".**
 - Public default: Groq `gpt-oss-20b`, fallback Gemini flash-lite (both already in `models.yaml` with provider fallback).
 - The 3B stays the default for anyone running it themselves with `docker compose up` (Ollama on their machine); the README says

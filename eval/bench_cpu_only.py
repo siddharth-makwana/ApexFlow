@@ -1,8 +1,8 @@
 """CPU-only latency proxy for a small free host: real RAG prompts sent straight to Ollama with the GPU off and a
 fixed thread count (default 2, like a 2-vCPU free VM). Reports prompt-eval time, generation speed and total time.
 
-This is an OPTIMISTIC bound: Apple-silicon performance cores are faster than typical cloud vCPUs, and nothing else
-competes for the CPU here. Usage: python eval/bench_cpu_only.py --model llama3.2:3b --threads 2 --n 6
+Apple-silicon cores are faster than typical cloud vCPUs, but other jobs on the machine (Docker) compete for the CPU,
+so report the load next to the numbers. Usage: python eval/bench_cpu_only.py --model llama3.2:3b --threads 2 --n 6
 """
 import argparse
 import json
