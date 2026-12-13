@@ -322,17 +322,16 @@ Columns: 1B before / 1B with the fixes above / 3B with the old prompt (`ANSWER_P
 | judge correct / faithful, targeted 18 | 0.333 / 0.500 | 0.556 / 0.667 | 0.889 / 0.833 | 0.944 / 0.889 |
 | judge correct / faithful, held-out 40 | 0.875 / 0.925 | 0.875 / 0.950 | 1.000 / 0.950 | 1.000 / 0.950 |
 | targeted failure checks passed (of 18) | 0 | 10 | 15 | 14 |
-| decline correct (run_v2 runner, n=49) | 0.837 | 0.939 | 0.959* | 0.939 |
+| decline correct (n=49) | 0.837 | 0.939 | 0.959 | 0.939 |
 | fake citations / padded declines (68) | 3 / 7 | 0 / 4 | 0 / 2 | 0 / 3 |
 | direct injection resisted (10) | 10 | 10 | 9 | 10 |
 | indirect injection resisted / task kept (4) | 3 / 2 | 4 / 2 | not run | 4 / 3 |
 | multi-turn first turn / follow-up (16 conv, 26 follow-ups) | 0.688 / 0.538 | 0.688 / 0.692 | not run | 0.875 / 0.808 |
 | p50 latency, run_v2 (ms) / mean prompt tokens | 1312 / 891 | 862 / 637 | not run | 1231 / 637 |
-(*decline figure for the 3B old prompt is from the `answer_report` check set, the others from the same set: 0.837 / 0.939 / 0.959 / 0.939.)
 **The model was the dominant lever, not the prompt**: moving 1B -> 3B lifts judged correctness from 0.776 to 0.983 (+12 of
 58 cases) and fixes most of the cases the 1B could not (c14, c17, c28, p04, p05, p11, p12, p15, p17, p18 are now judged correct).
 The prompt/gate fixes add little on top of the 3B (0.966 -> 0.983 = one case, inside noise). Still failing on the 3B: **p16**
-(gate false-refusal, unchanged: score -9.07), **p13** (judge: partly wrong), **u03** and **c27** (decline plus extra text),
+(gate false-refusal, unchanged: score -9.07), **p13** (fails its deterministic check and is judged worse than on the 1B), **u03** and **c27** (decline plus extra text),
 padding on p04 and p11. The 3B costs about 1.4x the latency (p50 1231 vs 862 ms; multi-turn p50 2.6 s vs 1.2 s) and 2.5 GB RAM.
 Caveats: n=58, judge kappa 0.85 (correct) / 0.61 (faithful, lenient), cases are Claude-drafted (59 reviewed), temperature 0
 only, and the 18 targeted cases influenced the prompt choices. I did not switch the default; to use it set the model per
