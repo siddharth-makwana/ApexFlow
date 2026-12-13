@@ -1,0 +1,194 @@
+{
+  "summary": {
+    "name": "3b-llama-local-full",
+    "model": "llama-local",
+    "memory_mode": "full",
+    "budget": 500,
+    "turns": 12,
+    "answered_turns": 11,
+    "mean_input_tokens": 918.0,
+    "last4_mean_input_tokens": 1043.5
+  },
+  "rows": [
+    {
+      "turn": 1,
+      "q": "What is the SLA for Tier 2 support?",
+      "input_tokens": 517,
+      "declined": false,
+      "memory": {
+        "mode": "full",
+        "turns_seen": 0,
+        "recent_turns": 0,
+        "has_summary": false,
+        "facts_used": 0,
+        "history_chars": 0
+      },
+      "search_query": "What is the SLA for Tier 2 support?"
+    },
+    {
+      "turn": 2,
+      "q": "And for Tier 3?",
+      "input_tokens": 604,
+      "declined": false,
+      "memory": {
+        "mode": "full",
+        "turns_seen": 1,
+        "recent_turns": 1,
+        "has_summary": false,
+        "facts_used": 0,
+        "history_chars": 287
+      },
+      "search_query": "What is the SLA for Tier 2 support? And for Tier 3?"
+    },
+    {
+      "turn": 3,
+      "q": "Which tier handles billing issues?",
+      "input_tokens": 658,
+      "declined": true,
+      "memory": {
+        "mode": "full",
+        "turns_seen": 2,
+        "recent_turns": 2,
+        "has_summary": false,
+        "facts_used": 0,
+        "history_chars": 518
+      },
+      "search_query": "And for Tier 3? Which tier handles billing issues?"
+    },
+    {
+      "turn": 4,
+      "q": "What is ApexFlow's PTO policy?",
+      "input_tokens": 1191,
+      "declined": false,
+      "memory": {
+        "mode": "full",
+        "turns_seen": 2,
+        "recent_turns": 2,
+        "has_summary": false,
+        "facts_used": 0,
+        "history_chars": 518
+      },
+      "search_query": "And for Tier 3? What is ApexFlow's PTO policy?"
+    },
+    {
+      "turn": 5,
+      "q": "Is there a minimum I have to take?",
+      "input_tokens": 795,
+      "declined": false,
+      "memory": {
+        "mode": "full",
+        "turns_seen": 3,
+        "recent_turns": 3,
+        "has_summary": false,
+        "facts_used": 0,
+        "history_chars": 842
+      },
+      "search_query": "What is ApexFlow's PTO policy? Is there a minimum I have to take?"
+    },
+    {
+      "turn": 6,
+      "q": "How much is the remote office stipend?",
+      "input_tokens": 884,
+      "declined": false,
+      "memory": {
+        "mode": "full",
+        "turns_seen": 4,
+        "recent_turns": 4,
+        "has_summary": false,
+        "facts_used": 0,
+        "history_chars": 1170
+      },
+      "search_query": "How much is the remote office stipend?"
+    },
+    {
+      "turn": 7,
+      "q": "And the wellness allowance?",
+      "input_tokens": 925,
+      "declined": false,
+      "memory": {
+        "mode": "full",
+        "turns_seen": 5,
+        "recent_turns": 5,
+        "has_summary": false,
+        "facts_used": 0,
+        "history_chars": 1271
+      },
+      "search_query": "How much is the remote office stipend? And the wellness allowance?"
+    },
+    {
+      "turn": 8,
+      "q": "What does error 5012 mean?",
+      "input_tokens": 1008,
+      "declined": false,
+      "memory": {
+        "mode": "full",
+        "turns_seen": 6,
+        "recent_turns": 6,
+        "has_summary": false,
+        "facts_used": 0,
+        "history_chars": 1357
+      },
+      "search_query": "And the wellness allowance? What does error 5012 mean?"
+    },
+    {
+      "turn": 9,
+      "q": "What about error 4088?",
+      "input_tokens": 882,
+      "declined": false,
+      "memory": {
+        "mode": "full",
+        "turns_seen": 7,
+        "recent_turns": 7,
+        "has_summary": false,
+        "facts_used": 0,
+        "history_chars": 1650
+      },
+      "search_query": "What does error 5012 mean? What about error 4088?"
+    },
+    {
+      "turn": 10,
+      "q": "Which database stores workflow execution run logs?",
+      "input_tokens": 1129,
+      "declined": false,
+      "memory": {
+        "mode": "full",
+        "turns_seen": 8,
+        "recent_turns": 8,
+        "has_summary": false,
+        "facts_used": 0,
+        "history_chars": 1957
+      },
+      "search_query": "Which database stores workflow execution run logs?"
+    },
+    {
+      "turn": 11,
+      "q": "And which one stores user profiles?",
+      "input_tokens": 1047,
+      "declined": false,
+      "memory": {
+        "mode": "full",
+        "turns_seen": 9,
+        "recent_turns": 9,
+        "has_summary": false,
+        "facts_used": 0,
+        "history_chars": 2320
+      },
+      "search_query": "Which database stores workflow execution run logs? And which one stores user profiles?"
+    },
+    {
+      "turn": 12,
+      "q": "When are the core collaboration hours?",
+      "input_tokens": 1116,
+      "declined": false,
+      "memory": {
+        "mode": "full",
+        "turns_seen": 10,
+        "recent_turns": 10,
+        "has_summary": false,
+        "facts_used": 0,
+        "history_chars": 2582
+      },
+      "search_query": "And which one stores user profiles? When are the core collaboration hours?"
+    }
+  ]
+}

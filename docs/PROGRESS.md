@@ -350,6 +350,42 @@ local fallback is the 3B too. The 1B stays selectable with `model: "llama-local"
 `--model llama-local-3b` for the 3B. `eval/answer_set.py` and `safety_indirect.py` follow the registry default. Needs
 `ollama pull llama3.2:3b` on any new machine. Not yet re-measured on the 3B: streaming TTFT (Step 2 table), memory token counts.
 
+## Step 3 close-out (2026-12-13)
+**CI gate: green on GitHub Actions.** Workflow `.github/workflows/eval-smoke.yml` (now also on `push`, concurrency-cancelled):
+run 49130563176 on `claude/advisor-opus-be087c` passed in 3m16s: 111 unit tests, then the 17-case smoke gate with the same
+numbers as locally (R@5 1.0, MRR 1.0, false-decline 0.083, unanswerable caught 0.4). **The gate has teeth**: a throwaway branch
+with `top_k=1` (unit tests still pass) failed the same job on GitHub (recall@5 0.75 < 0.95, recall@3 0.75 < 0.9, false-decline
+0.167 > 0.1; run 49131915516); the branch was deleted. Not done: the nightly `schedule` trigger only fires from the default
+branch (`temp-master`), so it starts once this is merged; no PR was opened.
+**What CI runs and why (decision).** CI uses **no LLM at all**: the gate is deterministic retrieval + the answer gate (embeddings,
+BM25, cross-encoder from the free Hugging Face hub), and the 111 unit tests use fake LLMs. I did not pull the 3B (2 GB per run,
+CPU-only generation is far too slow, see below) nor use the 1B (still a download, and a 1B/3B run is non-deterministic across
+hardware, so it would make the gate flaky) nor a canned mock for answer quality (it would measure nothing). Generation-quality
+checks (`answer_set.py`, `rubric_judge.py`, the Gemini judge) stay a local, manual step because they need Ollama and a key. If
+a generation gate is wanted later, the honest option is a nightly job with the 1B on a self-hosted runner, not the free runners.
+
+**TTFT and memory on the 3B next to the 1B** (30 questions, `use_cache:false`, `private`, local Ollama on this Mac, GPU).
+**Caveat: this machine was heavily loaded during these runs** (load average ~15; the Docker VM at ~80% CPU from the Opik and
+Supabase containers, which I may not stop without asking), so absolute times are inflated: retrieval+rerank alone took ~700 ms
+here versus ~65 ms in the Step 2 run. Compare 1B and 3B with each other (same session), not with the Step 2 column.
+| | Step 2 doc (1B, quiet machine) | 1B now (loaded) | 3B now (loaded) |
+|---|---|---|---|
+| REST time to full answer p50 / p95 | 735-1058 / 2118-2634 ms | 1446 / 4290 | 2884 / 6050 |
+| Streaming TTFT p50, two runs | 235 / 231 ms | 1101 / 1400 | 1156 / 1520 |
+| Streaming TTFT p95, two runs | 337 / 322 ms | 2740 / 3352 | 1724 / 2750 |
+Streaming still helps: the 3B shows the first token at about 1.2-1.5 s versus 2.9 s for the whole REST answer (about half);
+the 1B gains less because its answers are short. Per-request stage timing example (1B, loaded): rerank 490 ms, LLM 3.5 s.
+A quiet-machine re-run needs the Docker containers paused; I have not done that without your OK.
+| Memory (12-turn conversation, Ollama prompt_eval_count) | 1B full | 1B rolling | 3B full | 3B rolling |
+|---|---|---|---|---|
+| mean prompt tokens, turns answered in both modes | 900 (n=9) | 654 (**-27%**) | 527 (n=8) | 527 (**0%**) |
+The 1B saves 27% (more than the Step 2 doc's -4%/-10.7%, because the new prompt is shorter and the old test conversation
+is the same); **the 3B saves nothing**: its answers are short and it declines 4 of 12 turns (declines are not remembered), so
+the history never exceeds the 500-token budget and the rolling summary never triggers. Do not claim token savings for the 3B.
+Memory still helps answers (16 conversations, 26 follow-up turns, substring scoring, temp 0): follow-up accuracy 1B 0.423 without
+memory -> 0.692 with; 3B 0.692 -> 0.808 (n=26, one question = 3.8 points).
+Files: `eval/results/ttft-ttft3-*.json`, `tokens-3b-*.json`, `multiturn-v2-*.json`, `eval/bench_cpu_only.py`.
+
 ## Step 2 known gaps
 - nginx stream route untested on real nginx; summaries are in process (lost on restart); facts extraction relies on a
   first-person regex then the 1B model (not measured for precision); background summarising competes with the next
