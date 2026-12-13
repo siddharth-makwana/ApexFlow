@@ -562,7 +562,7 @@ and `_count_llm_call` now counts one call per model actually used. Docker Deskto
 
 ## Resume numbers
 `docs/RESUME_NUMBERS.md`: every bracket in the plan's Step 1-4 resume bullets filled from a measurement, or marked NOT MEASURED / not available
-(fallback success rate %, Recall@5 improvement, stage-level Opik tracing, "deployed"). Step 5 not started.
+(fallback success rate %, Recall@5 improvement, stage-level Opik tracing, "deployed"). Step 5 numbers are in the "Step 5" section below.
 
 ## Step 2 known gaps
 - nginx stream route untested on real nginx; summaries are in process (lost on restart); facts extraction relies on a
@@ -574,5 +574,103 @@ and `_count_llm_call` now counts one call per model actually used. Docker Deskto
   (`ttft-*.json`, `multiturn-*.json`, `tokens-*.json`).
 
 ## Next (only when the user says go)
-Create the HF Space (needs the user's yes) and set its secrets. Step 5 voice only when the user says so.
+Create the HF Space (needs the user's yes) and set its secrets. Deployment stays on hold; Docker only.
 
+
+
+## Step 5: Opik tracing of every question + voice (2026-12-14)
+Free usage only (existing Groq/Gemini keys, local Whisper/Piper, Opik and Ollama on this Mac). Nothing deployed. Tests: 269 Python
+(`tests/test_tracing.py` 9, `tests/test_voice.py` 27 incl. a real WebSocket) and 14 frontend (`npm test`, `tsc` clean, build ok).
+All speech below is **synthetic** (macOS `say` voices Samantha and Daniel, plus Samantha with 10 dB white noise), not recorded
+people, so word error rates are optimistic. Machine: Apple M5, loaded (Docker VM with Opik/Supabase, other apps). One run each, n is small.
+
+### 5a. Opik tracing (commit "Step 5a")
+- `rag_system/tracing.py`: one trace per answered question, a span per stage, built from the stage events the request already
+  records (`profiling.Timings.events`). Spans: `memory`, `rewrite`, `retrieval` (strategy, candidates, sources), `rerank` (scores),
+  `tool_plan`/`tool_calls`, `prompt_gate`, `llm_call` (type llm: model, tokens, fallbacks, cost), and `cache_lookup` for a cache hit
+  (exact or semantic). REST, stream and cache-hit paths are all traced. Off by default (`OPIK_ENABLED`), project `apexflow-live`.
+- Fail-open: traces go through a bounded queue (200) to a daemon thread that owns the Opik client, so a down Opik cannot slow or break
+  an answer (test points it at a closed port and checks the requests stay fast). A full queue drops traces and counts them.
+- Privacy: text is run through the same redaction as answers (key shapes, JWTs, configured secrets) and cut to 2,000 characters;
+  audio bytes, cookies and tokens are never attached (tested); voice traces carry the transcript only.
+- **Live check** (`eval/trace_live_check.py`, `eval/results/trace-live-check.json`): 4 real questions through Groq (REST, stream,
+  a follow-up, a repeat) gave **4 traces in Opik**: 5 spans (memory, retrieval, rerank, prompt_gate, llm_call), 5, 6 (the follow-up adds
+  `rewrite`) and 1 (`cache_lookup`, the exact-cache repeat). Tracer counters: 4 sent, 0 dropped, 0 failed. Later the same project held
+  181 traces (138 voice turns, 43 chats from the checks and tests).
+- Known limit: the `rag` span of a voice turn also contains the paced playback time (it ends when the last sentence is sent).
+  Tracing overhead per request was **not measured** (only that a closed port adds nothing visible in the test).
+
+### 5b. Voice backend (commit "Step 5b")
+- Protocol: one WebSocket per call (`/ws/voice`, flask-sock). Client sends 16 kHz mono 16-bit PCM frames plus small JSON control
+  (`config`, `barge_in`, `end`); server sends JSON events (`ready`, `speech_start`, `thinking`, `transcript`, `sentence`, `barge_in_ack`,
+  `turn_end` with per-turn latency marks) and binary audio frames (8-byte header: turn id + sentence index, then PCM).
+- Auth: `POST /api/voice/ticket` (needs the normal login cookie) returns a signed ticket good for **30 s and one connection**
+  (Redis `SET NX` when Redis is up, memory otherwise); the URL carries only the ticket. Origin is checked. Limits: 4 concurrent calls,
+  one call per user, 300 s per call, 40 turns per call, 20 s per utterance, 64 KB per frame, 10 tickets per minute; each turn also goes
+  through the normal per-user/IP chat limits and the cloud daily budget.
+- Endpointing: Silero VAD (per-call instance), speech starts after 3 voiced frames (96 ms), ends after 600 ms of silence, 250 ms
+  minimum speech, pre-roll so the first word is not clipped.
+- STT registry (`rag_system/voice.yaml`, same idea as the model registry): `local-whisper` (faster-whisper base.en, int8, default, audio
+  stays on the machine) and `groq-whisper` (free tier; docs list 20 requests/min and 7,200 audio-seconds/hour, checked today, not verified
+  by a quota error); cloud STT is refused in Private mode and counts against the cloud budget. TTS: Piper `en_US-lessac-medium`, local.
+- The answer is the existing RAG pipeline with a voice instruction (short plain sentences, no markdown, numbers as spoken); spoken
+  answers have their own prompt version in the cache bucket, so they never mix with typed answers.
+- Each sentence is checked **before** it is synthesized: citation tags stripped, markdown/bullets removed, and numbers the retrieved evidence
+  does not contain are dropped (if nothing is left the voice says the standard "I don't have that information"). Secrets are already
+  redacted by the stream guard. Splitter tests cover `10:00 a.m.`, `$150.00`, `Dr.`, `e.g.`, `2.5`, "Yes."
+- Audio is sent at most 1.5 s ahead of playback (found in measurement: unpaced, TTS finished in under a second and a barge-in
+  arrived after the server was already done). Barge-in: the client stops playback itself and sends `barge_in`; the server also detects
+  speech over the answer; either cancels generation (closes the model stream) and stops sending audio.
+
+### 5c. Browser client (commit "Step 5c")
+AudioWorklet capture with `echoCancellation`/`noiseSuppression`, 16 kHz down-sampler, ordered playback queue with a turn gate that drops
+late frames of a cancelled answer, local energy barge-in, call panel with a speech-to-text choice and last-turn latency. Unit-tested:
+resampler, frame parser, barge-in detector, turn gate. **Not run with a real microphone and speakers**: no browser audio test was done,
+so echo handling and the local barge-in threshold are untested in practice.
+
+### 5d. Measurements (`eval/voice_bench.py`; results `eval/results/voice-*.json`)
+End of speech to first audio, measured by the client at real-time pace (the clock starts when the last speech frame is sent; the
+audio is received, not played, so add browser playback start):
+
+| config (16 questions unless noted; all cache misses) | p50 | p95 |
+|---|---|---|
+| cloud: local Whisper + Groq gpt-oss-20b + Piper | **1,990 ms** | **2,391 ms** |
+| same, repeat of the same questions (answer cache hit) | 1,057 ms | 1,133 ms |
+| cloud STT too (Groq Whisper), n=6 other questions | 2,082 ms | 2,581 ms |
+| fully local: Whisper + Ollama llama3.2:3b + Piper, n=6 (Private) | 2,716 ms | 3,019 ms |
+
+Where the time goes (server marks, p50, cloud config): end-of-speech wait **577 ms** (the 600 ms silence rule, its own row), speech-to-text
+419, retrieval+rerank+Groq first token 909, first sentence complete +18, first TTS chunk 144. From the moment the end of speech is
+declared it is 1,478 ms p50 / 1,878 p95. Local 3B: first token 1,121, first sentence +298, TTS 219. A second full run of the cloud
+config gave p50 2,050 ms (noise between runs is about 60 ms).
+- Barge-in (server side, n=3 each, synthetic): via control message the answer stopped in **0.9 ms p50 (max 28 ms)** and no audio frame was sent
+  after the ack; via the server VAD the ack came **132 ms** after the first voiced frame of the interruption (130-134 ms). The browser's own
+  stop (local energy detector) is **not measured**.
+- Speech-to-text word error rate, same 16 questions (162 words) per set, synthetic: clean Samantha **local base.en 3.70% vs Groq
+  Whisper large-v3-turbo 1.23%**; Daniel 3.09% vs 1.85%; with 10 dB white noise 11.73% vs 8.02%. Median STT time 431 ms local vs 351 ms
+  Groq. Typical local mistakes: "SLA" heard as "law"/"Slava", "ApexFlow" as "Apex Flow" (normalised in the score), a brand name lost in noise.
+  Real human speech will be worse; ~10 recorded clips from the user would give a true number (not done).
+- Spoken answers, same deterministic check applied to typed and spoken answers (expected figures present / declines are short): voice **14/16**
+  vs typed **14/16** on the same 16 questions (13 answerable + 3 unanswerable); both miss the same two where the check wants every number
+  of the reference (4088 error code; billing retry days 3, 5, 7) and the short spoken answer gives one. All 16 spoken answers were clean (no
+  citation tags or markdown), median 11 words. An earlier run of the same config scored 12/16: one STT error ("SLA" heard as "law",
+  so the answer declined) and one model decline (temperature 0.7). Fully local 3B: 5/6. This is the deterministic part of the Step 3
+  eval on 16 cases; the judged Opik eval (hallucination etc.) was **not** run on voice answers (free-quota cost).
+- Voice traces in Opik: 138 `voice_turn` traces, each with `vad`, `stt`, `rag` (retrieval/rerank/llm_call/cache spans nested under it),
+  `first_token`, `tts_first_chunk` (and `barge_in` when cancelled), `eos_to_first_audio` in the trace metadata.
+
+### 5e. Docker (image `apexflow:voice`, 3.28 GB vs 2.51 GB before; Piper voice and Whisper base.en baked in)
+`eval/voice_docker_smoke.py`: auth ON, ticket without login **401**, login 200, one spoken question answered with audio **2,578 ms** after
+end of speech (cold, first call in the container), spoken text correct ("10 a.m. to 3 p.m. EST"), re-used ticket refused. Compose passes
+`VOICE_ENABLED`, `OPIK_ENABLED`, `OPIK_URL` (default `host.docker.internal:5173`). **Opik traces from inside the container: NOT verified**
+(see incident).
+
+### Incidents / honesty notes
+- ClickHouse (Opik) was OOM-killed (exit 137) again while the Docker image was building. I started it again (no container was stopped by me);
+  it came up "healthy" but with no network endpoint, so Opik's backend cannot reach it (queries return 500). Fixing it needs a restart of
+  that container, which I did not do without the user's yes. Earlier traces (181) were already read back before this happened.
+- A shell command of mine printed the seeded test accounts' passwords (comment lines in `~/.apexflow-demo-users.env`). They are local test
+  accounts only; re-run `scripts/seed_users.py` if they should be rotated.
+- `pip install` of Opik pulled `openai` 2.x / `tokenizers` 0.22, which broke repo pins; repaired (`openai<2`, `tokenizers<0.22`);
+  `pip check` still lists Opik's own `litellm` wanting the newer ones (only its LLM-judge features, not tracing).
+- The Ollama on port 11434 was already running (the Ollama app); I did not start or stop it.

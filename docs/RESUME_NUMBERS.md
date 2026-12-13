@@ -32,7 +32,7 @@ Plan bullet: *Built an evaluation suite of [N] test cases from [P] Claude-simula
 | [N] test cases | **68 single-turn + 16 multi-turn conversations (26 follow-up turns)**, 84 scored items | `eval/dataset_v2.jsonl`, `eval/multiturn_v2.jsonl` |
 | [P] personas | **8** persona entries (7 named personas + a neutral baseline); all Claude-drafted | `eval/personas.yaml` |
 | [M] hand-verified | **59 of 68** single-turn cases (the 9 tool cases were not verified); the multi-turn set was not verified | `eval/verified.json` |
-| "scored and traced in Opik" | **Scored in Opik: yes** (Hallucination, Answer Relevance, Context Precision/Recall; dataset and experiments in Opik). **"Every retrieval, rerank and model step traced": NOT DONE** (per-stage Opik tracing is listed as not done); only stage timings in our own metrics. Do not claim stage tracing | PROGRESS, Step 3 "Not done" |
+| "scored and traced in Opik" | **Scored in Opik: yes** (Hallucination, Answer Relevance, Context Precision/Recall; dataset and experiments in Opik). **"Every retrieval, rerank and model step traced": DONE on 2026-12-14 (Step 5a)**: every answered question (REST, stream, cache hit) is one Opik trace with spans for memory, rewrite, retrieval, rerank, prompt gate, model call (and tool calls / cache lookup); 4 real questions were read back from Opik as 4 traces with 1-6 spans each; it is off by default and fail-open. Not measured: tracing overhead | `eval/results/trace-live-check.json`; `tests/test_tracing.py` |
 | CI regression gate | **True and proven**: green on GitHub Actions, and a deliberately broken retrieval (`top_k=1`) turned the same job red (recall@5 0.75 < 0.95). The gate uses no LLM | runs 49130563176 (green), 49131915516 (red) |
 | [A]% -> [B]% Recall@5 | **NOT AVAILABLE: no improvement exists.** Recall@5 is 1.000 before and after on this 3-document, 11-chunk corpus (saturated). What did change: the reranker raised Recall@1 from 72.2% to 77.8% and MRR from 0.954 to 1.0 (ablation, 36 answerable questions) | `eval/results/ablation.json` (`norerank` vs `baseline`) |
 | [C]% -> [D]% hallucination | **43.0% -> 29.7%** (Opik Hallucination metric, 30 cases, Gemini free judge, local 1B). This came from the answer-gate, tool-gating and prompt fixes, **not** from tuning fusion or reranking, so the plan's wording ("tuning hybrid fusion and reranking ...") would be wrong. A later, differently judged result: judged faithful 79.3% -> 86.2% (1B) and 93.1% (3B) on 58 cases | `COMPARISON.txt`; `judged-*.json` |
@@ -59,5 +59,19 @@ Plan bullet: *Hardened and deployed ApexFlow with JWT auth and role-based docume
 
 Honest bullet: "Added JWT auth with role-based, per-user document access (tests fail if the retrieval filter is removed), Redis rate limits that fail closed, and exact + semantic answer caching; in a 10-concurrent-simulated-user load test against a stub LLM, p95 time-to-first-token was 340 ms, 78% of answers came from cache (26x faster at p50), and model calls per 1,000 answers fell 78%; an abuse test blocked 55 of 60 burst requests. Containerised with Docker (not deployed)."
 
-## Not started
-Step 5 (voice) bullet: no measurement exists; Step 5 has not been started.
+## Step 5: voice + tracing
+All speech is synthetic (macOS `say` voices, one noisy variant), not recorded people. M5 Mac, loaded. Details: PROGRESS "Step 5". Wording is deliberately not written yet.
+
+| item | measured value | evidence |
+|---|---|---|
+| End of speech to first audio, cloud config (local Whisper + Groq gpt-oss-20b + Piper), 16 questions, all cache misses | **p50 1,990 ms, p95 2,391 ms** (client-measured, audio received not played; a second run gave p50 2,050). Of that, **577 ms is the 600 ms silence rule** (from the end-of-speech decision: p50 1,478 / p95 1,878) | `voice-latency-cloud.json` |
+| Breakdown p50 | silence wait 577, speech-to-text 419, retrieval + rerank + first model token 909, first sentence +18, first TTS chunk 144 ms | same |
+| Same questions again (answer cache) | p50 1,057 ms, p95 1,133 ms | `voice-latency-cloud-cache-hit.json` |
+| Cloud speech-to-text (Groq Whisper), n=6 | p50 2,082 ms, p95 2,581 ms (n is small) | `voice-latency-cloud-stt.json` |
+| Fully local (Whisper + llama3.2:3b + Piper), n=6 | p50 2,716 ms, p95 3,019 ms | `voice-latency-local.json` |
+| Barge-in stop time | server side, n=3 per path: **0.9 ms p50 (max 28 ms)** for the control message; VAD path acknowledged **132 ms** after the first voiced frame. **Browser-side stop: NOT MEASURED** (no real mic/speaker test) | `voice-bargein.json` |
+| Word error rate local vs cloud (same 16 questions, 162 words) | clean: local base.en **3.70%** vs Groq large-v3-turbo **1.23%**; second voice 3.09% vs 1.85%; 10 dB noise 11.73% vs 8.02%. **Synthetic speech: optimistic.** No recorded human clips exist | `voice-wer.json` |
+| Voice answers through the eval | only the deterministic check, 16 cases: **14/16 spoken vs 14/16 typed** (same two misses, caused by the checker wanting every reference number); 16/16 clean (no citation tags/markdown). The judged Opik eval on voice answers was **not run** | `voice-latency-cloud.json`, `voice-text-baseline.json` |
+| Voice tracing | 138 `voice_turn` traces in Opik with spans vad, stt, rag, first_token, tts_first_chunk (+ barge_in), model/retrieval spans nested under rag | `voice-traces.json` |
+| Inside Docker | auth on, ticket 401 without login, spoken answer 2,578 ms after end of speech (cold), re-used ticket refused. **Traces from inside the container: NOT verified** (Opik's ClickHouse lost its network, see PROGRESS) | `voice-docker-smoke.json` |
+| Not done | recorded-human WER; browser microphone/echo test; judged eval on voice; hosted/deployed voice | |
