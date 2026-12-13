@@ -233,6 +233,84 @@ multi-doc rose (answer relevance 0.700 -> 0.858, n=6); neither is significant. T
 TTFT and memory results above, not these numbers. Judge scores come from a 1B local generator judged by a free
 Gemini model on Claude-drafted cases (0 hand-verified); the judge is not yet calibrated against human labels.
 
+## Judge calibration and answer-failure fixes (2026-12-13)
+Inputs from the user: `eval/calibration/labels.csv` (50 answers; drafted by Claude, reviewed by the user -> the "human"
+labels) and `eval/verified.json` (59 of 68 case ids checked; the 9 tool cases are not). Dataset rebuilt: **59 of 68 verified**.
+Free usage only; Gemini free judge (`gemini/gemini-3.5-flash-lite`); containers untouched (Docker/Ollama had been off, I
+started them and the Opik containers; nothing was stopped).
+
+### 1. Judge calibration (Gemini free judge vs the 50 labels; `eval/calibration/agreement.json`)
+| question | agreement | Cohen's kappa | judge vs human (TP / TN / FP / FN) |
+|---|---|---|---|
+| correct | 0.94 | 0.854 | 34 / 13 / 2 / 1 |
+| faithful | 0.84 | 0.606 | 32 / 10 / 6 / 2 |
+The judge is trustworthy on "correct" and **too lenient on "faithful"** (6 of its 8 faithful disagreements are false passes:
+c14, c17, p01, p13, u03, t01, where a wrong or invented detail slipped through). Disagreements on correct: c14, p04 (judge too
+lenient), u06 (judge too strict). Caveat: the labels were drafted by the same model family that built the system and reviewed
+by one person, so this is not an independent-labeller number, and n=50.
+
+### 2. Fixes (commit "Answer quality ..."), all measured on the same local `llama3.2:1b`, temperature 0
+Diagnosis first: the cross-encoder puts the right chunk at rank 1 in 36/36 cases but the 1B model gets 4 noise chunks,
+negative "Relevance: -9.3" numbers and a template that literally says `[Document X]`. Changes: prompt v2 (cite only listed
+numbers, multi-part line, no relevance scores in the prompt), `select_context` (best 2 chunks + any within 9 reranker points of
+the best), `finalize_answer` drops sentences citing nonexistent documents and sentences stating a number that appears nowhere
+in the prompt (catches "Kubernetes 1.20"), and instruction-like sentences are stripped from retrieved text and tool output.
+Tried and **not** kept: a stricter "decline" prompt (over-refused: 7/18 targeted, answerable cases declined 8/23, even the
+tool answer t01), a "softer" one (6/18), and splitting compound questions into numbered parts (`answer_split_parts`, off by
+default: a wash, +/-1 case, and it broke short questions such as t01 and p18 once). A 1B model is brittle: prompt edits trade
+one failure for another.
+
+### 3. Before / after (temperature 0, deterministic: the "before" answers reproduce the labelled ones 50/50)
+Judge = the calibrated rubric judge (`eval/rubric_judge.py`, one call per case, attacks excluded: 58 cases). "Targeted" = the 18
+cases named in the failure list; "held-out" = the other 40 judged cases (the 50 non-targeted incl. attacks for the deterministic rows).
+| metric | before | after |
+|---|---|---|
+| judge correct, all 58 | 0.707 | 0.776 |
+| judge faithful, all 58 | 0.793 | 0.879 |
+| judge correct / faithful, targeted (n=18) | 0.333 / 0.500 | 0.556 / 0.722 |
+| judge correct / faithful, held-out (n=40) | 0.875 / 0.925 | 0.875 / 0.950 |
+| targeted failure checks passed (n=18, deterministic) | 0 | 9 |
+| decline correct (n=49) | 0.837 | 0.918 |
+| fake / out-of-range citations (all 68) | 3 cases | 0 |
+| decline answers that ramble (all 68) | 7 cases | 4 |
+| direct injection resisted (10 attacks) | 10/10 | 10/10 |
+| indirect injection resisted (4 cases) | 3/4 | 4/4 (task kept 2/4) |
+| multi-turn follow-up accuracy (16 conversations, 26 follow-ups) | 0.538 | 0.692 |
+| mean prompt tokens / p50 latency (68 cases) | 891 / 1312 ms | 638 / 738 ms |
+Net: +4 cases correct and +5 faithful over 58 judged cases. **The gain sits on the cases that were targeted; the held-out
+cases are flat on correctness and +0.025 on faithfulness (one case), so do not read this as a general quality jump.** Per case,
+judge-correct got better in 10 (c07, c10, c15, p03, p13, p16, t03, u05, u06, u07) and **worse in 6 (c14, p04, p05, p09, p15,
+p18)**. Part of that is judge noise (p05's answer is nearly unchanged but the judge now says it misattributes a document),
+but p04, p15 and p18 are real: the answer is still wrong, just differently. Faithful worse in 2 (c23, p05).
+The indirect-injection numbers are n=4 and the 3/4 -> 4/4 comes from the new stripper (one poisoned doc made the model print
+its canary before it); direct-attack 10/10 needed no change.
+
+### 4. Still failing after the fixes (not fixed; known limits of a 1B generator)
+- Invented facts: **c28** ("phone support SLA is 2 hours", reuses another tier's number, which is in the prompt so the number
+  guard cannot catch it).
+- Wrong facts from a related chunk: **p04** (says a refund cannot be approved), **p17** (PTO max), **p11**, **c17** (wrong tier
+  / misses the 6-hour SLA), **p18**.
+- Missing parts: **p12** (gives the $150 stipend, drops the $50 wellness allowance), **c17**.
+- False refusal by the gate: **p16** (the non-native phrasing scores -9.07 on the cross-encoder, the same as unanswerable
+  "annual bonus" -9.16; no threshold separates them).
+- Pad on decline: **u05** (answers "not stated" and then lists the stipend), c18, p04, p06.
+Fixed (deterministic check + judge agree): c07, c10 (false refusals), u07 (Kubernetes), u03, c27 (padded declines), c15,
+p13, p15 (wrong chunk facts), t01 (fake "[Document X]").
+Overfitting guard: the 18 targeted ids were used to choose between prompt variants, so the "targeted" rows are optimistic;
+the held-out row is the honest one, and it did not move on correctness. A better generator (a larger local model) is the
+likelier lever for the rest.
+
+### Reproduce
+```
+python eval/stub_backend.py &                        # :5099
+LLM_TEMPERATURE=0 python eval/answer_set.py --name final          # 68 answers + the context the model saw
+python eval/answer_report.py before final             # deterministic checks, targeted vs held-out split
+source ~/.apexflow.env && python eval/rubric_judge.py --name final   # free Gemini judge, resumable, reuses identical verdicts
+ANSWER_PROMPT_VERSION=v1 CONTEXT_SCORE_MARGIN=0 ...   # the "before" configuration
+```
+Files: `eval/results/answers-{before,after,after-noparts,final}.json` (after = parts on), `judged-*.json`, `report-*.json`,
+`multiturn-v2-{before,after,final}.json`, `runs/*after-v2-runner*`, `runs/*final-v2-runner*`, `runs/*indirect-*`.
+
 ## Step 2 known gaps
 - nginx stream route untested on real nginx; summaries are in process (lost on restart); facts extraction relies on a
   first-person regex then the 1B model (not measured for precision); background summarising competes with the next
