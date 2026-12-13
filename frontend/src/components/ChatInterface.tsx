@@ -447,6 +447,7 @@ const ChatInterface = () => {
 
     const socket = io(SOCKET_URL, {
       path: "/socket.io",
+      withCredentials: true, // sends the auth cookie with the handshake
       transports: ["websocket", "polling"],
       timeout: 10000,
       reconnection: false,

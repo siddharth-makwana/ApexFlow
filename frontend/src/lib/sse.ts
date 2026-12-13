@@ -62,8 +62,10 @@ export async function streamChat(
   token?: string,
 ): Promise<void> {
   let response: Response;
+  // Loaded on demand: keeps this module importable by the plain-node test runner.
+  const { authFetch } = await import("./auth");
   try {
-    response = await fetch(`${baseUrl}/api/chat/stream`, {
+    response = await authFetch(`${baseUrl}/api/chat/stream`, {
       method: "POST",
       signal,
       headers: {

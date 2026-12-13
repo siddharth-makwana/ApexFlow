@@ -1,4 +1,5 @@
-import axios, { AxiosError } from "axios";
+import axios, { AxiosError, type InternalAxiosRequestConfig } from "axios";
+import { AUTH_REQUIRED_EVENT, refreshSession } from "./auth";
 import type {
   ChatResult,
   HealthStatus,
@@ -16,6 +17,7 @@ const API_GATEWAY_TOKEN = import.meta.env.VITE_API_GATEWAY_TOKEN;
 const client = axios.create({
   baseURL: API_BASE_URL,
   timeout: 120000,
+  withCredentials: true, // the httpOnly auth cookies
   headers: {
     "Content-Type": "application/json",
   },
@@ -30,6 +32,17 @@ client.interceptors.request.use((config) => {
     config.headers.Authorization = `Bearer ${API_GATEWAY_TOKEN}`;
   }
   return config;
+});
+
+// 401 on an API call: renew the session once and retry, otherwise ask the app to show the sign-in form.
+client.interceptors.response.use(undefined, async (error: AxiosError) => {
+  const config = error.config as (InternalAxiosRequestConfig & { _retried?: boolean }) | undefined;
+  if (error.response?.status === 401 && config && !config._retried && !config.url?.startsWith("/auth/")) {
+    config._retried = true;
+    if (await refreshSession()) return client.request(config);
+    window.dispatchEvent(new Event(AUTH_REQUIRED_EVENT));
+  }
+  return Promise.reject(error);
 });
 
 export class ApiRequestError extends Error {

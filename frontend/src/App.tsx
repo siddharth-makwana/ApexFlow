@@ -1,6 +1,7 @@
 import { CssBaseline, ThemeProvider, createTheme } from "@mui/material";
 import ChatInterface from "./components/ChatInterface";
 import AppErrorBoundary from "./components/AppErrorBoundary";
+import AuthGate from "./components/AuthGate";
 
 const theme = createTheme({
   palette: {
@@ -81,7 +82,9 @@ const App = () => {
     <ThemeProvider theme={theme}>
       <CssBaseline />
       <AppErrorBoundary>
-        <ChatInterface />
+        <AuthGate>
+          <ChatInterface />
+        </AuthGate>
       </AppErrorBoundary>
     </ThemeProvider>
   );
