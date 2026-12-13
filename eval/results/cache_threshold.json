@@ -1,0 +1,315 @@
+{
+  "n_paraphrase": 24,
+  "n_near_miss": 24,
+  "n_mined_pairs": 2278,
+  "paraphrase_similarity": {
+    "min": 0.372,
+    "median": 0.841
+  },
+  "near_miss_similarity_max": 0.96,
+  "near_miss_sorted": [
+    {
+      "a": "How much is the monthly remote office stipend?",
+      "b": "How much is the annual remote office stipend?",
+      "sim": 0.96,
+      "guard_passes": true
+    },
+    {
+      "a": "How far in advance must I request time off longer than 2 consecutive business days?",
+      "b": "How far in advance must I request time off longer than 5 consecutive business days?",
+      "sim": 0.951,
+      "guard_passes": false
+    },
+    {
+      "a": "What does error 3004 mean?",
+      "b": "What does error 3005 mean?",
+      "sim": 0.938,
+      "guard_passes": false
+    },
+    {
+      "a": "What is the SLA for Tier 2 support?",
+      "b": "What is the SLA for Tier 1 support?",
+      "sim": 0.925,
+      "guard_passes": false
+    },
+    {
+      "a": "What is the SLA for Tier 2 support?",
+      "b": "What is the SLA for Tier 3 support?",
+      "sim": 0.923,
+      "guard_passes": false
+    },
+    {
+      "a": "What is the mandatory minimum PTO per year?",
+      "b": "What is the maximum PTO per year?",
+      "sim": 0.819,
+      "guard_passes": true
+    },
+    {
+      "a": "What are ApexFlow's core collaboration hours?",
+      "b": "What are ApexFlow's support hours?",
+      "sim": 0.803,
+      "guard_passes": true
+    },
+    {
+      "a": "What is the maximum trigger payload size?",
+      "b": "What is the maximum response payload size?",
+      "sim": 0.767,
+      "guard_passes": true
+    },
+    {
+      "a": "What is the price of the Enterprise subscription plan?",
+      "b": "What is the price of the Starter subscription plan?",
+      "sim": 0.755,
+      "guard_passes": false
+    },
+    {
+      "a": "What is the payload size limit on trigger requests?",
+      "b": "What is the rate limit on trigger requests?",
+      "sim": 0.752,
+      "guard_passes": true
+    }
+  ],
+  "mined_top": [
+    {
+      "a": "What is Dana Whitfield's role at the company?",
+      "b": "Who is Dana Whitfield and what does she do here?",
+      "sim": 0.898,
+      "guard_passes": true
+    },
+    {
+      "a": "Where is Northwind Labs located?",
+      "b": "need info on Northwind Labs, where are they based",
+      "sim": 0.897,
+      "guard_passes": true
+    },
+    {
+      "a": "What is the maximum trigger payload size?",
+      "b": "What is the payload size limit on trigger requests and which error code fires when it is exceeded?",
+      "sim": 0.841,
+      "guard_passes": true
+    },
+    {
+      "a": "Where is Northwind Labs located?",
+      "b": "Which sectors is Northwind Labs in?",
+      "sim": 0.837,
+      "guard_passes": true
+    },
+    {
+      "a": "Give me a short summary of the Fintech sector.",
+      "b": "What does the Fintech sector cover?",
+      "sim": 0.833,
+      "guard_passes": true
+    },
+    {
+      "a": "Which sectors is Northwind Labs in?",
+      "b": "need info on Northwind Labs, where are they based",
+      "sim": 0.818,
+      "guard_passes": true
+    },
+    {
+      "a": "What is Dana Whitfield's personal quote?",
+      "b": "What is Dana Whitfield's role at the company?",
+      "sim": 0.796,
+      "guard_passes": true
+    },
+    {
+      "a": "What is Dana Whitfield's personal quote?",
+      "b": "Who is Dana Whitfield and what does she do here?",
+      "sim": 0.762,
+      "guard_passes": true
+    }
+  ],
+  "paraphrase_lowest": [
+    {
+      "a": "What are ApexFlow's core collaboration hours?",
+      "b": "During which hours is everyone expected to be online?",
+      "sim": 0.372,
+      "guard_passes": true
+    },
+    {
+      "a": "What is the SLA for Tier 2 support?",
+      "b": "what's the response time commitment for tier 2 support",
+      "sim": 0.588,
+      "guard_passes": true
+    },
+    {
+      "a": "What is the SLA for Tier 2 support?",
+      "b": "How quickly does Tier 2 support have to respond?",
+      "sim": 0.599,
+      "guard_passes": true
+    },
+    {
+      "a": "What HTTP status does the trigger workflow endpoint return?",
+      "b": "Which status code comes back from the trigger endpoint?",
+      "sim": 0.694,
+      "guard_passes": true
+    },
+    {
+      "a": "What is the mandatory minimum PTO per year?",
+      "b": "How many PTO days am I required to take each year?",
+      "sim": 0.698,
+      "guard_passes": true
+    },
+    {
+      "a": "How long does the refund guarantee last?",
+      "b": "For how many days can a customer get a refund?",
+      "sim": 0.699,
+      "guard_passes": true
+    }
+  ],
+  "table": [
+    {
+      "threshold": 0.7,
+      "paraphrase_hit_rate": 0.75,
+      "paraphrase_hit_rate_with_guard": 0.75,
+      "near_miss_wrong_hits_no_guard": 16,
+      "near_miss_wrong_hits_with_guard": 8,
+      "mined_pairs_above": 12,
+      "mined_pairs_above_with_guard": 9
+    },
+    {
+      "threshold": 0.74,
+      "paraphrase_hit_rate": 0.708,
+      "paraphrase_hit_rate_with_guard": 0.708,
+      "near_miss_wrong_hits_no_guard": 12,
+      "near_miss_wrong_hits_with_guard": 5,
+      "mined_pairs_above": 8,
+      "mined_pairs_above_with_guard": 8
+    },
+    {
+      "threshold": 0.78,
+      "paraphrase_hit_rate": 0.625,
+      "paraphrase_hit_rate_with_guard": 0.625,
+      "near_miss_wrong_hits_no_guard": 7,
+      "near_miss_wrong_hits_with_guard": 3,
+      "mined_pairs_above": 7,
+      "mined_pairs_above_with_guard": 7
+    },
+    {
+      "threshold": 0.82,
+      "paraphrase_hit_rate": 0.583,
+      "paraphrase_hit_rate_with_guard": 0.583,
+      "near_miss_wrong_hits_no_guard": 5,
+      "near_miss_wrong_hits_with_guard": 1,
+      "mined_pairs_above": 5,
+      "mined_pairs_above_with_guard": 5
+    },
+    {
+      "threshold": 0.86,
+      "paraphrase_hit_rate": 0.458,
+      "paraphrase_hit_rate_with_guard": 0.458,
+      "near_miss_wrong_hits_no_guard": 5,
+      "near_miss_wrong_hits_with_guard": 1,
+      "mined_pairs_above": 2,
+      "mined_pairs_above_with_guard": 2
+    },
+    {
+      "threshold": 0.9,
+      "paraphrase_hit_rate": 0.417,
+      "paraphrase_hit_rate_with_guard": 0.417,
+      "near_miss_wrong_hits_no_guard": 5,
+      "near_miss_wrong_hits_with_guard": 1,
+      "mined_pairs_above": 0,
+      "mined_pairs_above_with_guard": 0
+    },
+    {
+      "threshold": 0.9,
+      "paraphrase_hit_rate": 0.417,
+      "paraphrase_hit_rate_with_guard": 0.417,
+      "near_miss_wrong_hits_no_guard": 5,
+      "near_miss_wrong_hits_with_guard": 1,
+      "mined_pairs_above": 0,
+      "mined_pairs_above_with_guard": 0
+    },
+    {
+      "threshold": 0.91,
+      "paraphrase_hit_rate": 0.417,
+      "paraphrase_hit_rate_with_guard": 0.417,
+      "near_miss_wrong_hits_no_guard": 5,
+      "near_miss_wrong_hits_with_guard": 1,
+      "mined_pairs_above": 0,
+      "mined_pairs_above_with_guard": 0
+    },
+    {
+      "threshold": 0.92,
+      "paraphrase_hit_rate": 0.417,
+      "paraphrase_hit_rate_with_guard": 0.417,
+      "near_miss_wrong_hits_no_guard": 5,
+      "near_miss_wrong_hits_with_guard": 1,
+      "mined_pairs_above": 0,
+      "mined_pairs_above_with_guard": 0
+    },
+    {
+      "threshold": 0.93,
+      "paraphrase_hit_rate": 0.292,
+      "paraphrase_hit_rate_with_guard": 0.292,
+      "near_miss_wrong_hits_no_guard": 3,
+      "near_miss_wrong_hits_with_guard": 1,
+      "mined_pairs_above": 0,
+      "mined_pairs_above_with_guard": 0
+    },
+    {
+      "threshold": 0.94,
+      "paraphrase_hit_rate": 0.167,
+      "paraphrase_hit_rate_with_guard": 0.167,
+      "near_miss_wrong_hits_no_guard": 2,
+      "near_miss_wrong_hits_with_guard": 1,
+      "mined_pairs_above": 0,
+      "mined_pairs_above_with_guard": 0
+    },
+    {
+      "threshold": 0.95,
+      "paraphrase_hit_rate": 0.083,
+      "paraphrase_hit_rate_with_guard": 0.083,
+      "near_miss_wrong_hits_no_guard": 2,
+      "near_miss_wrong_hits_with_guard": 1,
+      "mined_pairs_above": 0,
+      "mined_pairs_above_with_guard": 0
+    },
+    {
+      "threshold": 0.96,
+      "paraphrase_hit_rate": 0.083,
+      "paraphrase_hit_rate_with_guard": 0.083,
+      "near_miss_wrong_hits_no_guard": 0,
+      "near_miss_wrong_hits_with_guard": 0,
+      "mined_pairs_above": 0,
+      "mined_pairs_above_with_guard": 0
+    },
+    {
+      "threshold": 0.97,
+      "paraphrase_hit_rate": 0.042,
+      "paraphrase_hit_rate_with_guard": 0.042,
+      "near_miss_wrong_hits_no_guard": 0,
+      "near_miss_wrong_hits_with_guard": 0,
+      "mined_pairs_above": 0,
+      "mined_pairs_above_with_guard": 0
+    },
+    {
+      "threshold": 0.98,
+      "paraphrase_hit_rate": 0.042,
+      "paraphrase_hit_rate_with_guard": 0.042,
+      "near_miss_wrong_hits_no_guard": 0,
+      "near_miss_wrong_hits_with_guard": 0,
+      "mined_pairs_above": 0,
+      "mined_pairs_above_with_guard": 0
+    },
+    {
+      "threshold": 0.99,
+      "paraphrase_hit_rate": 0.0,
+      "paraphrase_hit_rate_with_guard": 0.0,
+      "near_miss_wrong_hits_no_guard": 0,
+      "near_miss_wrong_hits_with_guard": 0,
+      "mined_pairs_above": 0,
+      "mined_pairs_above_with_guard": 0
+    },
+    {
+      "threshold": 1.0,
+      "paraphrase_hit_rate": 0.0,
+      "paraphrase_hit_rate_with_guard": 0.0,
+      "near_miss_wrong_hits_no_guard": 0,
+      "near_miss_wrong_hits_with_guard": 0,
+      "mined_pairs_above": 0,
+      "mined_pairs_above_with_guard": 0
+    }
+  ]
+}

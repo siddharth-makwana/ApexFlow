@@ -82,7 +82,7 @@ class AppSettings(BaseSettings):
     answer_cache_enabled: bool = True
     answer_cache_ttl_seconds: int = 900
     semantic_cache_enabled: bool = True
-    semantic_cache_threshold: float = 0.93  # cosine similarity; chosen from eval/cache_threshold.py, see PROGRESS.md
+    semantic_cache_threshold: float = 0.97  # above every near-miss measured (max 0.96); see eval/cache_threshold.py
     cache_replay_chunk_chars: int = 40  # cached answers replay through the same SSE stream, in paced chunks
     cache_replay_delay_ms: int = 8
 

@@ -58,7 +58,7 @@ class Lookup:
 
 class AnswerCache:
     def __init__(self, kv=None, embed: Optional[Callable[[str], List[float]]] = None, ttl_seconds: int = 900,
-                 semantic_threshold: float = 0.93, semantic_enabled: bool = True, use_anchor_guard: bool = True,
+                 semantic_threshold: float = 0.97, semantic_enabled: bool = True, use_anchor_guard: bool = True,
                  bucket_size: int = 300):
         self.kv = kv if kv is not None else MemoryKV()
         self._embed, self.ttl = embed, ttl_seconds
