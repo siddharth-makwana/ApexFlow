@@ -400,7 +400,11 @@ def create_app(settings: AppSettings | None = None, chat_service: ChatService | 
             if "file" not in request.files:
                 return _error("No file provided", HTTPStatus.BAD_REQUEST)
 
-            result = chat_service.upload_document(request.files["file"])
+            # Admins publish shared documents (or, with visibility=private, keep one for themselves);
+            # a non-admin can only ever upload private to their own id, and only when enabled.
+            wants_private = request.form.get("visibility", "public") == "private"
+            owner = g.user.id if (g.user and (wants_private or not g.user.is_admin)) else None
+            result = chat_service.upload_document(request.files["file"], owner=owner)
             return (
                 jsonify({"success": True, **result, "request_id": _get_request_id()}),
                 HTTPStatus.OK,

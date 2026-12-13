@@ -167,7 +167,8 @@ class ChatService:
         token = set_request_context(ctx)
         try:
             result = self.get_engine().query(
-                clean_query, strategy=retrieval_strategy, session_id=session_id, user_id=user_id
+                clean_query, strategy=retrieval_strategy, session_id=session_id, user_id=user_id,
+                **self._scope_kwargs(user_id),
             )
         except NoModelAvailable as exc:
             raise ValueError(f"No model available: {exc}") from exc
@@ -253,7 +254,7 @@ class ChatService:
         gen = None
         try:
             engine = self.get_engine()
-            prep = engine.prepare(query, strategy, True, session_id, user_id)
+            prep = engine.prepare(query, strategy, True, session_id, user_id, **self._scope_kwargs(user_id))
             for item in prep.api_trace:
                 yield "tool_call", {"tool": item.get("tool"), "params": item.get("params"),
                                     "status": item.get("status")}
@@ -398,6 +399,15 @@ class ChatService:
             },
         }
 
+    def _scope_kwargs(self, user_id: str | None) -> Dict[str, Any]:
+        """Document access scope for retrieval. With auth on, the verified user id limits retrieval to public
+        chunks plus that user's own; with auth off (local dev, eval scripts) nothing is filtered."""
+        if self._settings.auth_required:
+            if not user_id:
+                raise PermissionError("authentication required")
+            return {"scope": user_id}
+        return {}
+
     def _pick_model(self, model: str | None, private: bool) -> str:
         """Public demo: local models are hidden and refused, the cloud model is the default.
         Self-hosted (public_demo off): the registry default applies, as before."""
@@ -451,7 +461,8 @@ class ChatService:
             "backend_tools": self._backend_client.tool_names(),
         }
 
-    def upload_document(self, file_storage: FileStorage) -> Dict[str, Any]:
+    def upload_document(self, file_storage: FileStorage, owner: str | None = None) -> Dict[str, Any]:
+        """owner None = a shared (public) document; a user id = private to that user."""
         if not file_storage or not file_storage.filename:
             raise ValueError("No file selected")
 
@@ -467,11 +478,14 @@ class ChatService:
         target_path = Path(self._settings.upload_folder) / unique_name
         file_storage.save(target_path)
 
-        added_chunks = self.get_engine().ingest_uploaded_file(str(target_path))
+        engine = self.get_engine()
+        added_chunks = (engine.ingest_uploaded_file(str(target_path), owner=owner) if owner
+                        else engine.ingest_uploaded_file(str(target_path)))
 
         return {
             "filename": safe_name,
             "stored_as": unique_name,
             "added_chunks": added_chunks,
+            "visibility": "private" if owner else "public",
             "message": "File uploaded and indexed successfully.",
         }

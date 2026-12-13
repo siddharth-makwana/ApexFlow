@@ -261,6 +261,9 @@ class RAGConfig:
         )
 
 
+PUBLIC_OWNER = "public"  # chunk owner tag for shared documents; anything else is a private user id
+
+
 class AdvancedRAGEngine:
     """RAG engine with hybrid retrieval and API-chain enrichment."""
 
@@ -286,6 +289,9 @@ class AdvancedRAGEngine:
         self.bm25_retriever: Optional[BM25Retriever] = None
         self.ensemble_retriever: Optional[EnsembleRetriever] = None
         self._indexed_chunks: List[Document] = []
+        self.index_version = 0  # bumped on every (re)index: caches key on it, scoped BM25 indexes rebuild on it
+        self._scoped_bm25: Dict[str, Tuple[int, Optional[BM25Retriever]]] = {}
+        self._scope_lock = threading.Lock()
         self.api_orchestrator = (
             AgenticApiOrchestrator(self.backend_client) if self.backend_client else None
         )
@@ -429,6 +435,7 @@ class AdvancedRAGEngine:
         for index, chunk in enumerate(chunks):
             chunk.metadata["chunk_id"] = index
             chunk.metadata["chunk_size"] = len(chunk.page_content)
+            chunk.metadata.setdefault("owner", PUBLIC_OWNER)
 
         logger.info("Created {} document chunks", len(chunks))
         return chunks
@@ -443,14 +450,42 @@ class AdvancedRAGEngine:
             collection_name=self.config.collection_name,
         )
         self._indexed_chunks = list(chunks)
+        self.index_version += 1
+        self._restore_uploads()
+
+    def _restore_uploads(self) -> None:
+        """Documents uploaded in an earlier run live in Chroma but not in the freshly built corpus: bring them
+        back (with their owner tag) so BM25 and the access filter see them, and tag any old chunk that
+        predates the access tags as public."""
+        try:
+            got = self.vector_store.get(include=["documents", "metadatas"])
+        except Exception:  # noqa: BLE001
+            logger.exception("could not read back the vector store")
+            return
+        known = {(c.metadata.get("source"), c.page_content) for c in self._indexed_chunks}
+        untagged = [i for i, m in zip(got["ids"], got["metadatas"]) if "owner" not in (m or {})]
+        if untagged:
+            self.vector_store._collection.update(
+                ids=untagged,
+                metadatas=[{**(m or {}), "owner": PUBLIC_OWNER} for m in got["metadatas"] if "owner" not in (m or {})],
+            )
+        for text, meta in zip(got["documents"], got["metadatas"]):
+            meta = dict(meta or {})
+            meta.setdefault("owner", PUBLIC_OWNER)
+            if (meta.get("source"), text) not in known:
+                self._indexed_chunks.append(Document(page_content=text, metadata=meta))
 
     @staticmethod
     def chunk_ids(chunks: List[Document]) -> List[str]:
         ids: List[str] = []
         seen: Dict[str, int] = {}
         for chunk in chunks:
+            owner = chunk.metadata.get("owner", PUBLIC_OWNER)
+            # Private copies get their own ids (two users uploading the same file must not collide);
+            # public chunks keep the ids they always had, so re-indexing an existing store never duplicates.
+            tag = "" if owner == PUBLIC_OWNER else f"\x00{owner}"
             base = hashlib.sha1(
-                f"{chunk.metadata.get('source', '')}\x00{chunk.page_content}".encode("utf-8")
+                f"{chunk.metadata.get('source', '')}{tag}\x00{chunk.page_content}".encode("utf-8")
             ).hexdigest()
             n = seen.get(base, 0)
             seen[base] = n + 1
@@ -486,8 +521,9 @@ class AdvancedRAGEngine:
         if self.vector_store is None:
             self.build_vector_store(chunks)
         else:
-            self.vector_store.add_documents(chunks)
+            self.vector_store.add_documents(chunks, ids=self.chunk_ids(chunks))
             self._indexed_chunks.extend(chunks)
+            self.index_version += 1
 
         if self.config.enable_hybrid_search:
             self.build_bm25_retriever(self._indexed_chunks)
@@ -495,7 +531,8 @@ class AdvancedRAGEngine:
 
         return len(chunks)
 
-    def ingest_uploaded_file(self, filepath: str) -> int:
+    def ingest_uploaded_file(self, filepath: str, owner: str = PUBLIC_OWNER) -> int:
+        """`owner` = PUBLIC_OWNER for shared documents (admin), or a user id for a private document."""
         path = Path(filepath)
         text = self._read_document_text(path)
         if not text.strip():
@@ -503,7 +540,7 @@ class AdvancedRAGEngine:
 
         doc = Document(
             page_content=text,
-            metadata={"source": path.name, "type": "uploaded_document"},
+            metadata={"source": path.name, "type": "uploaded_document", "owner": owner or PUBLIC_OWNER},
         )
         return self.add_documents([doc])
 
@@ -576,18 +613,21 @@ Return one sub-query per line."""
         self,
         query: str,
         strategy: RetrievalStrategy = RetrievalStrategy.HYBRID,
+        scope: Optional[str] = None,
     ) -> RetrievalResult:
+        """`scope` is the verified user id whose documents may be returned (public chunks plus that user's
+        private ones). None = no access filtering (local development and the eval scripts)."""
         with stage("retrieval"):
             if strategy == RetrievalStrategy.SEMANTIC:
-                documents = self._semantic_retrieval(query)
+                documents = self._semantic_retrieval(query, scope)
             elif strategy == RetrievalStrategy.HYBRID:
-                documents = self._hybrid_retrieval(query)
+                documents = self._hybrid_retrieval(query, scope)
             elif strategy == RetrievalStrategy.MULTI_QUERY:
-                documents = self._multi_query_retrieval(query)
+                documents = self._multi_query_retrieval(query, scope)
             elif strategy == RetrievalStrategy.DECOMPOSED:
-                documents = self._decomposed_retrieval(query)
+                documents = self._decomposed_retrieval(query, scope)
             else:
-                documents = self._semantic_retrieval(query)
+                documents = self._semantic_retrieval(query, scope)
 
         if self.config.enable_reranking and documents:
             with stage("rerank"):
@@ -608,25 +648,58 @@ Return one sub-query per line."""
             return list(retriever.invoke(query))
         return list(retriever.get_relevant_documents(query))
 
-    def _semantic_retrieval(self, query: str) -> List[Document]:
+    def _dense_retriever(self, scope: Optional[str]):
+        kwargs: Dict[str, Any] = {"k": self.config.top_k}
+        if scope is not None:  # filtered inside Chroma, so a private chunk is never even a candidate
+            kwargs["filter"] = {"owner": {"$in": [PUBLIC_OWNER, scope]}}
+        return self.vector_store.as_retriever(search_kwargs=kwargs)
+
+    def _scoped_bm25_retriever(self, scope: str) -> Optional[BM25Retriever]:
+        """BM25 cannot filter, so score only the chunks this user may see. Users without private chunks share
+        one public index. Rebuilt when the corpus changes (index_version)."""
+        visible = [c for c in self._indexed_chunks if c.metadata.get("owner", PUBLIC_OWNER) in (PUBLIC_OWNER, scope)]
+        key = scope if any(c.metadata.get("owner") == scope for c in visible) else PUBLIC_OWNER
+        with self._scope_lock:
+            cached = self._scoped_bm25.get(key)
+            if cached and cached[0] == self.index_version:
+                return cached[1]
+            retriever = None
+            if visible:
+                retriever = BM25Retriever.from_documents(visible)
+                retriever.k = self.config.top_k
+            if len(self._scoped_bm25) >= 64:
+                self._scoped_bm25.clear()
+            self._scoped_bm25[key] = (self.index_version, retriever)
+            return retriever
+
+    def _semantic_retrieval(self, query: str, scope: Optional[str] = None) -> List[Document]:
         if not self.vector_store:
             return []
-        retriever = self.vector_store.as_retriever(
-            search_kwargs={"k": self.config.top_k}
+        return self._retrieve_with(self._dense_retriever(scope), query)
+
+    def _hybrid_retrieval(self, query: str, scope: Optional[str] = None) -> List[Document]:
+        if scope is None:
+            if not self.ensemble_retriever:
+                return self._semantic_retrieval(query)
+            return self._retrieve_with(self.ensemble_retriever, query)
+        if not self.vector_store:
+            return []
+        bm25 = self._scoped_bm25_retriever(scope) if self.config.enable_hybrid_search else None
+        if bm25 is None:
+            return self._semantic_retrieval(query, scope)
+        ensemble = EnsembleRetriever(
+            retrievers=[self._dense_retriever(scope), bm25],
+            weights=[self.config.hybrid_dense_weight, 1.0 - self.config.hybrid_dense_weight],
+            c=self.config.hybrid_rrf_c,
         )
-        return self._retrieve_with(retriever, query)
+        return self._retrieve_with(ensemble, query)
 
-    def _hybrid_retrieval(self, query: str) -> List[Document]:
-        if not self.ensemble_retriever:
-            return self._semantic_retrieval(query)
-        return self._retrieve_with(self.ensemble_retriever, query)
-
-    def _multi_query_retrieval(self, query: str) -> List[Document]:
+    def _multi_query_retrieval(self, query: str, scope: Optional[str] = None) -> List[Document]:
         all_docs: List[Document] = []
         seen = set()
 
         for q in self.generate_multi_queries(query):
-            for doc in self._hybrid_retrieval(q):
+            for doc in self._hybrid_retrieval(q, scope):
                 key = hash(doc.page_content)
                 if key in seen:
                     continue
@@ -635,12 +708,12 @@ Return one sub-query per line."""
 
         return all_docs[: self.config.top_k * 2]
 
-    def _decomposed_retrieval(self, query: str) -> List[Document]:
+    def _decomposed_retrieval(self, query: str, scope: Optional[str] = None) -> List[Document]:
         all_docs: List[Document] = []
         seen = set()
 
         for q in self.decompose_query(query):
-            for doc in self._hybrid_retrieval(q):
+            for doc in self._hybrid_retrieval(q, scope):
                 key = hash(doc.page_content)
                 if key in seen:
                     continue
@@ -1035,6 +1108,7 @@ Response:"""
         use_api_chain: bool = True,
         session_id: Optional[str] = None,
         user_id: Optional[str] = None,
+        scope: Optional[str] = None,
     ) -> "Prepared":
         """Everything before the final answer: memory, follow-up rewrite, retrieval, tools, prompt.
 
@@ -1050,7 +1124,7 @@ Response:"""
                         self.small_complete, query, mem.summary, mem.recent
                     )
 
-        retrieval_result = self.retrieve_documents(search_query, strategy)
+        retrieval_result = self.retrieve_documents(search_query, strategy, scope)
         api_data: Dict[str, Any] = {}
         api_trace: List[Dict[str, Any]] = []
         if use_api_chain:
@@ -1100,8 +1174,9 @@ Response:"""
         use_api_chain: bool = True,
         session_id: Optional[str] = None,
         user_id: Optional[str] = None,
+        scope: Optional[str] = None,
     ) -> Dict[str, Any]:
-        prep = self.prepare(query, strategy, use_api_chain, session_id, user_id)
+        prep = self.prepare(query, strategy, use_api_chain, session_id, user_id, scope)
         if prep.prompt is None:
             response = NO_ANSWER_TEXT
         else:

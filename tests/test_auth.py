@@ -240,3 +240,36 @@ def test_socket_refuses_without_token_and_scopes_by_identity(env):
     bws = sio.test_client(app, flask_test_client=bob)
     bws.emit("get_history", {"session_id": "s-1"})
     assert any(m["name"] == "error" for m in bws.get_received())
+
+
+def _pdf_like(name="notes.txt", body=b"hello"):
+    import io
+    return {"file": (io.BytesIO(body), name)}
+
+
+def test_chat_retrieval_scope_is_the_verified_user(env):
+    app, _, _, engine, _ = env
+    alice = client_for(app, "alice@x.test", "alicepass-12345")
+    alice_id = app.extensions["auth_service"].store.get_by_email("alice@x.test").id
+    alice.post("/api/chat", json={"query": "hi", "user_id": "bob-id"})
+    assert engine.calls[-1]["scope"] == alice_id
+
+
+def test_public_demo_only_admins_upload_and_they_publish_shared_docs(env):
+    app, _, _, engine, _ = env
+    alice = client_for(app, "alice@x.test", "alicepass-12345")
+    admin = client_for(app, "admin@x.test", "adminpass-12345")
+    assert alice.post("/api/upload", data=_pdf_like(), content_type="multipart/form-data").status_code == 403
+    r = admin.post("/api/upload", data=_pdf_like(), content_type="multipart/form-data")
+    assert r.status_code == 200 and r.get_json()["visibility"] == "public"
+    assert engine.uploads[-1][1] is None  # shared
+
+
+def test_user_uploads_when_enabled_are_always_private(tmp_path):
+    app, _, _, engine, _ = make_app(tmp_path, allow_user_uploads=True)
+    alice = client_for(app, "alice@x.test", "alicepass-12345")
+    alice_id = app.extensions["auth_service"].store.get_by_email("alice@x.test").id
+    for form in ({}, {"visibility": "public"}, {"visibility": "private"}):
+        r = alice.post("/api/upload", data={**_pdf_like(), **form}, content_type="multipart/form-data")
+        assert r.status_code == 200 and r.get_json()["visibility"] == "private"
+        assert engine.uploads[-1][1] == alice_id  # a user cannot publish to everyone

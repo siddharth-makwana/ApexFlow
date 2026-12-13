@@ -23,8 +23,8 @@ class FakeEngine:
     def forget_session(self, session_id):
         pass
 
-    def ingest_uploaded_file(self, path, **kw):
-        self.uploads.append((path, kw))
+    def ingest_uploaded_file(self, path, owner=None, **kw):
+        self.uploads.append((path, owner))
         return 3
 
 
