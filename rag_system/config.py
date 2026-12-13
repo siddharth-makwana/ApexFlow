@@ -89,6 +89,23 @@ class AppSettings(BaseSettings):
     enable_rate_limit: bool = True
     rate_limit_requests_per_minute: int = 60
 
+    # --- Step 4: authentication (off by default so local dev and the eval scripts keep working; the Docker image sets it on)
+    auth_required: bool = False
+    jwt_secret: str = ""  # >= 32 chars when auth_required; never commit one
+    access_token_ttl_seconds: int = 900
+    refresh_token_ttl_seconds: int = 7 * 86400
+    auth_db_path: str = "data/auth.sqlite3"
+    seed_users: str = ""  # "email:password:role;..." applied at boot (the Space's disk is ephemeral); keep it in a secret
+    allow_registration: bool = False  # open sign-up is OFF: accounts come from scripts/seed_users.py
+    cookie_secure: bool = False  # True behind HTTPS
+    trusted_proxy_hops: int = 0  # reverse proxies in front of us; 0 = use the socket address, ignore X-Forwarded-For
+    login_attempts_per_ip: int = 10  # per 15 minutes
+    login_attempts_per_email: int = 5  # per 15 minutes
+    # Public demo switch: cloud model is the default and local models are hidden and refused. Self-hosters leave it off.
+    public_demo: bool = False
+    public_demo_model: str = "groq-gpt-oss"
+    allow_user_uploads: bool = False  # public demo: only admins manage documents
+
     allowed_upload_extensions: Set[str] = Field(
         default_factory=lambda: {"txt", "pdf", "docx", "md"}
     )
@@ -106,6 +123,8 @@ class AppSettings(BaseSettings):
             raise ValueError(
                 "enable_gateway_auth is true but api_gateway_token is not set"
             )
+        if self.auth_required and len(self.jwt_secret) < 32:
+            raise ValueError("auth_required is true but jwt_secret is missing or shorter than 32 characters")
         return self
 
     @property

@@ -93,19 +93,24 @@ class ChatService:
             "response_cache_size": self._response_cache.size(),
         }
 
-    def create_session(self) -> Dict[str, Any]:
-        return self._session_store.create_session()
+    def create_session(self, owner: str | None = None) -> Dict[str, Any]:
+        return self._session_store.create_session(owner)
 
-    def get_session(self, session_id: str) -> Optional[Dict[str, Any]]:
-        return self._session_store.get_session(session_id)
+    def get_session(self, session_id: str, owner: str | None = None) -> Optional[Dict[str, Any]]:
+        return self._session_store.get_session(session_id, owner)
 
-    def delete_session(self, session_id: str) -> bool:
+    def claim_session(self, session_id: str, owner: str | None) -> None:
+        self._session_store.claim(session_id, owner)
+
+    def delete_session(self, session_id: str, owner: str | None = None) -> bool:
+        if not self._session_store.owns(session_id, owner):
+            return False
         if self._engine is not None:
             self._engine.forget_session(session_id)
-        return self._session_store.delete_session(session_id)
+        return self._session_store.delete_session(session_id, owner)
 
-    def list_sessions(self) -> Dict[str, Any]:
-        sessions = self._session_store.list_sessions()
+    def list_sessions(self, owner: str | None = None) -> Dict[str, Any]:
+        sessions = self._session_store.list_sessions(owner)
         return {
             "sessions": sessions,
             "total": len(sessions),
@@ -131,12 +136,14 @@ class ChatService:
             )
 
         retrieval_strategy = RetrievalStrategy.from_value(strategy)
-        model_id = model or self._router.registry.default_id or ""
+        model_id = self._pick_model(model, private)
         spec = self._router.registry.get(model_id)
         if spec is None:
             raise ValueError(f"Unknown model '{model_id}'")
         if private and not spec.local:
             raise ValueError(f"'{model_id}' is a cloud model; Private mode is on")
+        if session_id:
+            self._session_store.claim(session_id, user_id)  # PermissionError if it is someone else's
         cache_key = self._cache_key(
             session_id, clean_query, retrieval_strategy, f"{model_id}|{private}"
         )
@@ -210,7 +217,7 @@ class ChatService:
         if len(clean_query) > self._settings.max_query_chars:
             raise ValueError(f"Query exceeds max length ({self._settings.max_query_chars} characters)")
         retrieval_strategy = RetrievalStrategy.from_value(strategy)
-        model_id = model or self._router.registry.default_id or ""
+        model_id = self._pick_model(model, private)
         spec = self._router.registry.get(model_id)
         if spec is None:
             raise ValueError(f"Unknown model '{model_id}'")
@@ -234,6 +241,8 @@ class ChatService:
         after the view returns, so a context set around the call would already be reset and the
         tool-planning call would silently fall back to the default model, ignoring Private mode."""
         clean_query, retrieval_strategy, model_id = self._validated(query, strategy, model, private)
+        if session_id:
+            self._session_store.claim(session_id, user_id)
         return self._stream(clean_query, retrieval_strategy, session_id, model_id, private, user_id)
 
     def _stream(self, query, strategy, session_id, model_id, private, user_id):
@@ -332,6 +341,7 @@ class ChatService:
         model: str | None = None,
         session_id: str | None = None,
         strategy: str = "hybrid",
+        user_id: str | None = None,
     ) -> Dict[str, Any]:
         if not messages:
             raise ValueError("messages is required")
@@ -349,6 +359,7 @@ class ChatService:
             query=last_user_message,
             strategy=strategy,
             session_id=session_id,
+            user_id=user_id,
         )["result"]
 
         completion_id = f"chatcmpl-{uuid.uuid4().hex[:24]}"
@@ -387,12 +398,27 @@ class ChatService:
             },
         }
 
+    def _pick_model(self, model: str | None, private: bool) -> str:
+        """Public demo: local models are hidden and refused, the cloud model is the default.
+        Self-hosted (public_demo off): the registry default applies, as before."""
+        if not self._settings.public_demo:
+            return model or self._router.registry.default_id or ""
+        if private:
+            raise ValueError("Private (local-only) mode is not available on the public demo; run it yourself to use it")
+        model_id = model or self._settings.public_demo_model
+        spec = self._router.registry.get(model_id)
+        if spec is not None and spec.local:
+            raise ValueError("Local models are not available on the public demo")
+        return model_id
+
     def list_models(self, private: bool = False) -> Dict[str, Any]:
-        return {
-            "models": self._router.available(private=private),
-            "default": self._router.registry.default_id,
-            "private": private,
-        }
+        models = self._router.available(private=private)
+        default = self._router.registry.default_id
+        if self._settings.public_demo:
+            models = [m for m in models if not m.get("local")]
+            default = self._settings.public_demo_model
+        return {"models": models, "default": default, "private": private,
+                "public_demo": self._settings.public_demo}
 
     def reload_models(self) -> Dict[str, Any]:
         self._router.registry.reload()
