@@ -66,6 +66,8 @@ Put it in `.env` only; it is git-ignored. The Docker image requires sign-in: use
 
 ### Option B: run natively, no Atlas needed
 
+Python 3.9 or newer (CI uses 3.10, the Docker image 3.11) and Node 18 or newer.
+
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt -r requirements-dev.txt     # dev file adds mongomock for the in-memory database
