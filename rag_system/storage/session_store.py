@@ -21,19 +21,44 @@ class InMemorySessionStore:
     def _now_iso() -> str:
         return datetime.now(timezone.utc).isoformat()
 
-    def create_session(self) -> Dict[str, Any]:
+    def create_session(self, owner: Optional[str] = None) -> Dict[str, Any]:
         session_id = str(uuid.uuid4())
         with self._lock:
             self._sessions[session_id] = {
                 "created_at": self._now_iso(),
                 "messages": [],
+                "owner": owner,
             }
-            return {"session_id": session_id, **self._sessions[session_id]}
+            return {"session_id": session_id, "created_at": self._sessions[session_id]["created_at"],
+                    "messages": []}
 
-    def get_session(self, session_id: str) -> Optional[Dict[str, Any]]:
+    def claim(self, session_id: str, owner: Optional[str]) -> None:
+        """Bind a session to its first user. Raises PermissionError if it belongs to someone else.
+        With no owner (auth off) nothing is enforced."""
+        if owner is None:
+            return
+        with self._lock:
+            data = self._sessions.setdefault(
+                session_id, {"created_at": self._now_iso(), "messages": [], "owner": None}
+            )
+            if data.get("owner") is None:
+                data["owner"] = owner
+            elif data["owner"] != owner:
+                raise PermissionError("session belongs to another user")
+
+    def owns(self, session_id: str, owner: Optional[str]) -> bool:
+        if owner is None:
+            return True
+        with self._lock:
+            data = self._sessions.get(session_id)
+            return data is not None and data.get("owner") == owner
+
+    def get_session(self, session_id: str, owner: Optional[str] = None) -> Optional[Dict[str, Any]]:
         with self._lock:
             session_data = self._sessions.get(session_id)
             if not session_data:
+                return None
+            if owner is not None and session_data.get("owner") != owner:
                 return None
             return {
                 "created_at": session_data["created_at"],
@@ -62,14 +87,20 @@ class InMemorySessionStore:
                     "messages"
                 ][-self._max_messages :]
 
-    def delete_session(self, session_id: str) -> bool:
+    def delete_session(self, session_id: str, owner: Optional[str] = None) -> bool:
         with self._lock:
-            return self._sessions.pop(session_id, None) is not None
+            data = self._sessions.get(session_id)
+            if data is None or (owner is not None and data.get("owner") != owner):
+                return False
+            del self._sessions[session_id]
+            return True
 
-    def list_sessions(self) -> List[Dict[str, Any]]:
+    def list_sessions(self, owner: Optional[str] = None) -> List[Dict[str, Any]]:
         with self._lock:
             items = []
             for session_id, data in self._sessions.items():
+                if owner is not None and data.get("owner") != owner:
+                    continue
                 items.append(
                     {
                         "session_id": session_id,

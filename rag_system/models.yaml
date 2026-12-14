@@ -1,0 +1,63 @@
+# Model registry. Add a model = add one entry here; the file hot-reloads.
+# Cloud keys are read from the env var named in api_key_env (never stored here).
+default: llama-local-3b
+
+providers:
+  ollama:
+    type: ollama
+    base_url: http://localhost:11434
+  groq:
+    type: openai_compat
+    base_url: https://api.groq.com/openai/v1
+    api_key_env: GROQ_API_KEY
+  gemini:
+    type: openai_compat
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai
+    api_key_env: GEMINI_API_KEY
+  anthropic:
+    type: anthropic
+    api_key_env: ANTHROPIC_API_KEY
+
+models:
+  - id: llama-local
+    provider: ollama
+    model: llama3.2:1b
+    display_name: LLaMA (local)
+    context_window: 4096
+    local: true
+    supports_tools: false
+    fallbacks: []
+  - id: llama-local-3b
+    provider: ollama
+    model: llama3.2:3b
+    display_name: LLaMA 3B (local)
+    context_window: 4096
+    local: true
+    supports_tools: false
+    fallbacks: []
+  - id: groq-gpt-oss
+    provider: groq
+    model: openai/gpt-oss-20b
+    display_name: GPT-OSS 20B (Groq)
+    context_window: 131072
+    supports_tools: true
+    enabled: false          # flip to true once GROQ_API_KEY is set
+    fallbacks: [llama-local-3b]
+  - id: gemini-flash-lite
+    provider: gemini
+    model: gemini-3.5-flash-lite
+    display_name: Gemini 3.5 Flash-Lite
+    context_window: 1000000
+    supports_tools: true
+    enabled: false
+    fallbacks: [groq-gpt-oss, llama-local-3b]
+  - id: claude-haiku
+    provider: anthropic
+    model: claude-haiku-5-5
+    display_name: Claude Haiku
+    context_window: 200000
+    cost_per_1k_input: 0.001   # placeholder: set from your provider's pricing page
+    cost_per_1k_output: 0.005
+    supports_tools: true
+    enabled: false
+    fallbacks: [llama-local-3b]

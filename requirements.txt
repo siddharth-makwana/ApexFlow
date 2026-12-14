@@ -39,13 +39,28 @@ rank-bm25==0.2.2
 
 # Utilities
 requests==2.32.3
+pyyaml>=6.0
 python-dotenv==1.0.1
 pydantic==2.10.6
 pydantic-settings==2.8.0
 redis==5.2.1
+PyJWT==2.10.1
+argon2-cffi==23.1.0
+prometheus-client==0.21.1
 tenacity==9.0.0
 aiohttp==3.11.11
 tiktoken==0.8.0
+
+# Voice (Step 5) and tracing
+opik==1.9.77
+faster-whisper==1.2.1
+silero-vad==6.3
+piper-tts==1.9.1
+flask-sock==0.7.0
+
+# MongoDB (Atlas): accounts, chat summaries, tool data
+pymongo[srv]==4.18.3
+simple-websocket==1.1.0
 
 # Monitoring & Logging
 loguru==0.7.3

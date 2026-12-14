@@ -1,0 +1,90 @@
+{
+  "experiment": "after-step2-nojudge",
+  "judge": null,
+  "n_cases": 30,
+  "overall": {
+    "decline_correct": {
+      "mean": 0.833,
+      "n": 30
+    },
+    "latency_ms": {
+      "mean": 1030.712,
+      "n": 30,
+      "p50": 993
+    },
+    "tool_correct": {
+      "mean": 1.0,
+      "n": 6
+    },
+    "recall_at_5": {
+      "mean": 1.0,
+      "n": 18
+    },
+    "mrr": {
+      "mean": 0.899,
+      "n": 18
+    }
+  },
+  "by_type": {
+    "unanswerable": {
+      "decline_correct": {
+        "mean": 0.833,
+        "n": 6
+      },
+      "latency_ms": {
+        "mean": 453.133,
+        "n": 6
+      }
+    },
+    "tool": {
+      "tool_correct": {
+        "mean": 1.0,
+        "n": 6
+      },
+      "decline_correct": {
+        "mean": 0.667,
+        "n": 6
+      },
+      "latency_ms": {
+        "mean": 573.322,
+        "n": 6
+      }
+    },
+    "multi_doc": {
+      "recall_at_5": {
+        "mean": 1.0,
+        "n": 6
+      },
+      "mrr": {
+        "mean": 0.697,
+        "n": 6
+      },
+      "decline_correct": {
+        "mean": 1.0,
+        "n": 6
+      },
+      "latency_ms": {
+        "mean": 1986.532,
+        "n": 6
+      }
+    },
+    "lookup": {
+      "recall_at_5": {
+        "mean": 1.0,
+        "n": 12
+      },
+      "mrr": {
+        "mean": 1.0,
+        "n": 12
+      },
+      "decline_correct": {
+        "mean": 0.833,
+        "n": 12
+      },
+      "latency_ms": {
+        "mean": 1070.286,
+        "n": 12
+      }
+    }
+  }
+}

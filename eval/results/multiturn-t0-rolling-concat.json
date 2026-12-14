@@ -1,0 +1,194 @@
+{
+  "summary": {
+    "name": "t0-rolling-concat",
+    "mode": "history",
+    "n_turns": 22,
+    "first_turn_accuracy": 0.7,
+    "followup_accuracy": 0.75,
+    "n_followups": 12,
+    "mean_input_tokens_by_turn": {
+      "1": 1013.2,
+      "2": 976.6,
+      "3": 526.5
+    },
+    "p50_ms": 1372
+  },
+  "turns": [
+    {
+      "conv": "mt01",
+      "turn": 1,
+      "ok": true,
+      "ms": 5329.3519590000005,
+      "input_tokens": 1055,
+      "answer": "The SLA for Tier 2 support is stated in Document 1 as \"Response within 6 hours.\""
+    },
+    {
+      "conv": "mt01",
+      "turn": 2,
+      "ok": true,
+      "ms": 795.229041999999,
+      "input_tokens": 1028,
+      "answer": "The SLA for Tier 3 support is stated in Document 1 as \"Response within 24 hours.\""
+    },
+    {
+      "conv": "mt01",
+      "turn": 3,
+      "ok": true,
+      "ms": 1527.1109999999996,
+      "input_tokens": 1053,
+      "answer": "Based on the Document Context and External Data, Tier 1 handles billing inquiries. [Document 2] states \"Credit Card Declined: If a workspace subscription paymen"
+    },
+    {
+      "conv": "mt02",
+      "turn": 1,
+      "ok": false,
+      "ms": 1218.8138340000005,
+      "input_tokens": 1089,
+      "answer": "The ApexFlow PTO policy is outlined in Document 1 of their employee handbook, which states that employees must take a mandatory minimum of 15 days of paid time "
+    },
+    {
+      "conv": "mt02",
+      "turn": 2,
+      "ok": true,
+      "ms": 1891.0834999999988,
+      "input_tokens": 1146,
+      "answer": "The ApexFlow PTO policy is outlined in Document 1 of their employee handbook, which states that employees must take a mandatory minimum of 15 days of paid time "
+    },
+    {
+      "conv": "mt03",
+      "turn": 1,
+      "ok": false,
+      "ms": 899.150208,
+      "input_tokens": 990,
+      "answer": "Error 5012 (INTEGRATION_RATE_LIMIT): The downstream integration (e.g., Slack or Salesforce API) has rate-limited ApexFlow. The engine automatically retries exec"
+    },
+    {
+      "conv": "mt03",
+      "turn": 2,
+      "ok": true,
+      "ms": 1750.2868750000005,
+      "input_tokens": 1014,
+      "answer": "Error 5012 (INTEGRATION_RATE_LIMIT): The downstream integration (e.g., Slack or Salesforce API) has rate-limited ApexFlow. The engine automatically retries exec"
+    },
+    {
+      "conv": "mt04",
+      "turn": 1,
+      "ok": true,
+      "ms": 799.630957999998,
+      "input_tokens": 970,
+      "answer": "The database storing workflow execution run logs is MongoDB, as stated in Document 3 (ApexFlow Product Specification & API Reference): \"Logging Database: MongoD"
+    },
+    {
+      "conv": "mt04",
+      "turn": 2,
+      "ok": true,
+      "ms": 2199.0566670000007,
+      "input_tokens": 1025,
+      "answer": "Based on the Document Context and External Data, I can provide an answer to your question.\n\nThe database storing user profiles and workflow definitions is Postg"
+    },
+    {
+      "conv": "mt05",
+      "turn": 1,
+      "ok": true,
+      "ms": 1286.7785830000003,
+      "input_tokens": 982,
+      "answer": "The refund policy is mentioned in Document 2 (Relevance: -9.50) of the apexflow_employee_handbook.txt as follows:\n\n* ApexFlow offers a 30-day money-back guarant"
+    },
+    {
+      "conv": "mt05",
+      "turn": 2,
+      "ok": true,
+      "ms": 1823.5508329999989,
+      "input_tokens": 1094,
+      "answer": "The refund policy is mentioned in Document 2 (Relevance: -8.00) of the apexflow_employee_handbook.txt as follows:\n\n* ApexFlow offers a 30-day money-back guarant"
+    },
+    {
+      "conv": "mt05",
+      "turn": 3,
+      "ok": false,
+      "ms": 126.84629199999975,
+      "input_tokens": 0,
+      "answer": "I don't have that information in the provided documents."
+    },
+    {
+      "conv": "mt06",
+      "turn": 1,
+      "ok": true,
+      "ms": 1393.716750000003,
+      "input_tokens": 1048,
+      "answer": "The remote office stipend is $150 per month. According to Document 1 of the ApexFlow Employee Handbook, \"ApexFlow operates as a fully remote team.\" This implies"
+    },
+    {
+      "conv": "mt06",
+      "turn": 2,
+      "ok": true,
+      "ms": 1499.1425829999976,
+      "input_tokens": 1151,
+      "answer": "The wellness allowance is $50 per month, as stated in Document 1 of the ApexFlow Employee Handbook, \"Health & Wellness Benefits\"."
+    },
+    {
+      "conv": "mt07",
+      "turn": 1,
+      "ok": false,
+      "ms": 1033.234667000002,
+      "input_tokens": 974,
+      "answer": "The endpoint to trigger a workflow is `POST /api/v1/workflows`. According to Document 2, \"ApexFlow Technologies - Product Specification & API Reference\", this e"
+    },
+    {
+      "conv": "mt07",
+      "turn": 2,
+      "ok": false,
+      "ms": 1514.1560829999996,
+      "input_tokens": 1093,
+      "answer": "The endpoint to trigger a workflow is `POST /api/v1/workflows`. According to Document 2, \"ApexFlow Technologies - Product Specification & API Reference\", this e"
+    },
+    {
+      "conv": "mt08",
+      "turn": 1,
+      "ok": true,
+      "ms": 1349.467208,
+      "input_tokens": 990,
+      "answer": "Error 4088 (PAYLOAD_TOO_LARGE) means that the trigger request payload exceeds the system limit of 5MB. This error occurs when a user attempts to send a large am"
+    },
+    {
+      "conv": "mt08",
+      "turn": 2,
+      "ok": true,
+      "ms": 1630.4744159999984,
+      "input_tokens": 1105,
+      "answer": "Error 3004 (CYCLIC_TRIGGER_LOOP) refers to a workflow containing a cyclic connection where an action triggers its own trigger. The engine stops execution immedi"
+    },
+    {
+      "conv": "mt09",
+      "turn": 1,
+      "ok": true,
+      "ms": 1286.906792,
+      "input_tokens": 988,
+      "answer": "The company uses Confluence & Notion for technical documentation. [Document 3] provides more detailed information about ApexFlow's product specification and API"
+    },
+    {
+      "conv": "mt09",
+      "turn": 2,
+      "ok": false,
+      "ms": 123.65770900000328,
+      "input_tokens": 0,
+      "answer": "I don't have that information in the provided documents."
+    },
+    {
+      "conv": "mt10",
+      "turn": 1,
+      "ok": true,
+      "ms": 793.6810829999956,
+      "input_tokens": 1046,
+      "answer": "The core collaboration hours are 10:00 AM to 3:00 PM Eastern Standard Time (EST). [Document 1] explicitly states this as \"Core Collaboration Hours\"."
+    },
+    {
+      "conv": "mt10",
+      "turn": 2,
+      "ok": true,
+      "ms": 1554.3268749999938,
+      "input_tokens": 1110,
+      "answer": "The core collaboration hours are 10:00 AM to 3:00 PM Eastern Standard Time (EST). [Document 1] explicitly states this as \"Core Collaboration Hours\"."
+    }
+  ]
+}

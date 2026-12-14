@@ -1,0 +1,187 @@
+{
+  "summary": {
+    "name": "cloud-stt",
+    "model": "groq-gpt-oss",
+    "stt": "groq-whisper",
+    "private": false,
+    "turns": 6,
+    "with_audio": 6,
+    "synthetic_speech": true,
+    "client_eos_to_first_audio_ms": {
+      "p50": 2081.6,
+      "p95": 2580.7,
+      "min": 1933.1,
+      "max": 2728.1
+    },
+    "breakdown_p50_ms": {
+      "endpoint_wait_ms": 575.5,
+      "stt_ms": 382.1,
+      "to_first_token_ms": 950.2,
+      "first_token_to_first_sentence_ms": 12.4,
+      "tts_first_chunk_ms": 135.2,
+      "detected_to_first_audio_ms": 1575.7,
+      "eos_to_first_audio_ms": 2152.1
+    },
+    "breakdown_p95_ms": {
+      "endpoint_wait_ms": 583.2,
+      "stt_ms": 423.3,
+      "to_first_token_ms": 1544.3,
+      "first_token_to_first_sentence_ms": 26.8,
+      "tts_first_chunk_ms": 265.8,
+      "detected_to_first_audio_ms": 2077.4,
+      "eos_to_first_audio_ms": 2651.5
+    },
+    "answers_ok": "6/6",
+    "answers_ok_answerable": "6/6",
+    "declines_ok": "0/0",
+    "spoken_clean": "6/6",
+    "spoken_words_p50": 12.5,
+    "errors": []
+  },
+  "turns": [
+    {
+      "id": "c09",
+      "question": "What does error 3004 mean?",
+      "transcript": "What does error 3004 mean?",
+      "spoken": "Error 3004 means a cyclic trigger loop. A workflow triggers itself. Engine stops execution. Prevents infinite loops.",
+      "error": null,
+      "client_eos_to_first_audio_ms": 2728.1,
+      "server": {
+        "endpoint_wait_ms": 573.6,
+        "stt_ms": 381.6,
+        "to_first_token_ms": 1684.2,
+        "first_token_to_first_sentence_ms": 13.8,
+        "tts_first_chunk_ms": 134.9,
+        "eos_to_first_audio_ms": 2791.1,
+        "detected_to_first_audio_ms": 2217.5,
+        "barge_in_stop_ms": null
+      },
+      "stt_wer_errors": 0,
+      "ref_words": 5,
+      "should_decline": false,
+      "answer_ok": true,
+      "spoken_clean": true,
+      "spoken_words": 17
+    },
+    {
+      "id": "c11",
+      "question": "Which database stores workflow execution run logs?",
+      "transcript": "which database stores workflow execution run logs.",
+      "spoken": "MongoDB stores the workflow execution run logs.",
+      "error": null,
+      "client_eos_to_first_audio_ms": 2129.1,
+      "server": {
+        "endpoint_wait_ms": 575.7,
+        "stt_ms": 392.8,
+        "to_first_token_ms": 1124.5,
+        "first_token_to_first_sentence_ms": 0.8,
+        "tts_first_chunk_ms": 135.4,
+        "eos_to_first_audio_ms": 2232.6,
+        "detected_to_first_audio_ms": 1657.0,
+        "barge_in_stop_ms": null
+      },
+      "stt_wer_errors": 0,
+      "ref_words": 7,
+      "should_decline": false,
+      "answer_ok": true,
+      "spoken_clean": true,
+      "spoken_words": 7
+    },
+    {
+      "id": "c12",
+      "question": "What HTTP status does the trigger workflow endpoint return?",
+      "transcript": "What HTTP status does the trigger workflow endpoint return?",
+      "spoken": "It returns a 202 Accepted status.",
+      "error": null,
+      "client_eos_to_first_audio_ms": 1933.1,
+      "server": {
+        "endpoint_wait_ms": 569.0,
+        "stt_ms": 382.7,
+        "to_first_token_ms": 935.7,
+        "first_token_to_first_sentence_ms": 17.6,
+        "tts_first_chunk_ms": 119.6,
+        "eos_to_first_audio_ms": 2027.3,
+        "detected_to_first_audio_ms": 1458.3,
+        "barge_in_stop_ms": null
+      },
+      "stt_wer_errors": 0,
+      "ref_words": 9,
+      "should_decline": false,
+      "answer_ok": true,
+      "spoken_clean": true,
+      "spoken_words": 6
+    },
+    {
+      "id": "p07",
+      "question": "Which endpoint and method returns the run logs for a workflow?",
+      "transcript": "which endpointN method returns the run logs for a workflow.",
+      "spoken": "The GET /api/v1/workflows/:id/runs endpoint returns the run logs for a workflow.",
+      "error": null,
+      "client_eos_to_first_audio_ms": 2138.6,
+      "server": {
+        "endpoint_wait_ms": 577.7,
+        "stt_ms": 336.6,
+        "to_first_token_ms": 955.9,
+        "first_token_to_first_sentence_ms": 29.9,
+        "tts_first_chunk_ms": 304.8,
+        "eos_to_first_audio_ms": 2208.2,
+        "detected_to_first_audio_ms": 1630.5,
+        "barge_in_stop_ms": null
+      },
+      "stt_wer_errors": 2,
+      "ref_words": 11,
+      "should_decline": false,
+      "answer_ok": true,
+      "spoken_clean": true,
+      "spoken_words": 11
+    },
+    {
+      "id": "p08",
+      "question": "What status does the trigger endpoint return and what do I use to track the run?",
+      "transcript": "What status does the trigger endpoint return and what do I use to track the run?",
+      "spoken": "The trigger endpoint returns a 202 Accepted status. Use the runid that is returned to track the run.",
+      "error": null,
+      "client_eos_to_first_audio_ms": 2034.1,
+      "server": {
+        "endpoint_wait_ms": 575.3,
+        "stt_ms": 433.5,
+        "to_first_token_ms": 923.6,
+        "first_token_to_first_sentence_ms": 10.9,
+        "tts_first_chunk_ms": 148.8,
+        "eos_to_first_audio_ms": 2096.1,
+        "detected_to_first_audio_ms": 1520.9,
+        "barge_in_stop_ms": null
+      },
+      "stt_wer_errors": 0,
+      "ref_words": 16,
+      "should_decline": false,
+      "answer_ok": true,
+      "spoken_clean": true,
+      "spoken_words": 18
+    },
+    {
+      "id": "p09",
+      "question": "What is the payload size limit on trigger requests and which error code fires when it is exceeded?",
+      "transcript": "What is the payload size limit on trigger requests and which error code fires when it is exceeded?",
+      "spoken": "The trigger payload limit is five megabytes. The error code that fires is 4088.",
+      "error": null,
+      "client_eos_to_first_audio_ms": 1949.5,
+      "server": {
+        "endpoint_wait_ms": 585.0,
+        "stt_ms": 359.2,
+        "to_first_token_ms": 944.5,
+        "first_token_to_first_sentence_ms": 9.1,
+        "tts_first_chunk_ms": 115.8,
+        "eos_to_first_audio_ms": 2017.3,
+        "detected_to_first_audio_ms": 1432.3,
+        "barge_in_stop_ms": null
+      },
+      "stt_wer_errors": 0,
+      "ref_words": 18,
+      "should_decline": false,
+      "answer_ok": true,
+      "spoken_clean": true,
+      "spoken_words": 14
+    }
+  ]
+}

@@ -1,0 +1,193 @@
+{
+  "summary": {
+    "name": "rolling",
+    "memory_mode": "rolling",
+    "budget": 500,
+    "turns": 12,
+    "answered_turns": 10,
+    "mean_input_tokens": 1354.7,
+    "last4_mean_input_tokens": 1469.2
+  },
+  "rows": [
+    {
+      "turn": 1,
+      "q": "What is the SLA for Tier 2 support?",
+      "input_tokens": 1055,
+      "declined": false,
+      "memory": {
+        "mode": "rolling",
+        "turns_seen": 0,
+        "recent_turns": 0,
+        "has_summary": false,
+        "facts_used": 0,
+        "history_chars": 0
+      },
+      "search_query": "What is the SLA for Tier 2 support?"
+    },
+    {
+      "turn": 2,
+      "q": "And for Tier 3?",
+      "input_tokens": 1157,
+      "declined": false,
+      "memory": {
+        "mode": "rolling",
+        "turns_seen": 1,
+        "recent_turns": 1,
+        "has_summary": false,
+        "facts_used": 0,
+        "history_chars": 395
+      },
+      "search_query": "What is the SLA for Tier 4 support?"
+    },
+    {
+      "turn": 3,
+      "q": "Which tier handles billing issues?",
+      "input_tokens": 1255,
+      "declined": false,
+      "memory": {
+        "mode": "rolling",
+        "turns_seen": 2,
+        "recent_turns": 2,
+        "has_summary": false,
+        "facts_used": 0,
+        "history_chars": 813
+      },
+      "search_query": "What is the SLA for Tier 3 support?"
+    },
+    {
+      "turn": 4,
+      "q": "What is ApexFlow's PTO policy?",
+      "input_tokens": 1356,
+      "declined": true,
+      "memory": {
+        "mode": "rolling",
+        "turns_seen": 3,
+        "recent_turns": 3,
+        "has_summary": false,
+        "facts_used": 0,
+        "history_chars": 1232
+      },
+      "search_query": "What is the SLA for Tier 3 support?"
+    },
+    {
+      "turn": 5,
+      "q": "Is there a minimum I have to take?",
+      "input_tokens": 0,
+      "declined": true,
+      "memory": {
+        "mode": "rolling",
+        "turns_seen": 3,
+        "recent_turns": 3,
+        "has_summary": false,
+        "facts_used": 0,
+        "history_chars": 1232
+      },
+      "search_query": "What is the minimum level of support required?"
+    },
+    {
+      "turn": 6,
+      "q": "How much is the remote office stipend?",
+      "input_tokens": 1333,
+      "declined": false,
+      "memory": {
+        "mode": "rolling",
+        "turns_seen": 3,
+        "recent_turns": 3,
+        "has_summary": false,
+        "facts_used": 0,
+        "history_chars": 1232
+      },
+      "search_query": "How much is the remote office stipend?"
+    },
+    {
+      "turn": 7,
+      "q": "And the wellness allowance?",
+      "input_tokens": 1393,
+      "declined": false,
+      "memory": {
+        "mode": "rolling",
+        "turns_seen": 4,
+        "recent_turns": 4,
+        "has_summary": false,
+        "facts_used": 0,
+        "history_chars": 1403
+      },
+      "search_query": "What is the SLA for Tier 3 support?"
+    },
+    {
+      "turn": 8,
+      "q": "What does error 5012 mean?",
+      "input_tokens": 1477,
+      "declined": false,
+      "memory": {
+        "mode": "rolling",
+        "turns_seen": 5,
+        "recent_turns": 5,
+        "has_summary": false,
+        "facts_used": 0,
+        "history_chars": 1761
+      },
+      "search_query": "What is the SLA for Tier 3 support?"
+    },
+    {
+      "turn": 9,
+      "q": "What about error 4088?",
+      "input_tokens": 1387,
+      "declined": false,
+      "memory": {
+        "mode": "rolling",
+        "turns_seen": 6,
+        "recent_turns": 3,
+        "has_summary": true,
+        "facts_used": 0,
+        "history_chars": 1573
+      },
+      "search_query": "What is the response time for Tier 4 support?"
+    },
+    {
+      "turn": 10,
+      "q": "Which database stores workflow execution run logs?",
+      "input_tokens": 1375,
+      "declined": false,
+      "memory": {
+        "mode": "rolling",
+        "turns_seen": 7,
+        "recent_turns": 4,
+        "has_summary": true,
+        "facts_used": 0,
+        "history_chars": 1781
+      },
+      "search_query": "Which database stores workflow execution run logs?"
+    },
+    {
+      "turn": 11,
+      "q": "And which one stores user profiles?",
+      "input_tokens": 1527,
+      "declined": false,
+      "memory": {
+        "mode": "rolling",
+        "turns_seen": 8,
+        "recent_turns": 5,
+        "has_summary": true,
+        "facts_used": 0,
+        "history_chars": 1993
+      },
+      "search_query": "What are the response times for Tier 3 support and how do they compare to those for Tier 2 support?"
+    },
+    {
+      "turn": 12,
+      "q": "When are the core collaboration hours?",
+      "input_tokens": 1588,
+      "declined": false,
+      "memory": {
+        "mode": "rolling",
+        "turns_seen": 9,
+        "recent_turns": 6,
+        "has_summary": true,
+        "facts_used": 0,
+        "history_chars": 2296
+      },
+      "search_query": "When do core collaboration hours start?"
+    }
+  ]
+}

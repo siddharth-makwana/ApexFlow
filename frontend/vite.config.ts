@@ -44,6 +44,10 @@ export default defineConfig({
         target: "http://localhost:5001",
         changeOrigin: true,
       },
+      "/auth": {
+        target: "http://localhost:5001",
+        changeOrigin: true,
+      },
       "/health": {
         target: "http://localhost:5001",
         changeOrigin: true,
@@ -59,6 +63,11 @@ export default defineConfig({
       "/openapi.json": {
         target: "http://localhost:5001",
         changeOrigin: true,
+      },
+      "/ws": {
+        target: "http://localhost:5001",
+        changeOrigin: true,
+        ws: true,
       },
       "/socket.io": {
         target: "http://localhost:5001",

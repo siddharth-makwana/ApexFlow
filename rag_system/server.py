@@ -13,7 +13,8 @@ def main() -> None:
         host=settings.host,
         port=settings.port,
         debug=settings.debug,
-        allow_unsafe_werkzeug=settings.debug,
+        # Werkzeug is fine for local dev; production should run under gunicorn+eventlet.
+        allow_unsafe_werkzeug=settings.debug or settings.environment != "production",
     )
 
 

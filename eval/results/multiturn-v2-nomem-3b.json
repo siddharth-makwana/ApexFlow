@@ -1,0 +1,355 @@
+{
+  "summary": {
+    "name": "v2-nomem-3b",
+    "mode": "nomemory",
+    "n_turns": 42,
+    "first_turn_accuracy": 0.875,
+    "followup_accuracy": 0.692,
+    "n_followups": 26,
+    "mean_input_tokens_by_turn": {
+      "1": 618.6,
+      "2": 590.7,
+      "3": 439.1,
+      "4": 737.5
+    },
+    "p50_ms": 3337
+  },
+  "turns": [
+    {
+      "conv": "mt01",
+      "turn": 1,
+      "ok": true,
+      "ms": 7352.419375,
+      "input_tokens": 517,
+      "answer": "According to [Document 1], the SLA for Tier 2 support is Response within 6 hours."
+    },
+    {
+      "conv": "mt01",
+      "turn": 2,
+      "ok": true,
+      "ms": 3328.0145,
+      "input_tokens": 665,
+      "answer": "For Tier 3 (Engineering / DevOps), according to [Document 1], it handles:\n\n* Software bugs\n* Database performance issues\n* Cloud outages\n\nThe SLA for Tier 3 is "
+    },
+    {
+      "conv": "mt01",
+      "turn": 3,
+      "ok": true,
+      "ms": 3077.2255420000006,
+      "input_tokens": 511,
+      "answer": "According to [Document 1], Tier 1 (General Support / Billing) handles billing inquiries. Additionally, [Document 2] mentions that if a workspace subscription pa"
+    },
+    {
+      "conv": "mt02",
+      "turn": 1,
+      "ok": true,
+      "ms": 5815.098124999999,
+      "input_tokens": 1083,
+      "answer": "According to [Document 1], ApexFlow's PTO policy is as follows:\n\n* Unlimited Paid Time Off (PTO): ApexFlow offers a flexible, unlimited PTO policy.\n* Mandatory "
+    },
+    {
+      "conv": "mt02",
+      "turn": 2,
+      "ok": true,
+      "ms": 2538.2412079999986,
+      "input_tokens": 563,
+      "answer": "According to [Document 1], there is a mandatory minimum of 15 days of Paid Time Off (PTO) per calendar year."
+    },
+    {
+      "conv": "mt03",
+      "turn": 1,
+      "ok": false,
+      "ms": 3048.6471249999986,
+      "input_tokens": 482,
+      "answer": "According to [Document 1], Error 5012 (INTEGRATION_RATE_LIMIT) means that the downstream integration (e.g., Slack or Salesforce API) has rate-limited ApexFlow, "
+    },
+    {
+      "conv": "mt03",
+      "turn": 2,
+      "ok": true,
+      "ms": 15346.594000000003,
+      "input_tokens": 991,
+      "answer": "Based on the provided Document Context, I'll provide answers to your query:\n\n1. What should support tell the customer about a credit card declined payment?\n\nAcc"
+    },
+    {
+      "conv": "mt04",
+      "turn": 1,
+      "ok": true,
+      "ms": 3763.3823330000027,
+      "input_tokens": 685,
+      "answer": "According to [Document 2], the Logging Database stores high-volume execution run logs and telemetry. Specifically, it mentions that the endpoint `GET /api/v1/wo"
+    },
+    {
+      "conv": "mt04",
+      "turn": 2,
+      "ok": false,
+      "ms": 1841.0049999999956,
+      "input_tokens": 516,
+      "answer": "According to [Document 1], the Configuration Database stores user profiles, workspace configurations, and workflow definitions."
+    },
+    {
+      "conv": "mt05",
+      "turn": 1,
+      "ok": true,
+      "ms": 5060.239750000001,
+      "input_tokens": 976,
+      "answer": "According to [Document 1], ApexFlow offers a 30-day money-back guarantee for workspace subscriptions. If a user requests a refund within 30 days of subscription"
+    },
+    {
+      "conv": "mt05",
+      "turn": 2,
+      "ok": true,
+      "ms": 5072.3430000000035,
+      "input_tokens": 1059,
+      "answer": "Based on the Document Context, I can provide the following information:\n\n* For billing and subscription inquiries, Tier 1 support can approve and process refund"
+    },
+    {
+      "conv": "mt05",
+      "turn": 3,
+      "ok": false,
+      "ms": 420.27341600000057,
+      "input_tokens": 0,
+      "answer": "I don't have that information in the provided documents."
+    },
+    {
+      "conv": "mt06",
+      "turn": 1,
+      "ok": true,
+      "ms": 1886.3383329999976,
+      "input_tokens": 607,
+      "answer": "The remote office stipend is $150 per month. This amount is provided to cover home internet costs, co-working space memberships, or home office supplies. (Docum"
+    },
+    {
+      "conv": "mt06",
+      "turn": 2,
+      "ok": true,
+      "ms": 2370.9712080000004,
+      "input_tokens": 559,
+      "answer": "The wellness allowance is $50 per month. [Document 1]"
+    },
+    {
+      "conv": "mt07",
+      "turn": 1,
+      "ok": true,
+      "ms": 3664.627374999995,
+      "input_tokens": 686,
+      "answer": "According to [Document 1], the endpoint to trigger a workflow is:\n\n`POST /api/v1/workflows/:id/trigger`\n\nThis endpoint takes the unique UUID of the workflow (`:"
+    },
+    {
+      "conv": "mt07",
+      "turn": 2,
+      "ok": true,
+      "ms": 4752.893833000002,
+      "input_tokens": 1000,
+      "answer": "Based on the Document Context:\n\n* For the Create Workflow endpoint (POST /api/v1/workflows), it returns a 202 Accepted status with a `run_id` to track execution"
+    },
+    {
+      "conv": "mt08",
+      "turn": 1,
+      "ok": true,
+      "ms": 2218.033792,
+      "input_tokens": 482,
+      "answer": "According to [Document 1], Error 4088 (PAYLOAD_TOO_LARGE) means that the trigger request payload exceeds the system limit of 5MB."
+    },
+    {
+      "conv": "mt08",
+      "turn": 2,
+      "ok": true,
+      "ms": 2356.9005420000053,
+      "input_tokens": 481,
+      "answer": "[Document 1]\n\nError 3004 (CYCLIC_TRIGGER_LOOP) occurs when a workflow contains a cyclic connection where an action triggers its own trigger. The engine stops ex"
+    },
+    {
+      "conv": "mt09",
+      "turn": 1,
+      "ok": true,
+      "ms": 3345.8325000000004,
+      "input_tokens": 982,
+      "answer": "According to [Document 2], the company uses Confluence & Notion for technical documentation. Additionally, Jira is used for tracking development sprints, suppor"
+    },
+    {
+      "conv": "mt09",
+      "turn": 2,
+      "ok": true,
+      "ms": 4730.310083000006,
+      "input_tokens": 1064,
+      "answer": "For tracking sprints, according to [Document 2], the endpoint for tracking development sprints is:\n\n`POST /api/v1/workflows/:id/trigger`\n\nAdditionally, Jira is "
+    },
+    {
+      "conv": "mt10",
+      "turn": 1,
+      "ok": true,
+      "ms": 2414.783749999998,
+      "input_tokens": 568,
+      "answer": "According to [Document 1], the core collaboration hours for ApexFlow Technologies are from 10:00 AM to 3:00 PM Eastern Standard Time (EST)."
+    },
+    {
+      "conv": "mt10",
+      "turn": 2,
+      "ok": false,
+      "ms": 285.44237500000236,
+      "input_tokens": 0,
+      "answer": "I don't have that information in the provided documents."
+    },
+    {
+      "conv": "mt11",
+      "turn": 1,
+      "ok": true,
+      "ms": 1987.7704999999964,
+      "input_tokens": 521,
+      "answer": "According to [Document 1], all employees must take a mandatory minimum of 15 days of PTO per calendar year."
+    },
+    {
+      "conv": "mt11",
+      "turn": 2,
+      "ok": true,
+      "ms": 2545.5279159999973,
+      "input_tokens": 990,
+      "answer": "For requesting time off exceeding 2 consecutive business days, you must submit a request in the HR portal at least two weeks in advance. [Document 2]"
+    },
+    {
+      "conv": "mt11",
+      "turn": 3,
+      "ok": false,
+      "ms": 723.7432499999983,
+      "input_tokens": 0,
+      "answer": "I don't have that information in the provided documents."
+    },
+    {
+      "conv": "mt11",
+      "turn": 4,
+      "ok": true,
+      "ms": 2945.7164169999996,
+      "input_tokens": 964,
+      "answer": "To submit a request for time off exceeding 2 consecutive business days, you must go to the HR portal at least two weeks in advance. Approvals are managed by you"
+    },
+    {
+      "conv": "mt12",
+      "turn": 1,
+      "ok": true,
+      "ms": 3972.5727499999975,
+      "input_tokens": 515,
+      "answer": "According to [Document 1], if a workspace subscription payment fails, the system automatically retries billing after 3, 5, and 7 days. During this 7-day grace p"
+    },
+    {
+      "conv": "mt12",
+      "turn": 2,
+      "ok": false,
+      "ms": 779.1854160000042,
+      "input_tokens": 0,
+      "answer": "I don't have that information in the provided documents."
+    },
+    {
+      "conv": "mt12",
+      "turn": 3,
+      "ok": true,
+      "ms": 3411.0621669999973,
+      "input_tokens": 921,
+      "answer": "According to [Document 1], if a workspace subscription payment fails, the system automatically retries billing after 3, 5, and 7 days. To update their card deta"
+    },
+    {
+      "conv": "mt12",
+      "turn": 4,
+      "ok": true,
+      "ms": 3869.815333999995,
+      "input_tokens": 511,
+      "answer": "According to [Document 1], Tier 1 (General Support / Billing) handles billing inquiries. Additionally, [Document 2] mentions that if a workspace subscription pa"
+    },
+    {
+      "conv": "mt13",
+      "turn": 1,
+      "ok": true,
+      "ms": 5709.566416999991,
+      "input_tokens": 701,
+      "answer": "According to [Document 1], the endpoint that triggers a workflow run is:\n\n`POST /api/v1/workflows/:id/trigger`\n\nThis endpoint takes the unique UUID of the workf"
+    },
+    {
+      "conv": "mt13",
+      "turn": 2,
+      "ok": false,
+      "ms": 472.74708300000157,
+      "input_tokens": 0,
+      "answer": "I don't have that information in the provided documents."
+    },
+    {
+      "conv": "mt13",
+      "turn": 3,
+      "ok": true,
+      "ms": 4786.737000000002,
+      "input_tokens": 1033,
+      "answer": "To read the logs for a workflow, you can use the `GET /api/v1/workflows/:id/runs` endpoint. This endpoint returns an array of execution runs, including status ("
+    },
+    {
+      "conv": "mt14",
+      "turn": 1,
+      "ok": true,
+      "ms": 5350.749125000008,
+      "input_tokens": 611,
+      "answer": "Based on the Document Context, I can provide the following information:\n\n* For remote work, employees receive a monthly remote work stipend of $150 to cover hom"
+    },
+    {
+      "conv": "mt14",
+      "turn": 2,
+      "ok": true,
+      "ms": 5946.475457999994,
+      "input_tokens": 606,
+      "answer": "Based on the Document Context:\n\n* Health & Wellness Benefits in [Document 1] mentions a \"Wellness Allowance\" of $50 to help cover gym memberships, meditation ap"
+    },
+    {
+      "conv": "mt14",
+      "turn": 3,
+      "ok": true,
+      "ms": 5117.386458000027,
+      "input_tokens": 510,
+      "answer": "According to [Document 1], the department lead approves vacation requests for any planned time off exceeding 2 consecutive business days."
+    },
+    {
+      "conv": "mt15",
+      "turn": 1,
+      "ok": true,
+      "ms": 6725.8539590000055,
+      "input_tokens": 482,
+      "answer": "According to [Document 1], Error 4088 (PAYLOAD_TOO_LARGE) is defined as: \"The trigger request payload exceeds the system limit of 5MB.\""
+    },
+    {
+      "conv": "mt15",
+      "turn": 2,
+      "ok": true,
+      "ms": 12161.974540999978,
+      "input_tokens": 957,
+      "answer": "Based on the Document Context:\n\n* For [Document 1], the system error reference states that Error 4088 (PAYLOAD_TOO_LARGE) is due to a trigger request payload ex"
+    },
+    {
+      "conv": "mt15",
+      "turn": 3,
+      "ok": true,
+      "ms": 5513.756583000003,
+      "input_tokens": 538,
+      "answer": "[Document 1]\n\nError 3004 (CYCLIC_TRIGGER_LOOP) is mentioned in the document as a reason why the engine stops execution immediately to prevent infinite loops."
+    },
+    {
+      "conv": "mt16",
+      "turn": 1,
+      "ok": false,
+      "ms": 1582.1400829999845,
+      "input_tokens": 0,
+      "answer": "I don't have that information in the provided documents."
+    },
+    {
+      "conv": "mt16",
+      "turn": 2,
+      "ok": false,
+      "ms": 371.0341249999942,
+      "input_tokens": 0,
+      "answer": "I don't have that information in the provided documents."
+    },
+    {
+      "conv": "mt16",
+      "turn": 3,
+      "ok": false,
+      "ms": 878.7096670000096,
+      "input_tokens": 0,
+      "answer": "I don't have that information in the provided documents."
+    }
+  ]
+}

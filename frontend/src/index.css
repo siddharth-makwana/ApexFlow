@@ -1,10 +1,40 @@
-@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap");
+
+:root,
+:root[data-theme="light"] {
+  --bg: #fafaf9;
+  --panel: #ffffff;
+  --panel-2: #f3f3f1;
+  --border: rgba(20, 20, 24, 0.1);
+  --text: #16161a;
+  --muted: #6c6c76;
+  --accent: #ff6a00;
+  --accent-ink: #d95700;
+  --accent-soft: rgba(255, 106, 0, 0.1);
+  --shadow: 0 1px 2px rgba(20, 20, 24, 0.04), 0 8px 24px rgba(20, 20, 24, 0.05);
+  --grid: rgba(20, 20, 24, 0.04);
+}
+
+:root[data-theme="dark"] {
+  --bg: #0e0e11;
+  --panel: #16161b;
+  --panel-2: #1e1e25;
+  --border: rgba(255, 255, 255, 0.1);
+  --text: #f2f2f5;
+  --muted: #9b9ba6;
+  --accent: #ff7a1a;
+  --accent-ink: #ff9142;
+  --accent-soft: rgba(255, 122, 26, 0.16);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --grid: rgba(255, 255, 255, 0.04);
+}
 
 :root {
-  --brand-blue: #0b5fff;
-  --brand-orange: #ea6f1f;
-  --brand-ink: #0f2140;
-  --outline: rgba(14, 30, 61, 0.16);
+  /* legacy names still used by older components */
+  --outline: var(--border);
+  --brand-blue: var(--accent);
+  --brand-orange: var(--accent);
+  --brand-ink: var(--text);
 }
 
 * {
@@ -20,17 +50,15 @@ body,
 }
 
 body {
-  color: var(--brand-ink);
-  background:
-    radial-gradient(circle at 8% 10%, rgba(11, 95, 255, 0.12), transparent 35%),
-    radial-gradient(
-      circle at 84% 16%,
-      rgba(234, 111, 31, 0.12),
-      transparent 34%
-    ),
-    linear-gradient(180deg, #f9fbff 0%, #eef3ff 100%);
-  background-attachment: fixed;
+  color: var(--text);
+  background: var(--bg);
+  font-family: "Inter", system-ui, sans-serif;
   text-rendering: optimizeLegibility;
+}
+
+.display-font {
+  font-family: "Space Grotesk", "Inter", sans-serif;
+  letter-spacing: -0.02em;
 }
 
 .blinking-cursor {
@@ -43,16 +71,14 @@ body {
 }
 
 *::-webkit-scrollbar-thumb {
-  background: linear-gradient(
-    180deg,
-    rgba(11, 95, 255, 0.35),
-    rgba(11, 95, 255, 0.2)
-  );
+  background: var(--border);
   border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
 }
 
 *::-webkit-scrollbar-track {
-  background: rgba(14, 30, 61, 0.06);
+  background: transparent;
 }
 
 @keyframes cursor-blink {

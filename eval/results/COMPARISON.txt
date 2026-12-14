@@ -1,0 +1,41 @@
+Judge (both runs): gemini/gemini-3.5-flash-lite, free tier. Same 30 cases, same harness.
+metric                             before    after
+Recall@5                            1.000    1.000
+MRR                                 0.899    0.899
+Tool correct                        0.500    1.000
+Decline correct                     0.800    0.867
+Hallucination (lower=better)        0.430    0.297
+Answer relevance                    0.725    0.790
+Context precision                   0.633    0.780
+Context recall                      0.700    0.807
+Latency mean ms                 16633.436 1762.201
+p50 latency ms: 16030 -> 1588
+lookup
+   Recall@5                        1.000   1.000
+   MRR                             1.000   1.000
+   Decline correct                 1.000   1.000
+   Hallucination (lower=better)    0.392   0.158
+   Answer relevance                0.879   0.867
+   Context precision               0.883   0.867
+   Context recall                  0.933   0.892
+multi_doc
+   Recall@5                        1.000   1.000
+   MRR                             0.697   0.697
+   Decline correct                 1.000   1.000
+   Hallucination (lower=better)    0.500   0.500
+   Answer relevance                0.667   0.700
+   Context precision               0.667   0.667
+   Context recall                  0.717   0.750
+tool
+   Tool correct                    0.500   1.000
+   Decline correct                 1.000   0.667
+   Hallucination (lower=better)    0.667   0.333
+   Answer relevance                0.408   0.683
+   Context precision               0.300   0.667
+   Context recall                  0.217   0.667
+unanswerable
+   Decline correct                 0.000   0.667
+   Hallucination (lower=better)    0.200   0.333
+   Answer relevance                0.792   0.833
+   Context precision               0.433   0.833
+   Context recall                  0.700   0.833

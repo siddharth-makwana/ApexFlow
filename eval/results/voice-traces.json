@@ -1,0 +1,19 @@
+{
+  "project": "apexflow-live",
+  "traces_total": 181,
+  "voice_turn_traces": 138,
+  "chat_traces": 43,
+  "voice_span_names_over_first_30": {
+    "first_token": 30,
+    "tts_first_chunk": 30,
+    "llm_call": 13,
+    "rerank": 14,
+    "prompt_gate": 14,
+    "retrieval": 14,
+    "memory": 14,
+    "stt": 30,
+    "rag": 30,
+    "vad": 30,
+    "cache_lookup": 16
+  }
+}

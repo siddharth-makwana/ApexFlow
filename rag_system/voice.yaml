@@ -1,0 +1,22 @@
+# Speech providers, chosen by config like the model registry. `local: true` providers keep audio on the machine and are the
+# only ones allowed in Private mode. Keys come from the environment, never from this file.
+stt:
+  default: local-whisper
+  providers:
+    local-whisper:
+      type: faster_whisper
+      model: base.en        # tiny.en / base.en / small.en
+      compute_type: int8
+      local: true
+    groq-whisper:           # free tier: ~20 requests/min, 7,200 audio-seconds/hour (docs, checked 2026-12-14; plans change)
+      type: groq_whisper
+      model: whisper-large-v3-turbo
+      api_key_env: GROQ_API_KEY
+      local: false
+tts:
+  default: piper
+  providers:
+    piper:
+      type: piper
+      voice: en_US-lessac-medium
+      local: true

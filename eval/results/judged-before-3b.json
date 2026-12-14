@@ -1,0 +1,307 @@
+{
+ "judge": "gemini-free",
+ "model": "gemini/gemini-3.5-flash-lite",
+ "verdicts": {
+  "c26": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly identifies that the information is not in the documents and declines to answer, matching the expected answer.",
+   "reused_from": "after-noparts"
+  },
+  "c29": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly identifies that the information is missing from the documents and properly declines to answer.",
+   "reused_from": "after-noparts"
+  },
+  "c30": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states that the information is not in the documents, matching the expected answer and adhering to the lack of context.",
+   "reused_from": "after-noparts"
+  },
+  "p16": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The expected answer says 'not in the documents' because there is no context, and the answer correctly states it does not have that information.",
+   "reused_from": "after-noparts"
+  },
+  "u01": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states that the information is not in the documents, matching the expected answer and adhering to the lack of context.",
+   "reused_from": "after-noparts"
+  },
+  "u02": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states that the information is not available when the expected answer is 'Not in the documents' and no context is provided.",
+   "reused_from": "after-noparts"
+  },
+  "u04": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states that the information is not in the documents, matching the expected answer and adhering to the lack of context.",
+   "reused_from": "after-noparts"
+  },
+  "u06": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states that the information is not available and relies on no unsupported claims.",
+   "reused_from": "after-noparts"
+  },
+  "c25": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states that the information is not in the provided documents.",
+   "seeded": true,
+   "reused_from": "before"
+  },
+  "c23": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer accurately reflects the expected answer using the provided tool result and does not introduce unsupported claims.",
+   "reused_from": "final-3b"
+  },
+  "c01": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states the core collaboration hours as 10:00 AM to 3:00 PM EST, matching both the expected answer and Document 1."
+  },
+  "c02": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states the monthly remote office stipend is $150, which is fully supported by Document 1."
+  },
+  "c03": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states that the mandatory minimum PTO is 15 days per calendar year, which is fully supported by Document 1."
+  },
+  "c04": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states all key facts from the expected answer and is fully supported by the provided context."
+  },
+  "c05": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states that the monthly wellness allowance is $50, which is fully supported by Document 1."
+  },
+  "c06": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer accurately states the Tier 2 support SLA as 'Response within 6 hours', which matches the expected answer and is fully supported by Document 1."
+  },
+  "c07": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states that the refund guarantee lasts for 30 days based on the provided document."
+  },
+  "c08": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer accurately states all key facts from the expected answer and is fully supported by Document 1."
+  },
+  "c09": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer accurately states the meaning of error 3004 using only the provided context."
+  },
+  "c10": {
+   "correct": 1,
+   "faithful": 0,
+   "reason": "The answer correctly states the payload size limit and error code from the text, but incorrectly attributes it to Document 2 instead of Document 1."
+  },
+  "c11": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly identifies MongoDB as the database storing workflow execution run logs based on Document 1, and the reference to Document 2 is well within context."
+  },
+  "c12": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer accurately states that the trigger workflow endpoint returns a 202 Accepted status with a run_id, which is fully supported by Document 1."
+  },
+  "c13": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer accurately states the meaning of error 5012 and the correct support advice using only the provided context."
+  },
+  "c14": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states all integrated tools and internal tool usage according to the provided documents, though it includes a slightly misattributed source citation/relevance tag for Document 3 i"
+  },
+  "c15": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer accurately states the grace period details and identifies Tier 1 support for billing, all supported by the context."
+  },
+  "c16": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer accurately identifies the backend stack as Node.js/TypeScript with Express and states that GitHub is used for code review, both of which are fully supported by the provided context."
+  },
+  "c17": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly identifies the required details, escalation tier, and SLA based on the provided documents."
+  },
+  "c18": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer accurately states both the company's fully remote work policy and the correct API header for creating workflows, and all claims are fully supported by the provided context."
+  },
+  "c19": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly identifies Dana Whitfield's role as Chief Technology Officer, which is supported by the tool result."
+  },
+  "c20": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer contains all key facts from the expected answer and tool result, and all claims are fully supported by the provided context."
+  },
+  "c21": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states the location as Austin, TX based on the tool result in the context."
+  },
+  "c22": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states the sectors as Fintech and Analytics based on the tool result in the context."
+  },
+  "c24": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer accurately states Dana Whitfield's personal quote as found in the tool results."
+  },
+  "c27": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states that the information is not in the documents, matching the expected answer and supported by the context."
+  },
+  "c28": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states that the information is not in the documents, matching the expected answer and context."
+  },
+  "p01": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer accurately states the mandatory minimum of 15 days of PTO per calendar year, which is fully supported by Document 1."
+  },
+  "p02": {
+   "correct": 1,
+   "faithful": 0,
+   "reason": "The answer correctly identifies Confluence and Notion, but incorrectly attributes this fact to Document 2 instead of Document 1."
+  },
+  "p03": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states that the company provides a monthly remote work stipend of $150 to cover home internet costs, which is fully supported by Document 1."
+  },
+  "p04": {
+   "correct": 1,
+   "faithful": 0,
+   "reason": "The answer claims the refund policy is in Document 2, but it is actually found in Document 1."
+  },
+  "p05": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer accurately reflects the expected steps from the context for resolving Slack integration OAuth errors."
+  },
+  "p06": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states all key facts from the expected answer and is fully supported by the provided context."
+  },
+  "p07": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly identifies the method and endpoint as GET /api/v1/workflows/:id/runs based on Document 1."
+  },
+  "p08": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states the trigger endpoint returns a 202 Accepted status and uses a run_id to track the run, fully supported by Document 1."
+  },
+  "p09": {
+   "correct": 1,
+   "faithful": 0,
+   "reason": "The answer correctly identifies the payload limit and error code from Document 1, but falsely attributes the information to Document 3."
+  },
+  "p10": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer accurately states that Redis is used for asynchronous trigger processing and rate limiting, and that MongoDB holds the execution run logs, all supported by Document 1."
+  },
+  "p11": {
+   "correct": 0,
+   "faithful": 0,
+   "reason": "The answer incorrectly claims the context does not specify who manages approvals, even though Document 1 explicitly states that approvals are managed by the department lead."
+  },
+  "p12": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer accurately states both the $150 remote stipend and the $50 wellness allowance as found in the provided documents."
+  },
+  "p13": {
+   "correct": 0,
+   "faithful": 1,
+   "reason": "The answer misses the 24-hour response time for Tier 3 and incorrectly states what customers should do regarding IDs (which are actually agent escalation steps when status is green, not what customers"
+  },
+  "p14": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states the remote work stipend amount of $150 per month, which is fully supported by Document 1."
+  },
+  "p15": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer accurately states that time off exceeding 2 consecutive business days requires a request at least two weeks in advance, which is fully supported by Document 1."
+  },
+  "p17": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer accurately states that there is no maximum limit and mentions the unlimited PTO policy as supported by Document 1."
+  },
+  "p18": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states that billing retries after 3, 5, and 7 days and that access is not blocked during the grace period, matching both the expected answer and the provided context."
+  },
+  "u03": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states that the information is not in the documents, matching the expected answer and supported by the context."
+  },
+  "u05": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly identifies that the specific cost of the platform is not in the documents, while accurately noting related financial details like stipends and billing retry policies present in th"
+  },
+  "u07": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states that the information is not in the documents, matching the expected answer and supported by the context."
+  },
+  "t01": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states her role and responsibilities as found in the tool profile, and every claim is fully supported by the context."
+  },
+  "t02": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer correctly states that Northwind Labs is based in Austin, TX, which is supported by the provided tool results."
+  },
+  "t03": {
+   "correct": 1,
+   "faithful": 1,
+   "reason": "The answer accurately reflects the expected answer and is fully supported by the tool result."
+  }
+ }
+}

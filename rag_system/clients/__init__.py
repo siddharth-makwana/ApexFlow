@@ -1,5 +1,5 @@
-"""External client integrations."""
+"""Data-source clients."""
 
-from rag_system.clients.backend_api import BackendApiClient
+from rag_system.clients.mongo_tools import MongoToolClient
 
-__all__ = ["BackendApiClient"]
+__all__ = ["MongoToolClient"]

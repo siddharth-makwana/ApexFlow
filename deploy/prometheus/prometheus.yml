@@ -1,0 +1,6 @@
+global: {scrape_interval: 15s}
+scrape_configs:
+  - job_name: apexflow
+    metrics_path: /metrics
+    authorization: {type: Bearer, credentials_file: /etc/prometheus/metrics_token}  # mount a file holding METRICS_TOKEN
+    static_configs: [{targets: ["app:7860"]}]

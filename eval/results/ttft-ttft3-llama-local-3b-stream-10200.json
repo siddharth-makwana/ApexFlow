@@ -1,0 +1,194 @@
+{
+  "summary": {
+    "name": "ttft3-llama-local-3b-stream-10200",
+    "mode": "stream",
+    "model": "llama-local-3b",
+    "n": 30,
+    "ttft_p50_ms": 1520,
+    "ttft_p95_ms": 2750,
+    "ttft_mean_ms": 1553,
+    "total_p50_ms": 2516
+  },
+  "rows": [
+    {
+      "ttft": 898.7328750000001,
+      "sources": 103.92733399999999,
+      "total": 2844.720292,
+      "first_token_seen": true
+    },
+    {
+      "ttft": 1889.6195420000001,
+      "sources": 1103.8775420000002,
+      "total": 2630.997667,
+      "first_token_seen": true
+    },
+    {
+      "ttft": 2666.4076670000004,
+      "sources": 1287.9947500000003,
+      "total": 3110.6734579999998,
+      "first_token_seen": true
+    },
+    {
+      "ttft": 1399.2123749999994,
+      "sources": 705.8589159999987,
+      "total": 2259.4260409999993,
+      "first_token_seen": true
+    },
+    {
+      "ttft": 1167.324958,
+      "sources": 412.5236250000004,
+      "total": 1516.9650000000008,
+      "first_token_seen": true
+    },
+    {
+      "ttft": 1016.2411250000005,
+      "sources": 89.14408300000076,
+      "total": 1600.780875,
+      "first_token_seen": true
+    },
+    {
+      "ttft": 1607.911249999999,
+      "sources": 412.44404199999883,
+      "total": 2030.357500000001,
+      "first_token_seen": true
+    },
+    {
+      "ttft": 1127.8745840000006,
+      "sources": 476.18558399999955,
+      "total": 2375.1250420000006,
+      "first_token_seen": true
+    },
+    {
+      "ttft": 1868.2434999999984,
+      "sources": 1093.5012079999992,
+      "total": 2952.055957999999,
+      "first_token_seen": true
+    },
+    {
+      "ttft": 1260.5509159999997,
+      "sources": 553.4184579999994,
+      "total": 1601.7407909999974,
+      "first_token_seen": true
+    },
+    {
+      "ttft": 669.0942920000005,
+      "sources": 113.4125420000025,
+      "total": 3109.4296670000003,
+      "first_token_seen": true
+    },
+    {
+      "ttft": 1431.6247089999977,
+      "sources": 813.3162499999997,
+      "total": 2004.7678749999989,
+      "first_token_seen": true
+    },
+    {
+      "ttft": 1155.9110829999995,
+      "sources": 314.1097909999999,
+      "total": 4116.399958000003,
+      "first_token_seen": true
+    },
+    {
+      "ttft": 1823.645415999998,
+      "sources": 869.7444999999959,
+      "total": 4315.020624999996,
+      "first_token_seen": true
+    },
+    {
+      "ttft": 1309.675833,
+      "sources": 565.8010000000004,
+      "total": 2882.6701670000007,
+      "first_token_seen": true
+    },
+    {
+      "ttft": 2156.9651249999993,
+      "sources": 1169.6710419999974,
+      "total": 4447.911791999999,
+      "first_token_seen": true
+    },
+    {
+      "ttft": 1829.318083000004,
+      "sources": 1192.9632920000017,
+      "total": 4115.551082999999,
+      "first_token_seen": true
+    },
+    {
+      "ttft": 2966.3630419999977,
+      "sources": 1275.9771670000007,
+      "total": 5532.468291999997,
+      "first_token_seen": true
+    },
+    {
+      "ttft": 2818.821874999998,
+      "sources": 1451.2203749999983,
+      "total": 3252.532582999997,
+      "first_token_seen": true
+    },
+    {
+      "ttft": 1874.326625000002,
+      "sources": 1294.146750000003,
+      "total": 3711.6372500000025,
+      "first_token_seen": true
+    },
+    {
+      "ttft": 2170.2349159999985,
+      "sources": 1372.428333000002,
+      "total": 2401.232790999998,
+      "first_token_seen": true
+    },
+    {
+      "ttft": 1154.002332999994,
+      "sources": 544.561250000001,
+      "total": 1904.2877079999982,
+      "first_token_seen": true
+    },
+    {
+      "ttft": 1705.0967909999883,
+      "sources": 983.3005830000019,
+      "total": 1971.8203329999965,
+      "first_token_seen": true
+    },
+    {
+      "ttft": 1041.5276669999969,
+      "sources": 399.2514169999879,
+      "total": 1601.307707999993,
+      "first_token_seen": true
+    },
+    {
+      "ttft": 1960.8391659999995,
+      "sources": 664.7564580000136,
+      "total": 2210.1815000000042,
+      "first_token_seen": true
+    },
+    {
+      "ttft": 406.63691700000015,
+      "sources": 406.5375839999916,
+      "total": 406.6501669999951,
+      "first_token_seen": true
+    },
+    {
+      "ttft": 1178.753958999991,
+      "sources": 344.773124999989,
+      "total": 4174.424125000001,
+      "first_token_seen": true
+    },
+    {
+      "ttft": 2090.472000000005,
+      "sources": 884.0054169999974,
+      "total": 3883.949541999996,
+      "first_token_seen": true
+    },
+    {
+      "ttft": 1612.5979580000092,
+      "sources": 1612.5887919999968,
+      "total": 1612.6879580000093,
+      "first_token_seen": true
+    },
+    {
+      "ttft": 343.0203749999947,
+      "sources": 342.9375829999941,
+      "total": 343.0321660000004,
+      "first_token_seen": true
+    }
+  ]
+}

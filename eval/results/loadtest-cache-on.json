@@ -1,0 +1,82 @@
+{
+  "name": "cache-on",
+  "users": 10,
+  "seconds": 90,
+  "answer_cache": true,
+  "wall_s": 90.3,
+  "hardware": {
+    "cpu": "Apple M5",
+    "cores": 10,
+    "load_avg_1m_at_start": 7.2,
+    "os": "macOS-27.2.1-arm64-arm-64bit",
+    "note": "shared with Docker containers (Opik, Supabase) and other jobs"
+  },
+  "model": "stub-cloud (150 ms first token, 8 ms/token; no real LLM)",
+  "answers": 648,
+  "cache_hits": 507,
+  "cache_hit_rate": 0.782,
+  "model_calls": 142.0,
+  "model_calls_per_1000_answers": 219.1,
+  "errors": 0,
+  "latency": {
+    "login": {
+      "requests": 10,
+      "failures": 0,
+      "p50_ms": 51.0,
+      "p95_ms": 64.0,
+      "p99_ms": 64.0,
+      "avg_ms": 52.3,
+      "rps": 0.11
+    },
+    "stream (response headers)": {
+      "requests": 648,
+      "failures": 0,
+      "p50_ms": 8.0,
+      "p95_ms": 190.0,
+      "p99_ms": 280.0,
+      "avg_ms": 42.7,
+      "rps": 7.26
+    },
+    "total [hit]": {
+      "requests": 507,
+      "failures": 0,
+      "p50_ms": 16.0,
+      "p95_ms": 36.0,
+      "p99_ms": 86.0,
+      "avg_ms": 19.5,
+      "rps": 5.68
+    },
+    "total [miss]": {
+      "requests": 141,
+      "failures": 0,
+      "p50_ms": 420.0,
+      "p95_ms": 560.0,
+      "p99_ms": 740.0,
+      "avg_ms": 411.0,
+      "rps": 1.58
+    },
+    "ttft": {
+      "requests": 648,
+      "failures": 0,
+      "p50_ms": 8.0,
+      "p95_ms": 340.0,
+      "p99_ms": 430.0,
+      "avg_ms": 72.0,
+      "rps": 7.26
+    },
+    "Aggregated": {
+      "requests": 1954,
+      "failures": 0,
+      "p50_ms": 14.0,
+      "p95_ms": 410.0,
+      "p99_ms": 500.0,
+      "avg_ms": 73.0,
+      "rps": 21.91
+    }
+  },
+  "embedding_cache_hits": 148.0,
+  "embedding_cache_misses": 288.0,
+  "redis_timeouts_in_server_log": 0,
+  "failures": [],
+  "locust_exit": 0
+}

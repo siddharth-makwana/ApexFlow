@@ -1,0 +1,194 @@
+{
+  "summary": {
+    "name": "t0-rolling-llm-rewrite",
+    "mode": "history",
+    "n_turns": 22,
+    "first_turn_accuracy": 0.7,
+    "followup_accuracy": 0.417,
+    "n_followups": 12,
+    "mean_input_tokens_by_turn": {
+      "1": 1013.2,
+      "2": 1027.8,
+      "3": 568
+    },
+    "p50_ms": 1184
+  },
+  "turns": [
+    {
+      "conv": "mt01",
+      "turn": 1,
+      "ok": true,
+      "ms": 5571.624083,
+      "input_tokens": 1055,
+      "answer": "The SLA for Tier 2 support is stated in Document 1 as \"Response within 6 hours.\""
+    },
+    {
+      "conv": "mt01",
+      "turn": 2,
+      "ok": true,
+      "ms": 1028.572875,
+      "input_tokens": 1105,
+      "answer": "The SLA for Tier 3 support is stated in Document 1 as \"Response within 24 hours.\""
+    },
+    {
+      "conv": "mt01",
+      "turn": 3,
+      "ok": true,
+      "ms": 1040.4415,
+      "input_tokens": 1136,
+      "answer": "The SLA for Tier 1 support is stated in Document 1 as \"Response within 2 hours.\""
+    },
+    {
+      "conv": "mt02",
+      "turn": 1,
+      "ok": false,
+      "ms": 1048.358833,
+      "input_tokens": 1089,
+      "answer": "The ApexFlow PTO policy is outlined in Document 1 of their employee handbook, which states that employees must take a mandatory minimum of 15 days of paid time "
+    },
+    {
+      "conv": "mt02",
+      "turn": 2,
+      "ok": false,
+      "ms": 1437.2096249999995,
+      "input_tokens": 1153,
+      "answer": "The SLA for Tier 3 support is stated in Document 1 of the ApexFlow Customer Support Runbook as follows:\n\n* Tier 3 (Engineering / DevOps): Handles software bugs,"
+    },
+    {
+      "conv": "mt03",
+      "turn": 1,
+      "ok": false,
+      "ms": 784.329249999999,
+      "input_tokens": 990,
+      "answer": "Error 5012 (INTEGRATION_RATE_LIMIT): The downstream integration (e.g., Slack or Salesforce API) has rate-limited ApexFlow. The engine automatically retries exec"
+    },
+    {
+      "conv": "mt03",
+      "turn": 2,
+      "ok": false,
+      "ms": 2057.713207999999,
+      "input_tokens": 1130,
+      "answer": "I don't have that information in the provided documents."
+    },
+    {
+      "conv": "mt04",
+      "turn": 1,
+      "ok": true,
+      "ms": 786.0109580000021,
+      "input_tokens": 970,
+      "answer": "The database storing workflow execution run logs is MongoDB, as stated in Document 3 (ApexFlow Product Specification & API Reference): \"Logging Database: MongoD"
+    },
+    {
+      "conv": "mt04",
+      "turn": 2,
+      "ok": false,
+      "ms": 1315.0351249999978,
+      "input_tokens": 1120,
+      "answer": "The ApexFlow product stores user profiles and workflow definitions in Document 3 (ApexFlow Product Specification & API Reference): \"Logging Database: MongoDB st"
+    },
+    {
+      "conv": "mt05",
+      "turn": 1,
+      "ok": true,
+      "ms": 1195.1866250000016,
+      "input_tokens": 982,
+      "answer": "The refund policy is mentioned in Document 2 (Relevance: -9.50) of the apexflow_employee_handbook.txt as follows:\n\n* ApexFlow offers a 30-day money-back guarant"
+    },
+    {
+      "conv": "mt05",
+      "turn": 2,
+      "ok": false,
+      "ms": 408.5059170000029,
+      "input_tokens": 0,
+      "answer": "I don't have that information in the provided documents."
+    },
+    {
+      "conv": "mt05",
+      "turn": 3,
+      "ok": false,
+      "ms": 484.26979099999915,
+      "input_tokens": 0,
+      "answer": "I don't have that information in the provided documents."
+    },
+    {
+      "conv": "mt06",
+      "turn": 1,
+      "ok": true,
+      "ms": 1172.065374999999,
+      "input_tokens": 1048,
+      "answer": "The remote office stipend is $150 per month. According to Document 1 of the ApexFlow Employee Handbook, \"ApexFlow operates as a fully remote team.\" This implies"
+    },
+    {
+      "conv": "mt06",
+      "turn": 2,
+      "ok": true,
+      "ms": 1077.5424999999998,
+      "input_tokens": 1161,
+      "answer": "The wellness allowance is $50 per month, as stated in Document 4 of the ApexFlow Employee Handbook."
+    },
+    {
+      "conv": "mt07",
+      "turn": 1,
+      "ok": false,
+      "ms": 936.2248340000008,
+      "input_tokens": 974,
+      "answer": "The endpoint to trigger a workflow is `POST /api/v1/workflows`. According to Document 2, \"ApexFlow Technologies - Product Specification & API Reference\", this e"
+    },
+    {
+      "conv": "mt07",
+      "turn": 2,
+      "ok": false,
+      "ms": 1195.8278329999991,
+      "input_tokens": 1139,
+      "answer": "The endpoint to trigger a workflow is `POST /api/v1/workflows`."
+    },
+    {
+      "conv": "mt08",
+      "turn": 1,
+      "ok": true,
+      "ms": 1246.511625,
+      "input_tokens": 990,
+      "answer": "Error 4088 (PAYLOAD_TOO_LARGE) means that the trigger request payload exceeds the system limit of 5MB. This error occurs when a user attempts to send a large am"
+    },
+    {
+      "conv": "mt08",
+      "turn": 2,
+      "ok": false,
+      "ms": 1862.031625,
+      "input_tokens": 1163,
+      "answer": "Error 3004 refers to the SLA for Tier 3 support, which is a response time of within 24 hours. According to Document 1 in the Customer Support Runbook, Tier 3 su"
+    },
+    {
+      "conv": "mt09",
+      "turn": 1,
+      "ok": true,
+      "ms": 1544.2416670000014,
+      "input_tokens": 988,
+      "answer": "The company uses Confluence & Notion for technical documentation. [Document 3] provides more detailed information about ApexFlow's product specification and API"
+    },
+    {
+      "conv": "mt09",
+      "turn": 2,
+      "ok": true,
+      "ms": 1778.655041999997,
+      "input_tokens": 1164,
+      "answer": "The company uses Jira for tracking development sprints. [Document 4] (Relevance: -9.72) mentions \"Jira\" as one of the tools used for tracking development sprint"
+    },
+    {
+      "conv": "mt10",
+      "turn": 1,
+      "ok": true,
+      "ms": 760.317624999999,
+      "input_tokens": 1046,
+      "answer": "The core collaboration hours are 10:00 AM to 3:00 PM Eastern Standard Time (EST). [Document 1] explicitly states this as \"Core Collaboration Hours\"."
+    },
+    {
+      "conv": "mt10",
+      "turn": 2,
+      "ok": true,
+      "ms": 1548.749333,
+      "input_tokens": 1143,
+      "answer": "The core collaboration hours are documented as 10:00 AM to 3:00 PM Eastern Standard Time (EST). [Document 1] explicitly states this in the \"Remote Work Policy\" "
+    }
+  ]
+}

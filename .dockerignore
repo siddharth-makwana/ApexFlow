@@ -1,0 +1,16 @@
+.git
+.github
+.venv
+**/node_modules
+frontend/dist
+chroma_db
+logs
+uploads
+data
+eval/results
+**/__pycache__
+.env
+.env.*
+tests
+docs
+*.sqlite3

@@ -1,0 +1,46 @@
+{
+  "database": "real MongoDB (MONGO_URI)",
+  "signin": {
+    "wrong_password_status": 401,
+    "me_status": 200,
+    "me_is_tester1": true,
+    "refresh_rotation_status": 200,
+    "replayed_refresh_status": 401,
+    "auth_me_avg_ms_over_20": 2.1
+  },
+  "tool_question": {
+    "status": 200,
+    "role_in_mongo": "Customer Success Lead",
+    "answer_contains_role": true,
+    "tool_calls": [
+      {
+        "tool": "team_profile",
+        "status": "ok"
+      },
+      {
+        "tool": "team_insights",
+        "status": "ok"
+      }
+    ]
+  },
+  "summary": {
+    "stored_in_mongo": true,
+    "turns_stored": 4,
+    "folded": 2
+  },
+  "after_restart": {
+    "status": 200,
+    "memory": {
+      "facts_used": 0,
+      "has_summary": true,
+      "history_chars": 247,
+      "mode": "rolling",
+      "recent_turns": 0,
+      "turns_seen": 4
+    }
+  },
+  "other_user_same_session": {
+    "status": 404
+  },
+  "session_owner_survived_restart": true
+}
