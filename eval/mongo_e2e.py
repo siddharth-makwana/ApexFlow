@@ -39,7 +39,7 @@ def users() -> list:
 
 def start(env_extra: dict, tmp: Path) -> subprocess.Popen:
     env = {**os.environ, **env_extra, "PYTHONPATH": str(ROOT), "AUTH_REQUIRED": "true", "COOKIE_SECURE": "false", "PUBLIC_DEMO": "false",
-           "MODELS_CONFIG": str(ROOT / "rag_system/models.public.yaml"), "VECTOR_PERSIST_DIRECTORY": str(tmp / "chroma"),
+           "MODELS_CONFIG": os.environ.get("E2E_MODELS", str(ROOT / "rag_system/models.yaml")),  # summaries always run on the LOCAL model, "VECTOR_PERSIST_DIRECTORY": str(tmp / "chroma"),
            "LOG_DIR": str(tmp / "logs"), "UPLOAD_FOLDER": str(tmp / "up"), "LOG_LEVEL": "WARNING", "TOKENIZERS_PARALLELISM": "false",
            "MEMORY_HISTORY_BUDGET": "60", "REDIS_URL": "", "EMBEDDED_REDIS": "0", "ENABLE_RATE_LIMIT": "false"}
     p = subprocess.Popen([PY, "-m", "gunicorn", "rag_system.server:app", "-k", "gthread", "-w", "1", "--threads", "8", "-b", f"127.0.0.1:{PORT}",
@@ -129,7 +129,7 @@ def main() -> None:
             server = start({"SEED_USERS": spec, "JWT_SECRET": secrets.token_urlsafe(48)}, tmp)
             s = login(t1e, t1p)  # a new JWT secret: this proves accounts come from MongoDB, not the process
             r = chat(s, "Remind me what we were just discussing.", sid)
-            mem = (r.json().get("result", {}).get("metadata", {}) or {}).get("memory", {}) if r.ok else {}
+            mem = (r.json().get("result", {}) or {}).get("memory", {}) if r.ok else {}
             OUT["after_restart"] = {"status": r.status_code, "memory": mem}
             other = login(t2e, t2p)
             o = chat(other, "What did the other user ask?", sid)

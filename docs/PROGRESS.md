@@ -700,11 +700,18 @@ Asked for: Flask talks to MongoDB directly (pymongo, `MONGO_URI` in `.env`), Exp
 - Privacy note: session messages and summaries now sit in your Atlas cluster, including those from Private-mode chats; Private mode still keeps the *model* local.
 - Tests: 277 Python pass with no database (mongomock); new `tests/test_mongo_tools.py`, `tests/test_mongo_state.py` (restart = two service instances on one DB).
 
-**Live check against Atlas**
-- Connected once with the supplied cluster (network and IP allow-list fine): `rag_db` already held `teammembers` 4, `investments` 100, `sectors` 5, `consultations` 150,
-  so nothing was seeded or written. Minutes later Atlas answered `OperationFailure` (authentication) to the same unchanged `.env`, so the real-database run of
-  `eval/mongo_e2e.py` (sign-in, tool question, summary surviving a restart, other user refused) has **not completed**. Offline smoke with the fake DB passed sign-in
-  (wrong password 401, refresh rotation 200, replayed refresh 401) and the tool question (Groq called `team_profile`, `team_insights`, status ok, answer contained the
-  role stored in the database). Restart survival is proven only by the unit tests so far.
-- The Atlas password was pasted in chat, so it sits in this conversation's transcript: rotate it in Atlas once the checks are done.
-- `rag-mongodb` (old local container) was not touched.
+**Live check against Atlas (passed, `eval/mongo_e2e.py`, result in `eval/results/mongo-e2e.json`)**
+- The first Atlas password was refused for a while (an auth error on an unchanged `.env`); after the user re-entered it, everything below ran on the real cluster
+  (free M0, db `rag_db`, which already held the 4 tool collections: team 4, clients 100, sectors 5, consultations 150, so nothing was seeded).
+- Sign-in as a seeded test account: wrong password 401, `/auth/me` 200, refresh rotation 200, replayed refresh token 401.
+- Tool question ("Who is Marcus Vance..."): Groq called `team_profile` and `team_insights` (both ok) and the answer contained the role stored in MongoDB.
+- Summary: after 4 turns with a tiny history budget, `chat_memory` held a summary (2 turns folded). The server was restarted with a NEW JWT secret and logged in
+  again (accounts come from MongoDB). The follow-up on the same session reported `has_summary: true`, `turns_seen: 4`. A second test user on the same session id got 404
+  (owner survived the restart).
+- `/auth/me` averaged 2.1 ms over 20 calls with the 5 s user cache (Atlas round trips are hidden by it; uncached cost not measured).
+- Finding (older than this change): summaries always run on the LOCAL model, so the public cloud-only config (`models.public.yaml`) can never fold a summary
+  ("Private mode is on" error, logged). The e2e therefore uses `models.yaml`. Worth fixing if the public demo should have rolling summaries.
+- Left behind in Atlas by the test runs: 3 test accounts (`auth_users`), their sessions/summaries (`chat_sessions`, `chat_memory`). Harmless, test-only.
+- Not re-run on this change: the Docker voice smoke (`eval/voice_docker_smoke.py` does not pass `MONGO_URI` into the container yet) and the load test (uses `memory://`).
+- The Atlas password was pasted in chat, so it sits in this conversation's transcript: rotate it in Atlas.
+- `rag-mongodb` (old local container) was not touched; waiting for the user's decision.
