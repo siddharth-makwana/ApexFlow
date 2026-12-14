@@ -1,4 +1,4 @@
-# Resume bullets for Steps 1-4: every bracket filled from a measurement, or marked
+# Resume bullets for Steps 1-6 and the MongoDB change: every bracket filled from a measurement, or marked
 
 Source of each number: `docs/PROGRESS.md` and the file named in brackets. Test users are always **Claude-simulated** (LLM-drafted), never "users".
 Machine for all timings: Apple M5 Mac, shared with Docker containers (loaded). Nothing is invented; "NOT MEASURED" means do not write a number.
@@ -47,7 +47,7 @@ Plan bullet: *Hardened and deployed ApexFlow with JWT auth and role-based docume
 | bracket | value | evidence |
 |---|---|---|
 | "deployed" | **NOT DONE. Docker image and compose only; nothing is hosted publicly** (Hugging Face Docker Spaces are paid for this account; deployment was put on hold by the user). Say "containerised", not "deployed" | PROGRESS, Hosting update |
-| JWT auth, role-based access | built and tested: 31 auth tests, 14 document-access tests (they fail without the Chroma filter) | `tests/test_auth.py`, `test_access_control.py` |
+| JWT auth, role-based access | built and tested (accounts later moved from SQLite to MongoDB, see "MongoDB data layer"; the load/abuse numbers below were measured BEFORE that move and have not been re-run): 31 auth tests, 14 document-access tests (they fail without the Chroma filter) | `tests/test_auth.py`, `test_access_control.py` |
 | [N] concurrent users | **10** concurrent Claude-simulated users (Locust), 90 s, one gunicorn worker, **stub LLM** (150 ms first token + 8 ms/token). No larger N was run | `eval/results/loadtest-cache-on.json` |
 | [X] ms p95 | at 10 users, stub LLM: **time to first token p95 340 ms**; whole answer **p95 36 ms on a cache hit, 560 ms on a miss**; 0 errors in 648 answers. These measure our layers (auth, limits, cache, retrieval, rerank), not a real model | same file |
 | [Y]% served by cache | **78.2%** of all answers (507 of 648) on a synthetic mix (60% from 8 popular questions, 25% long tail, 15% never-seen variants). The hit rate on *repeated* questions specifically was not logged separately, so do not call it "of repeat queries" | same file |
@@ -60,7 +60,7 @@ Plan bullet: *Hardened and deployed ApexFlow with JWT auth and role-based docume
 Honest bullet: "Added JWT auth with role-based, per-user document access (tests fail if the retrieval filter is removed), Redis rate limits that fail closed, and exact + semantic answer caching; in a 10-concurrent-simulated-user load test against a stub LLM, p95 time-to-first-token was 340 ms, 78% of answers came from cache (26x faster at p50), and model calls per 1,000 answers fell 78%; an abuse test blocked 55 of 60 burst requests. Containerised with Docker (not deployed)."
 
 ## Step 5: voice + tracing
-All speech is synthetic (macOS `say` voices, one noisy variant), not recorded people. M5 Mac, loaded. Details: PROGRESS "Step 5". Wording is deliberately not written yet.
+All speech is synthetic (macOS `say` voices, one noisy variant), not recorded people. M5 Mac, loaded. Details: PROGRESS "Step 5". Wording is in "Final bullets" at the end of this file.
 
 | item | measured value | evidence |
 |---|---|---|
@@ -75,3 +75,35 @@ All speech is synthetic (macOS `say` voices, one noisy variant), not recorded pe
 | Voice tracing | 138 `voice_turn` traces in Opik with spans vad, stt, rag, first_token, tts_first_chunk (+ barge_in), model/retrieval spans nested under rag | `voice-traces.json` |
 | Inside Docker | auth on, ticket 401 without login, spoken answer 2,578 ms after end of speech on the cold first call (1,853 ms on the re-run), re-used ticket refused, and the voice turn appeared in Opik as a trace with 10 spans from inside the container | `voice-docker-smoke.json` |
 | Not done | recorded-human WER; browser microphone/echo test; judged eval on voice; hosted/deployed voice | |
+
+## Step 6: switchable retrieval strategies (built natively, nothing evaluated)
+EncouRAGe was assessed and **not adopted** (needs Python 3.12 and brings its own vector store and model runner that would bypass our router, auth tags and tracing). The user asked for switching only, so **no quality or latency comparison between strategies exists**: do not claim one is better.
+
+| item | value | evidence |
+|---|---|---|
+| Strategies selectable per chat | **10** ids in the dropdown: the default (hybrid + rerank, unchanged) + semantic, multi-query, decomposed (existing) + **6 new**: Base RAG, BM25, Hybrid BM25, Reranker, HyDE, Summarization | `GET /api/strategies`; `tests/test_strategies.py` |
+| Summarization strategy | **extractive** summaries (lead words + keywords, no LLM), not abstractive: do not call it LLM summarisation | `rag_system/engine.py` |
+| Safety carried over | access tags hold for all 10 strategies (test: another user's private chunk never returned); strategy is part of the answer-cache key (tested for all 6 new); voice calls take the strategy | `tests/test_strategies.py` |
+| Tests | **322 Python + 14 frontend tests pass** at the last run | pytest / `npm test` |
+| Live smoke (not an eval) | default + 6 new strategies each answered one real question over HTTP on Groq with 5-7 sources | PROGRESS, Step 6 |
+| NOT MEASURED | answer quality or recall per strategy; HyDE's extra latency and its extra model call per question; summarization index build time | |
+
+## MongoDB data layer (replaces SQLite, process memory and the Express service)
+| item | value | evidence |
+|---|---|---|
+| What moved | sign-in accounts and refresh tokens (was SQLite), chat sessions with owners, rolling summaries (was process memory) and the live-data tools (was a separate Node/Express service) now use **MongoDB Atlas (free M0)** directly from Flask via pymongo; Chroma and Redis unchanged; Express removed | `rag_system/db/`, PROGRESS "MongoDB data layer" |
+| Live end-to-end on Atlas (2026-12-14) | sign-in OK (wrong password 401, refresh rotation 200, **replayed refresh token 401**); tool question answered with the value stored in MongoDB (team_profile + team_insights, both ok); **summary stored in Atlas and still used after a server restart** (`has_summary: true`, 4 turns seen); a second user on the same session id got **404** | `eval/results/mongo-e2e.json` (a re-run of the restart phase wrote the final file; first run showed the same), `eval/mongo_e2e.py` |
+| Security fix found while porting | the Express code built a RegExp from query strings (`.*` returned every record); the Python tools escape input (tested) | `tests/test_mongo_tools.py` |
+| Auth cost | `/auth/me` averaged **2.1 ms over 20 calls** with the 5 s user cache (Atlas, same machine). Uncached Atlas round-trip time was **not measured** | `mongo-e2e.json` |
+| NOT MEASURED | load test or abuse test on the Mongo-backed build; Atlas latency per request; behaviour when Atlas is unreachable mid-run (memory fails open, auth does not) | |
+
+## Final bullets (draft; every number above, hardware = Apple M5 Mac, loaded; test users are Claude-simulated; nothing is deployed)
+ApexFlow: agentic RAG platform with local and cloud models and voice | React, Flask, MongoDB Atlas, Redis, ChromaDB, Ollama, Opik, SSE, WebSocket
+
+- Built a grounded RAG assistant over internal documents with hybrid retrieval (ChromaDB dense + BM25, cross-encoder rerank) and live-data tool calls against MongoDB Atlas, with six extra retrieval strategies (base, BM25, hybrid BM25, reranker, HyDE, summarization) switchable per chat from the UI; served through a config-driven registry of local LLaMA (Ollama) and 2 free-tier cloud models with automatic provider fallback and a private local-only mode.
+- Built a 68-case + 16-conversation evaluation set from 8 Claude-simulated personas (59 of 68 hand-verified), calibrated the LLM judge against 50 human labels (kappa 0.85), and gated CI on a deterministic retrieval check that I verified fails when retrieval breaks; answer fixes cut Opik-measured hallucination from 43% to 30%, and added optional per-step Opik tracing (off by default).
+- Shipped paced SSE streaming (first token 231 ms vs 735 ms for the full answer, local 1B) and conversation memory (follow-up accuracy 69% to 81%, 26 Claude-simulated follow-up turns); moved accounts, chat sessions and rolling summaries into MongoDB Atlas and retired a separate Express service, verified end to end that summaries and session ownership survive a restart.
+- Added JWT auth with per-user document access (tests fail if the filter is removed), fail-closed Redis rate limits and exact + semantic answer caching; in a 10-concurrent-Claude-simulated-user load test against a stub LLM, p95 time-to-first-token was 340 ms, 78% of answers came from cache and model calls per 1,000 answers fell 78% (measured before the MongoDB move, not re-run).
+- Added a full-duplex WebSocket voice mode (VAD, streaming speech-to-text, the same RAG pipeline, sentence-by-sentence TTS, barge-in) at 1,990 ms p50 / 2,391 ms p95 from end of speech to first audio (16 synthetic questions, includes a 600 ms silence rule), running on cloud models or fully local (2,716 ms p50, n=6); containerised with Docker.
+
+Do not add: Recall@5 gains (saturated at 1.000), "deployed", a fallback percentage, voice WER on real people, any claim that one strategy beats another, or a smoothness claim for the frame pacer. Check the speed claims again if the machine or models change.
