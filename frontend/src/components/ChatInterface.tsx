@@ -70,7 +70,7 @@ const STORAGE_KEYS = {
 const QUICK_PROMPTS = [
   "What is our mandatory minimum vacation policy?",
   "Explain the integration rate-limiting Error 5012 and how to troubleshoot it.",
-  "Who is the Customer Success Lead of ApexFlow and what is their personal quote?",
+  "Who is Marcus Vance and what is their role?",
   "How do support agents handle customer refund requests?",
 ];
 
@@ -1163,6 +1163,7 @@ const ChatInterface = () => {
               onRefresh={() => void handleRefreshHealth()}
               health={health}
               info={systemInfo}
+              modelName={activeModel?.display_name}
             />
           </Box>
         )}

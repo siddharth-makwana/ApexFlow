@@ -23,6 +23,7 @@ const RightPanel = ({
   onRefresh,
   health,
   info,
+  modelName,
 }: {
   prompts: string[];
   onPick: (text: string) => void;
@@ -31,6 +32,7 @@ const RightPanel = ({
   onRefresh: () => void;
   health: HealthStatus | null;
   info: SystemInfo | null;
+  modelName?: string;
 }) => {
   const [tab, setTab] = useState<"suggestions" | "run">("suggestions");
   const [offset, setOffset] = useState(0);
@@ -108,7 +110,7 @@ const RightPanel = ({
             {[
               ["Engine", health?.rag_engine_ready ? "Ready" : "Warming"],
               ["Live data (MongoDB)", health?.backend_api_available ? "Reachable" : "Unavailable"],
-              ["Model", info?.llm_model ?? "..."],
+              ["Model", modelName || info?.llm_model || "..."],
               ["Embedder", info?.embedding_model ?? "..."],
               ["Reranker", info?.rerank_model ?? "..."],
               ["API version", info?.api_version ?? "..."],

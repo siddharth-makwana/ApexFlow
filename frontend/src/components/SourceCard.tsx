@@ -9,14 +9,23 @@ interface SourceCardProps {
 }
 
 const SourceCard = ({ source, index }: SourceCardProps) => {
+  // Similarity scores are 0..1; cross-encoder rerank scores are raw logits (roughly -12..+10), so
+  // show those as a plain number instead of a meaningless percentage.
+  // A score of exactly 1 is the placeholder the server sends when a strategy does not rank (BM25 only, base RAG...).
+  const unscored = source.score === 1;
+  const isUnit = !unscored && source.score >= 0 && source.score <= 1;
+  const scoreText = unscored ? "unranked" : isUnit ? `${Math.round(source.score * 100)}%` : `score ${source.score.toFixed(1)}`;
+  const scoreLabel = unscored ? "Keyword/vector match" : isUnit
+    ? source.score >= 0.8 ? "High" : source.score >= 0.6 ? "Medium" : "Low"
+    : "Reranked";
   const getScoreColor = (score: number) => {
-    if (score >= 0.8) return "success";
-    if (score >= 0.6) return "warning";
+    if (unscored) return "default";
+    const good = isUnit ? 0.8 : 0;
+    const ok = isUnit ? 0.6 : -6;
+    if (score >= good) return "success";
+    if (score >= ok) return "warning";
     return "default";
   };
-
-  const scoreLabel =
-    source.score >= 0.8 ? "High" : source.score >= 0.6 ? "Medium" : "Low";
   const isLink =
     source.source.startsWith("http://") || source.source.startsWith("https://");
 
@@ -73,7 +82,7 @@ const SourceCard = ({ source, index }: SourceCardProps) => {
         )}
         <Chip
           size="small"
-          label={`${Math.round(source.score * 100)}%`}
+          label={scoreText}
           color={getScoreColor(source.score)}
           sx={{ fontWeight: 600 }}
         />
