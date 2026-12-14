@@ -1,5 +1,6 @@
+import { AuthContext } from "./shell/authContext";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { Alert, Box, Button, Chip, CircularProgress, Paper, Stack, TextField, Typography } from "@mui/material";
+import { Alert, Box, Button, CircularProgress, Paper, Stack, TextField, Typography } from "@mui/material";
 import {
   AUTH_REQUIRED_EVENT,
   currentSession,
@@ -90,21 +91,17 @@ const AuthGate = ({ children }: { children: ReactNode }) => {
   }
 
   return (
-    <>
-      {state.kind === "signed-in" && (
-        <Box sx={{ position: "fixed", top: 8, right: 12, zIndex: 2000 }}>
-          <Chip
-            size="small"
-            label={`${state.user.email} (${state.user.role}) · Sign out`}
-            onClick={async () => {
-              await signOut();
-              setState({ kind: "signed-out" });
-            }}
-          />
-        </Box>
-      )}
+    <AuthContext.Provider
+      value={{
+        user: state.kind === "signed-in" ? state.user : null,
+        signOut: async () => {
+          await signOut();
+          setState({ kind: "signed-out" });
+        },
+      }}
+    >
       {children}
-    </>
+    </AuthContext.Provider>
   );
 };
 

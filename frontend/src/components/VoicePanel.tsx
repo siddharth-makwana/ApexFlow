@@ -53,8 +53,8 @@ export default function VoicePanel({ privateMode, strategy }: { privateMode: boo
 
   const active = state !== "idle" && state !== "error";
   return (
-    <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
-      <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap">
+    <Paper variant="outlined" sx={{ p: 1.5, mb: 2, borderRadius: "14px", bgcolor: "var(--panel)" }}>
+      <Stack direction="column" spacing={1.25} alignItems="stretch">
         <Button
           variant={active ? "outlined" : "contained"}
           color={active ? "error" : "primary"}
@@ -63,9 +63,9 @@ export default function VoicePanel({ privateMode, strategy }: { privateMode: boo
         >
           {active ? "End call" : "Start voice call"}
         </Button>
-        <Chip label={LABEL[state]} color={state === "listening" ? "success" : "default"} size="small" />
+        <Chip label={LABEL[state]} color={state === "listening" ? "success" : "default"} size="small" sx={{ alignSelf: "flex-start" }} />
         {!active && (
-          <Select size="small" value={privateMode ? "local-whisper" : stt} disabled={privateMode} onChange={(e) => setStt(e.target.value)}>
+          <Select size="small" fullWidth value={privateMode ? "local-whisper" : stt} disabled={privateMode} onChange={(e) => setStt(e.target.value)}>
             <MenuItem value="local-whisper">Speech-to-text: on this machine</MenuItem>
             <MenuItem value="groq-whisper">Speech-to-text: Groq (cloud)</MenuItem>
           </Select>

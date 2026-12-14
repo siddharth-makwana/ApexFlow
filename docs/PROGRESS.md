@@ -744,3 +744,15 @@ path, and it was already part of the answer-cache key); this step added strategi
   switching per request through `/api/chat`, default unchanged, cache key per strategy, voice picks a strategy. 322 Python + 14 frontend tests pass, tsc clean.
 - Live smoke (not an evaluation): all seven strategies (default + six new) answered a question over HTTP with 5-7 sources each on Groq; one call hit the 10/min
   cloud rate limit and passed on retry. No quality comparison was made and none is claimed.
+
+## New chat UI (2026-12-14)
+The chat screen was rebuilt to a layout the user pointed at (a third-party chat app: icon rail, chat list, centre composer, right suggestions panel). Layout and
+style only; ApexFlow name, mark, wording and colours are our own (no assets or copy taken). All logic in `ChatInterface.tsx` (streaming, sessions, upload, voice, auth,
+strategy/model state) is unchanged; only the rendered markup moved into `frontend/src/components/shell/`.
+- Left: icon rail (Chats, Models, Tools, Voice) + a panel per tab. Chats = search, counts, list, delete, New chat. Models = model, retrieval strategy, Private mode, smooth
+  streaming, transport. Tools = the MongoDB-backed tools. Voice = the call panel. Account menu with Sign out at the bottom of the rail (the old floating chip is gone).
+- Centre: empty state, messages, and a composer (upload, voice, strategy picker, model picker, send/stop) with a status line. Right: Suggestions (starter questions, topics)
+  and Run (latest tool calls, runtime info, refresh). Top bar: sidebar toggles, title, copy latest answer, connection dot, light/dark switch (remembered in the browser).
+- Chat titles are the first question, stored only in this browser (`rag.ui.titles`); the server keeps no titles, so older chats show "Chat <id>" until opened.
+- Below 900 px the side panels are hidden (not redesigned for phones). Not done: agents tab (we have no agents), a landing page.
+- Checked in a browser at 1440x860 in light and dark: empty state, a real question and answer with source cards, Models and Voice panels. tsc clean, 14 frontend tests pass.

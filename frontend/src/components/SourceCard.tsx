@@ -27,8 +27,7 @@ const SourceCard = ({ source, index }: SourceCardProps) => {
         p: 1.5,
         borderRadius: 2,
         borderColor: "var(--outline)",
-        background:
-          "linear-gradient(180deg, rgba(255,255,255,0.78), rgba(255,255,255,0.94))",
+        background: "var(--panel-2)",
       }}
     >
       <Box

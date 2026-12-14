@@ -51,13 +51,8 @@ const Message = ({ message, compact = false }: MessageProps) => {
           p: compact ? 1.5 : 2,
           borderRadius: 3,
           border: "1px solid",
-          borderColor: isUser ? "rgba(11, 95, 255, 0.28)" : "var(--outline)",
-          background: isUser
-            ? "linear-gradient(145deg, rgba(11,95,255,0.12), rgba(11,95,255,0.04))"
-            : isSystem
-              ? "linear-gradient(145deg, rgba(243, 152, 73, 0.20), rgba(243,152,73,0.08))"
-              : "rgba(255,255,255,0.78)",
-          backdropFilter: "blur(4px)",
+          borderColor: isUser ? "var(--accent-soft)" : "var(--outline)",
+          background: isUser ? "var(--accent-soft)" : isSystem ? "var(--panel-2)" : "var(--panel)",
         }}
       >
         <Box
