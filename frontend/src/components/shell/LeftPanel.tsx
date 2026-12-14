@@ -216,7 +216,7 @@ const LeftPanel = (p: LeftPanelProps) => {
       </Box>
     );
   } else {
-    body = <Box sx={{ overflowY: "auto", minHeight: 0 }}>{p.voice}</Box>;
+    body = <Box sx={{ overflowY: "auto", overflowX: "hidden", minHeight: 0 }}>{p.voice}</Box>;
   }
 
   return (
