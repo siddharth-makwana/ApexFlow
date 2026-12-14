@@ -1,13 +1,25 @@
 {
   "image": "apexflow:voice",
   "auth_required": true,
-  "ready_after_s": 7,
+  "ready_after_s": 8,
   "ticket_without_login_status": 401,
   "login_status": 200,
-  "first_audio_after_end_of_speech_ms": 2578,
+  "first_audio_after_end_of_speech_ms": 1853,
   "transcript": "What are Apex Flow's core collaboration hours?",
-  "spoken": "Core hours. 10 a.m. to 3 p.m. EST.",
+  "spoken": "The core collaboration hours are 10 a.m. to 3 p.m. Eastern Standard Time.",
   "turn_end": true,
   "reused_ticket": "bad_ticket",
-  "new_voice_traces_in_opik": "NOT CHECKED (Opik query failed)"
+  "new_voice_traces_in_opik": 1,
+  "span_names": [
+    "first_token",
+    "llm_call",
+    "memory",
+    "prompt_gate",
+    "rag",
+    "rerank",
+    "retrieval",
+    "stt",
+    "tts_first_chunk",
+    "vad"
+  ]
 }

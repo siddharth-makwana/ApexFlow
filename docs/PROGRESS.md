@@ -662,13 +662,14 @@ config gave p50 2,050 ms (noise between runs is about 60 ms).
 ### 5e. Docker (image `apexflow:voice`, 3.28 GB vs 2.51 GB before; Piper voice and Whisper base.en baked in)
 `eval/voice_docker_smoke.py`: auth ON, ticket without login **401**, login 200, one spoken question answered with audio **2,578 ms** after
 end of speech (cold, first call in the container), spoken text correct ("10 a.m. to 3 p.m. EST"), re-used ticket refused. Compose passes
-`VOICE_ENABLED`, `OPIK_ENABLED`, `OPIK_URL` (default `host.docker.internal:5173`). **Opik traces from inside the container: NOT verified**
-(see incident).
+`VOICE_ENABLED`, `OPIK_ENABLED`, `OPIK_URL` (default `host.docker.internal:5173`). **Opik traces from inside the container: verified** after the
+ClickHouse restart (see incident): re-run gave first audio 1,853 ms after end of speech, and one new `voice_turn` trace in Opik with spans
+vad, stt, rag, first_token, llm_call, retrieval, rerank, memory, prompt_gate, tts_first_chunk.
 
 ### Incidents / honesty notes
 - ClickHouse (Opik) was OOM-killed (exit 137) again while the Docker image was building. I started it again (no container was stopped by me);
   it came up "healthy" but with no network endpoint, so Opik's backend cannot reach it (queries return 500). Fixing it needs a restart of
-  that container, which I did not do without the user's yes. Earlier traces (181) were already read back before this happened.
+  that container; I restarted only it after the user's yes, the backend went healthy again and all 181 earlier traces were still there.
 - A shell command of mine printed the seeded test accounts' passwords (comment lines in `~/.apexflow-demo-users.env`). They are local test
   accounts only; re-run `scripts/seed_users.py` if they should be rotated.
 - `pip install` of Opik pulled `openai` 2.x / `tokenizers` 0.22, which broke repo pins; repaired (`openai<2`, `tokenizers<0.22`);
