@@ -1535,7 +1535,7 @@ const ChatInterface = () => {
         }}
       >
         <Container maxWidth="xl" sx={{ py: 1.5 }}>
-          {voiceOpen && <VoicePanel privateMode={privateMode} />}
+          {voiceOpen && <VoicePanel privateMode={privateMode} strategy={strategy} />}
           <Stack
             direction={{ xs: "column", md: "row" }}
             spacing={1}

@@ -19,7 +19,7 @@ const LABEL: Record<VoiceState, string> = {
   error: "Error",
 };
 
-export default function VoicePanel({ privateMode }: { privateMode: boolean }) {
+export default function VoicePanel({ privateMode, strategy }: { privateMode: boolean; strategy?: string }) {
   const [state, setState] = useState<VoiceState>("idle");
   const [lines, setLines] = useState<Line[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -48,7 +48,7 @@ export default function VoicePanel({ privateMode }: { privateMode: boolean }) {
       onTurnEnd: setLast,
       onError: (code, message) => setError(message ? `${code}: ${message}` : code),
     });
-    await client.current.start({ stt: privateMode ? undefined : stt, privateMode });
+    await client.current.start({ stt: privateMode ? undefined : stt, privateMode, strategy });
   };
 
   const active = state !== "idle" && state !== "error";

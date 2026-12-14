@@ -27,7 +27,7 @@ from rag_system.llm.langchain_adapter import (
     reset_request_context,
     set_request_context,
 )
-from rag_system.models import RetrievalStrategy, STRATEGY_DESCRIPTIONS
+from rag_system.models import RetrievalStrategy, STRATEGY_DESCRIPTIONS, STRATEGY_LABELS
 from rag_system.storage import InMemorySessionStore, MongoSessionStore, ResponseCache
 
 
@@ -709,11 +709,12 @@ class ChatService:
 
     def get_strategies(self) -> Dict[str, Any]:
         items = []
-        for strategy in RetrievalStrategy:
+        default = RetrievalStrategy.from_value(None)  # the current pipeline goes first in the dropdown
+        for strategy in sorted(RetrievalStrategy, key=lambda x: x is not default):
             items.append(
                 {
                     "id": strategy.value,
-                    "name": strategy.value.replace("_", " ").title(),
+                    "name": STRATEGY_LABELS.get(strategy, strategy.value.replace("_", " ").title()),
                     "description": STRATEGY_DESCRIPTIONS[strategy],
                 }
             )

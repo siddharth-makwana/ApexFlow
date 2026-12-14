@@ -21,7 +21,7 @@ class FakeEngine:
         self.memory = SimpleNamespace(has_history=lambda s: False)
 
     def query(self, q, strategy=None, session_id=None, user_id=None, **kw):
-        self.calls.append({"q": q, "session_id": session_id, "user_id": user_id, **kw})
+        self.calls.append({"q": q, "strategy": strategy, "session_id": session_id, "user_id": user_id, **kw})
         return {"response": f"answer to {q}", "sources": [], "metadata": {}, "api_chain_trace": []}
 
     def forget_session(self, session_id):

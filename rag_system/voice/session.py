@@ -4,7 +4,7 @@ whole pipeline is testable without a socket.
 Wire protocol (one WebSocket per call)
   client -> server  binary: 16 kHz mono 16-bit little-endian PCM, any chunk size (buffered into 32 ms frames)
                     text:   {"type":"barge_in"} (the user started talking over the answer: stop now)
-                            {"type":"config","stt":"local-whisper|groq-whisper","private":bool}  (only before the first audio)
+                            {"type":"config","stt":"local-whisper|groq-whisper","private":bool,"strategy":"hybrid|base|bm25|..."}  (only before the first audio)
                             {"type":"end"}
   server -> client  text:   ready, speech_start, thinking, transcript, sentence, turn_end (with latency marks), barge_in_ack, error
                     binary: 8-byte header (turn id uint32, sentence index uint32, big endian) + 16-bit mono PCM at `tts_rate`
@@ -46,6 +46,7 @@ class VoiceSession:
         self.user_id, self.ip, self.model, self.session_id = user_id, ip, model, session_id
         self._send_json, self._send_audio, self.clock = send_json, send_audio, clock
         self.private = False
+        self.strategy = "hybrid"  # retrieval strategy for spoken questions; the call panel can switch it
         self.stt_name: Optional[str] = None
         self.endpointer = Endpointer(prob_fn, end_silence_ms=settings.voice_end_silence_ms,
                                      max_utterance_s=settings.voice_max_utterance_seconds)
@@ -99,6 +100,8 @@ class VoiceSession:
             self.barge_in("client")
         elif kind == "config" and self.audio_received_bytes == 0:
             self.private = bool(msg.get("private", False))
+            if isinstance(msg.get("strategy"), str):
+                self.strategy = msg["strategy"][:32]  # unknown values fall back to the default inside ChatService
             if isinstance(msg.get("model"), str):
                 self.model = msg["model"][:64]  # validated against the registry when the turn runs
             name = msg.get("stt")
@@ -229,7 +232,7 @@ class VoiceSession:
                     raise _Fail("rate", verdict.message or "rate limited")
             marks["rag_start"] = clock()
             try:
-                events = self.chat.stream_chat(clean, "hybrid", self.session_id, self.model, self.private, self.user_id,
+                events = self.chat.stream_chat(clean, self.strategy, self.session_id, self.model, self.private, self.user_id,
                                                voice=True)
             except QuotaExceeded as exc:
                 raise _Fail("quota", exc.verdict.message) from exc

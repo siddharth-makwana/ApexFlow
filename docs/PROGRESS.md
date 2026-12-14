@@ -715,3 +715,32 @@ Asked for: Flask talks to MongoDB directly (pymongo, `MONGO_URI` in `.env`), Exp
 - Not re-run on this change: the Docker voice smoke (`eval/voice_docker_smoke.py` does not pass `MONGO_URI` into the container yet) and the load test (uses `memory://`).
 - The Atlas password was pasted in chat, so it sits in this conversation's transcript: rotate it in Atlas.
 - `rag-mongodb` (old local container) was not touched; waiting for the user's decision.
+
+## Step 6: switchable RAG strategies (2026-12-14), built natively, no evaluation
+**EncouRAGe was not adopted** (findings reported to the user first, who approved the native route). Apache-2.0, Python >= 3.12 (we run 3.9 locally and 3.11 in
+Docker), no vLLM or GPU strictly needed (its runners accept any OpenAI-compatible `base_url`), but it builds its own in-memory Chroma and re-embeds all documents
+whenever a RAG object is built, calls the model through its own runner (bypassing our router, fallbacks, Private mode, streaming, guardrails and tracing) and is
+batch-evaluation oriented with heavy dependencies (mlflow, qdrant, bert-score ...). Not verified: whether Groq/Gemini/Ollama accept its vLLM-style request fields.
+
+**What exists now** (`rag_system/engine.py`, `rag_system/models.py`): the dropdown and `strategy` field already existed (`/api/strategies`, `strategy` on every chat
+path, and it was already part of the answer-cache key); this step added strategies and made rerank a per-strategy rule.
+| id | what it does | rerank |
+|---|---|---|
+| `hybrid` (DEFAULT, "current pipeline") | semantic + BM25 fusion | per `ENABLE_RERANKING`, as before |
+| `semantic`, `multi_query`, `decomposed` | unchanged | per `ENABLE_RERANKING`, as before |
+| `base` | vector search only | no |
+| `bm25` | keyword search only | no |
+| `hybrid_bm25` | semantic + BM25 fusion | no |
+| `reranker` | vector search over 3x top_k, cross-encoder rerank | yes |
+| `hyde` | the model drafts a hypothetical answer (through our router), search with question + draft; falls back to the question if the draft fails | no |
+| `summarization` | searches an in-memory index of extractive summaries (lead words + keywords, no LLM, deterministic), answers from the ORIGINAL chunks | no |
+- Summaries are extractive on purpose: one LLM call per chunk would burn the free quota (cloud) or take minutes (local 3B). It is not LLM-abstractive summarisation.
+- HyDE adds one extra model call per question (counts against the same free tiers); other strategies add none.
+- Access tags apply to every strategy: dense and summary searches filter by owner inside Chroma, BM25 uses the per-user index. Cache key already contained the strategy
+  (a different strategy never reuses another's cached answer; tested for all six new ones). Unknown strategy values fall back to the default.
+- UI: the existing dropdown now shows readable names, default first; voice calls take the strategy from the chat panel (`config` message), default `hybrid`.
+- Tests (`tests/test_strategies.py`): every strategy returns cited documents and a prompt with `[Document 1]`; access tags hold for all 10; BM25 keyword-only, no rerank
+  call for the non-rerank strategies, reranker trims to top_k, summaries never leak into the prompt, summary index follows new documents, HyDE draft and fallback,
+  switching per request through `/api/chat`, default unchanged, cache key per strategy, voice picks a strategy. 322 Python + 14 frontend tests pass, tsc clean.
+- Live smoke (not an evaluation): all seven strategies (default + six new) answered a question over HTTP with 5-7 sources each on Groq; one call hit the 10/min
+  cloud rate limit and passed on retry. No quality comparison was made and none is claimed.

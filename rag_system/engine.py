@@ -32,7 +32,7 @@ from rag_system.memory import (
     MemoryContext, MemoryService, concat_followup, needs_rewrite, rewrite_followup,
 )
 from rag_system.memory.facts import FactStore
-from rag_system.models import RetrievalResult, RetrievalStrategy
+from rag_system.models import STRATEGY_RERANK, RetrievalResult, RetrievalStrategy
 from rag_system.profiling import stage
 from rag_system.services.agentic_orchestrator import AgenticApiOrchestrator
 
@@ -627,12 +627,25 @@ Return one sub-query per line."""
                 documents = self._multi_query_retrieval(query, scope)
             elif strategy == RetrievalStrategy.DECOMPOSED:
                 documents = self._decomposed_retrieval(query, scope)
+            elif strategy == RetrievalStrategy.BASE:
+                documents = self._semantic_retrieval(query, scope)
+            elif strategy == RetrievalStrategy.BM25:
+                documents = self._bm25_retrieval(query, scope)
+            elif strategy == RetrievalStrategy.HYBRID_BM25:
+                documents = self._hybrid_retrieval(query, scope)
+            elif strategy == RetrievalStrategy.RERANKER:
+                documents = self._semantic_retrieval(query, scope, k=self.config.top_k * 3)
+            elif strategy == RetrievalStrategy.HYDE:
+                documents = self._hyde_retrieval(query, scope)
+            elif strategy == RetrievalStrategy.SUMMARIZATION:
+                documents = self._summary_retrieval(query, scope)
             else:
                 documents = self._semantic_retrieval(query, scope)
             h_ret.set(candidates=len(documents),
                       sources=[d.metadata.get("source", "?") for d in documents[:8]])
 
-        if self.config.enable_reranking and documents:
+        rerank = STRATEGY_RERANK.get(strategy, self.config.enable_reranking)
+        if rerank and documents:
             with stage("rerank") as h_rr:
                 documents, scores = self._rerank_documents(query, documents)
                 h_rr.set(candidates=len(documents), top_scores=[round(float(x), 2) for x in list(scores)[:5]],
@@ -653,8 +666,8 @@ Return one sub-query per line."""
             return list(retriever.invoke(query))
         return list(retriever.get_relevant_documents(query))
 
-    def _dense_retriever(self, scope: Optional[str]):
-        kwargs: Dict[str, Any] = {"k": self.config.top_k}
+    def _dense_retriever(self, scope: Optional[str], k: Optional[int] = None):
+        kwargs: Dict[str, Any] = {"k": k or self.config.top_k}
         if scope is not None:  # filtered inside Chroma, so a private chunk is never even a candidate
             kwargs["filter"] = {"owner": {"$in": [PUBLIC_OWNER, scope]}}
         return self.vector_store.as_retriever(search_kwargs=kwargs)
@@ -677,10 +690,81 @@ Return one sub-query per line."""
             self._scoped_bm25[key] = (self.index_version, retriever)
             return retriever
 
-    def _semantic_retrieval(self, query: str, scope: Optional[str] = None) -> List[Document]:
+    def _semantic_retrieval(self, query: str, scope: Optional[str] = None, k: Optional[int] = None) -> List[Document]:
         if not self.vector_store:
             return []
-        return self._retrieve_with(self._dense_retriever(scope), query)
+        return self._retrieve_with(self._dense_retriever(scope, k), query)
+
+    def _bm25_retrieval(self, query: str, scope: Optional[str] = None) -> List[Document]:
+        """Keyword search only. Scoped users get a BM25 index over just the chunks they may see."""
+        if scope is None:
+            retriever = self.bm25_retriever
+        else:
+            retriever = self._scoped_bm25_retriever(scope)
+        if retriever is None:  # no keyword index (hybrid search disabled): fall back to vectors
+            return self._semantic_retrieval(query, scope)
+        return self._retrieve_with(retriever, query)
+
+    def _hyde_draft(self, query: str) -> str:
+        """The hypothetical answer HyDE searches with. Goes through the same model router as every answer (Private mode,
+        fallbacks and the cloud budget apply); returns "" on any failure so retrieval falls back to the question."""
+        template = """Write a short passage (2-3 sentences) that would directly answer the question, as if quoted from the
+company's own documentation. Do not say you are unsure. Output only the passage.
+
+Question: {query}"""
+        try:
+            chain = LLMChain(llm=self.llm, prompt=PromptTemplate(template=template, input_variables=["query"]))
+            return (self._chain_invoke_text(chain, {"query": query}) or "").strip()[:800]
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("HyDE draft failed, searching with the question: {}", type(exc).__name__)
+            return ""
+
+    def _hyde_retrieval(self, query: str, scope: Optional[str] = None) -> List[Document]:
+        """HyDE: search with a hypothetical answer (plus the question) instead of the question alone."""
+        draft = self._hyde_draft(query)
+        return self._semantic_retrieval(f"{query}\n{draft}" if draft else query, scope)
+
+    # -- summarization strategy: a search index over short extractive summaries, answers come from the original chunks
+    @staticmethod
+    def extractive_summary(text: str, source: str = "", max_words: int = 40) -> str:
+        """Deterministic, model-free summary: the lead words plus the chunk's most frequent content words.
+        (No LLM call per chunk: that would burn the free quota and take minutes on the local model.)"""
+        words = re.findall(r"\S+", text)
+        lead = " ".join(words[:max_words])
+        counts: Dict[str, int] = {}
+        for w in re.findall(r"[A-Za-z][A-Za-z\-]{4,}", text.lower()):
+            counts[w] = counts.get(w, 0) + 1
+        keys = [w for w, _ in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[:8]]
+        return f"{source}: {lead} | keywords: {', '.join(keys)}".strip(": ")
+
+    def _summary_store(self):
+        """In-memory Chroma over one summary per chunk, rebuilt when the corpus changes (index_version)."""
+        with self._scope_lock:
+            cached = getattr(self, "_summaries", None)
+            if cached and cached[0] == self.index_version:
+                return cached[1]
+        chunks = list(self._indexed_chunks)
+        if not chunks:
+            return None
+        docs = [Document(page_content=self.extractive_summary(c.page_content, str(c.metadata.get("source", ""))),
+                         metadata={"owner": c.metadata.get("owner", PUBLIC_OWNER), "idx": i})
+                for i, c in enumerate(chunks)]
+        store = Chroma.from_documents(docs, embedding=self.embeddings,
+                                      collection_name=f"summaries_{self.index_version}_{id(self) % 100000}")
+        with self._scope_lock:
+            self._summaries = (self.index_version, store, chunks)
+        return store
+
+    def _summary_retrieval(self, query: str, scope: Optional[str] = None) -> List[Document]:
+        store = self._summary_store()
+        if store is None:
+            return self._semantic_retrieval(query, scope)
+        kwargs: Dict[str, Any] = {"k": self.config.top_k}
+        if scope is not None:  # same access rule as every other strategy, applied before ranking
+            kwargs["filter"] = {"owner": {"$in": [PUBLIC_OWNER, scope]}}
+        hits = store.as_retriever(search_kwargs=kwargs).invoke(query)
+        chunks = self._summaries[2]
+        return [chunks[h.metadata["idx"]] for h in hits if h.metadata.get("idx") is not None and h.metadata["idx"] < len(chunks)]
 
     def _hybrid_retrieval(self, query: str, scope: Optional[str] = None) -> List[Document]:
         if scope is None:
@@ -731,7 +815,7 @@ Return one sub-query per line."""
         self, query: str, documents: List[Document]
     ) -> Tuple[List[Document], List[float]]:
         if not self.reranker or not documents:
-            return documents, [1.0] * len(documents)
+            return documents[: self.config.top_k], [1.0] * len(documents[: self.config.top_k])
 
         pairs = [[query, doc.page_content] for doc in documents]
         scores = self.reranker.predict(pairs)

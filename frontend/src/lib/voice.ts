@@ -29,6 +29,7 @@ export interface VoiceHandlers {
 export interface VoiceOptions {
   stt?: string;
   privateMode?: boolean;
+  strategy?: string;
 }
 
 function wsUrl(ticket: string): string {
@@ -95,7 +96,7 @@ export class VoiceClient {
             const msg = JSON.parse(ev.data);
             if (msg.type === "ready") {
               this.ttsRate = msg.tts_rate ?? 22050;
-              if (opts.stt || opts.privateMode) ws.send(JSON.stringify({ type: "config", stt: opts.stt, private: !!opts.privateMode }));
+              if (opts.stt || opts.privateMode || opts.strategy) ws.send(JSON.stringify({ type: "config", stt: opts.stt, private: !!opts.privateMode, strategy: opts.strategy }));
               this.set("listening");
               resolve();
             } else if (this.handle(msg)) {
