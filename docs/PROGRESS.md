@@ -756,3 +756,16 @@ strategy/model state) is unchanged; only the rendered markup moved into `fronten
 - Chat titles are the first question, stored only in this browser (`rag.ui.titles`); the server keeps no titles, so older chats show "Chat <id>" until opened.
 - Below 900 px the side panels are hidden (not redesigned for phones). Not done: agents tab (we have no agents), a landing page.
 - Checked in a browser at 1440x860 in light and dark: empty state, a real question and answer with source cards, Models and Voice panels. tsc clean, 14 frontend tests pass.
+
+## README, screenshots and walkthrough video (2026-12-14)
+- README rewritten for a first-time reader: demo GIF, six screenshots, architecture diagram, two ways to run it (Docker, or native with
+  `MONGO_URI=memory://` and no Atlas), tests, and a plain "Limits" section. Removed stale claims (Python 3.10+ only, "no data leaves the
+  machine", FAISS, Hugging Face Space and proxy notes). Numbers are not repeated there; it links to `docs/RESUME_NUMBERS.md`.
+- Media in `docs/media/`: captured from a real run on a clean in-memory database (no Atlas data, sign-in off, Groq free tier, 3 questions).
+  The video is silent with on-screen captions (about 2 minutes, H.264 1280 px, 2 MB); the voice panel is shown but no microphone was used.
+- Checked by running: `docker compose config`, and the native path (`python run.py` with `memory://` answered `/readyz` and served the UI).
+  Not run: a fresh `docker compose up --build` from scratch.
+- Found while recording and fixed in the UI: source cards showed rerank logits as percentages (e.g. -1130%), unranked strategies (BM25-only,
+  base RAG) showed "100% High", the Run tab showed `llama2` as the model, and one starter question got "I don't have that information".
+- Seen but not fixed: in a single chat, a second question sometimes also repeats the answer to the first (the model answered both); a new chat per
+  question avoids it. Reloading an old chat shows the answer but not its source cards or tool calls (history stores text only).
