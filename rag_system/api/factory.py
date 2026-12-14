@@ -20,6 +20,7 @@ from rag_system.api.auth_routes import (ACCESS_COOKIE, build_auth_blueprint, ori
 from rag_system.api.net import client_ip
 from rag_system import metrics
 from rag_system.auth import AuthService, AuthStore, Identity
+from rag_system.db import connect
 from rag_system.api.schemas import ChatRequest, OpenAIChatCompletionRequest
 from rag_system.config import AppSettings, get_settings
 from rag_system.logging import configure_logging
@@ -28,7 +29,7 @@ from rag_system.limits import LimitService, QuotaExceeded, Verdict
 
 
 def create_app(settings: AppSettings | None = None, chat_service: ChatService | None = None,
-               redis_client=None, password_hasher=None, voice_registry=None, voice_vad=None) -> Tuple[Flask, SocketIO]:
+               redis_client=None, password_hasher=None, voice_registry=None, voice_vad=None, mongo_db=None) -> Tuple[Flask, SocketIO]:
     settings = settings or get_settings()
     settings.ensure_directories()
     configure_logging(settings)
@@ -53,11 +54,14 @@ def create_app(settings: AppSettings | None = None, chat_service: ChatService | 
     socketio = SocketIO(
         app, cors_allowed_origins=settings.cors_origins, async_mode="threading"
     )
-    chat_service = chat_service or ChatService(settings)
+    db = mongo_db if mongo_db is not None else connect(settings)  # None when MONGO_URI is not set
+    chat_service = chat_service or ChatService(settings, db=db)
     auth_service: AuthService | None = None
     if settings.auth_required:
+        if db is None:
+            raise RuntimeError("AUTH_REQUIRED needs MongoDB for accounts: set MONGO_URI in .env (MONGO_URI=memory:// for an offline smoke test)")
         auth_service = AuthService(
-            AuthStore(settings.auth_db_path), settings.jwt_secret,
+            AuthStore(db), settings.jwt_secret,
             access_ttl=settings.access_token_ttl_seconds, refresh_ttl=settings.refresh_token_ttl_seconds,
             hasher=password_hasher,
         )

@@ -12,7 +12,7 @@ class AppSettings(BaseSettings):
     """Runtime configuration for the RAG API service."""
 
     model_config = SettingsConfigDict(
-        env_file=".env", env_file_encoding="utf-8", case_sensitive=False
+        env_file=".env", env_file_encoding="utf-8", case_sensitive=False, extra="ignore"  # old .env files carry retired keys
     )
 
     app_name: str = "RAG AI Portfolio Support"
@@ -29,11 +29,10 @@ class AppSettings(BaseSettings):
     max_content_length_mb: int = 16
     upload_folder: str = "uploads"
 
-    backend_enabled: bool = True  # False = no Express API: documents come from backend/documents and live-data tools are off
+    mongo_uri: str = Field(default="", repr=False)  # MongoDB Atlas connection string, from .env (never commit, never log). Empty = no MongoDB (see docs/PROGRESS.md)
+    mongo_db: str = ""  # database name; empty = the one in the URI, else "rag_db"
+    mongo_timeout_ms: int = 5000
     static_dir: str = ""  # a built frontend (frontend/dist) to serve from this process; empty = API only
-    api_base_url: str = "https://rag-langchain-ai-system.onrender.com"
-    api_token: str = "token"
-    api_timeout_seconds: int = 10
     api_gateway_token: str = ""
     enable_gateway_auth: bool = False
 
@@ -139,7 +138,6 @@ class AppSettings(BaseSettings):
     jwt_secret: str = ""  # >= 32 chars when auth_required; never commit one
     access_token_ttl_seconds: int = 900
     refresh_token_ttl_seconds: int = 7 * 86400
-    auth_db_path: str = "data/auth.sqlite3"
     seed_users: str = ""  # "email:password:role;..." applied at boot (the Space's disk is ephemeral); keep it in a secret
     allow_registration: bool = False  # open sign-up is OFF: accounts come from scripts/seed_users.py
     cookie_secure: bool = False  # True behind HTTPS

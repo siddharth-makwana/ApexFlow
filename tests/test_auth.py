@@ -198,7 +198,7 @@ def test_deleting_a_user_kills_their_live_token(env):
     c = client_for(app, "alice@x.test", "alicepass-12345")
     store = app.extensions["auth_service"].store
     uid = store.get_by_email("alice@x.test").id
-    store._db.execute("DELETE FROM users WHERE id=?", (uid,))
+    store.delete_user(uid)
     assert c.get("/auth/me").status_code == 401
 
 

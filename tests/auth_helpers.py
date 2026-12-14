@@ -37,7 +37,7 @@ class FakeEngine:
 
 def make_app(tmp_path, redis_client=None, **overrides):
     cfg = dict(
-        auth_required=True, jwt_secret=SECRET, auth_db_path=":memory:", log_dir=str(tmp_path / "logs"),
+        auth_required=True, jwt_secret=SECRET, mongo_uri="memory://", log_dir=str(tmp_path / "logs"),
         upload_folder=str(tmp_path / "up"), vector_persist_directory=str(tmp_path / "chroma"),
         enable_rate_limit=False,
         seed_users="admin@x.test:adminpass-12345:admin;alice@x.test:alicepass-12345:user;bob@x.test:bobpass-123456:user",

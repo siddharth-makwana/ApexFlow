@@ -31,13 +31,13 @@ _SECRET_RX = re.compile("|".join(f"(?:{p})" for p in SECRET_SHAPES))
 _PREFIXES = ("gsk_", "AIza", "AQ.", "sk-", "eyJ", "-----BEGIN")
 _OPEN_TAIL = re.compile(r"(?:gsk_|AIza|AQ\.|sk-|eyJ)[A-Za-z0-9_\-.]*\Z|-----BEGIN[ A-Z]*\Z")
 ENV_SECRET_NAMES = ("GROQ_API_KEY", "GEMINI_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "JWT_SECRET",
-                    "API_GATEWAY_TOKEN", "METRICS_TOKEN", "SEED_USERS")
+                    "API_GATEWAY_TOKEN", "METRICS_TOKEN", "SEED_USERS", "MONGO_URI")
 
 
 def collect_literals(settings, extra: Iterable[str] = ()) -> List[str]:
     """Exact strings that must never appear in an answer: this deployment's secrets and configured canaries."""
     vals = [getattr(settings, "jwt_secret", ""), getattr(settings, "api_gateway_token", ""),
-            getattr(settings, "metrics_token", "")]
+            getattr(settings, "metrics_token", ""), getattr(settings, "mongo_uri", "")]
     vals += [os.environ.get(n, "") for n in ENV_SECRET_NAMES if n != "SEED_USERS"]
     for chunk in re.split(r"[;\n]", getattr(settings, "seed_users", "") or ""):  # passwords inside SEED_USERS
         _, _, rest = chunk.partition(":")

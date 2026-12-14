@@ -57,6 +57,9 @@ faster-whisper==1.2.1
 silero-vad==6.3
 piper-tts==1.9.1
 flask-sock==0.7.0
+
+# MongoDB (Atlas): accounts, chat summaries, tool data
+pymongo[srv]==4.18.3
 simple-websocket==1.1.0
 
 # Monitoring & Logging
