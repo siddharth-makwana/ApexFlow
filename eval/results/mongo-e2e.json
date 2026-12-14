@@ -1,0 +1,32 @@
+{
+  "database": "in-process fake (offline smoke, NOT the real database)",
+  "signin": {
+    "wrong_password_status": 401,
+    "me_status": 200,
+    "me_is_tester1": true,
+    "refresh_rotation_status": 200,
+    "replayed_refresh_status": 401,
+    "auth_me_avg_ms_over_20": 0.9
+  },
+  "tool_question": {
+    "status": 200,
+    "role_in_mongo": "Customer Success Lead",
+    "answer_contains_role": true,
+    "tool_calls": [
+      {
+        "tool": "team_profile",
+        "status": "ok"
+      },
+      {
+        "tool": "team_insights",
+        "status": "ok"
+      }
+    ]
+  },
+  "summary": {
+    "stored_in_mongo": false,
+    "turns_stored": 0,
+    "folded": null
+  },
+  "after_restart": "SKIPPED (needs a real database)"
+}

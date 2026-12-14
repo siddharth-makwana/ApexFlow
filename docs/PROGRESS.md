@@ -675,3 +675,36 @@ vad, stt, rag, first_token, llm_call, retrieval, rerank, memory, prompt_gate, tt
 - `pip install` of Opik pulled `openai` 2.x / `tokenizers` 0.22, which broke repo pins; repaired (`openai<2`, `tokenizers<0.22`);
   `pip check` still lists Opik's own `litellm` wanting the newer ones (only its LLM-judge features, not tracing).
 - The Ollama on port 11434 was already running (the Ollama app); I did not start or stop it.
+
+## MongoDB data layer, Express retired (2026-12-14)
+Asked for: Flask talks to MongoDB directly (pymongo, `MONGO_URI` in `.env`), Express retired, accounts and chat summaries in MongoDB, Chroma + Redis kept,
+`rag-mongodb` container left alone. Free tier only (Atlas M0), no local Mongo container, no deployment.
+
+**Built (commits aabe0ca, f3064d7 + this one)**
+- `rag_system/db/mongo.py`: one lazy pymongo connection, 5 s server-selection timeout, errors report only the exception type (never the URI). `MONGO_URI` is in
+  the redaction list (`guardrails.collect_literals`) and `repr=False` in settings. `MONGO_URI=memory://` = in-process mongomock for offline smoke runs only.
+- Accounts: `AuthStore` now uses collections `auth_users` (unique email) and `auth_refresh`; same methods. A 5 s per-process cache sits on `get(user_id)`
+  (it runs on every authenticated request); role change, password reset and delete clear it. Measured `/auth/me` 0.9 ms average (offline fake DB, so it says nothing
+  about Atlas latency). **SQLite is gone**; accounts come back from `SEED_USERS` at boot, `scripts/seed_users.py` writes to MongoDB.
+- Chat sessions (`chat_sessions`: owner + messages) and rolling summaries (`chat_memory`: turns capped at 40, summary, folded) are written through to MongoDB; the
+  in-process LRU stays the hot path and a miss reads through. Two traps covered by tests: the session **owner persists** (otherwise after a restart the first caller
+  to send a session id would own it and read its summary) and `has_history` **reads through** (otherwise a restarted session with a summary looks context-free
+  to the answer cache). Mongo errors fail open.
+- Tools: `MongoToolClient` (`rag_system/clients/mongo_tools.py`) keeps the tool names and shapes (`team_profile`, `team_insights`, `investment_profile`,
+  `investment_insights`, `sector_profile`, `consultations`) and reads the collections Express used (`teammembers`, `investments`, `sectors`, `consultations`).
+  Lookups escape the input (Express built a RegExp from the query string, so `.*` returned everything). `scrape_page` is **dropped** (it returned fake data).
+  No HTTP hop, no bearer token: the `api_*` and `backend_enabled` settings are gone.
+- Express (`backend/src`, package files) removed; `backend/documents/` stays (knowledge base; the engine loads it from disk, the HTTP zip download is gone).
+  Compose never had Express or Mongo services; it now passes `MONGO_URI`/`MONGO_DB` through (required, no default). `scripts/seed_tool_data.py` is the old seed
+  ported to Python, **insert-if-empty, never deletes** (the Express seed wiped all four collections on every start).
+- Privacy note: session messages and summaries now sit in your Atlas cluster, including those from Private-mode chats; Private mode still keeps the *model* local.
+- Tests: 277 Python pass with no database (mongomock); new `tests/test_mongo_tools.py`, `tests/test_mongo_state.py` (restart = two service instances on one DB).
+
+**Live check against Atlas**
+- Connected once with the supplied cluster (network and IP allow-list fine): `rag_db` already held `teammembers` 4, `investments` 100, `sectors` 5, `consultations` 150,
+  so nothing was seeded or written. Minutes later Atlas answered `OperationFailure` (authentication) to the same unchanged `.env`, so the real-database run of
+  `eval/mongo_e2e.py` (sign-in, tool question, summary surviving a restart, other user refused) has **not completed**. Offline smoke with the fake DB passed sign-in
+  (wrong password 401, refresh rotation 200, replayed refresh 401) and the tool question (Groq called `team_profile`, `team_insights`, status ok, answer contained the
+  role stored in the database). Restart survival is proven only by the unit tests so far.
+- The Atlas password was pasted in chat, so it sits in this conversation's transcript: rotate it in Atlas once the checks are done.
+- `rag-mongodb` (old local container) was not touched.

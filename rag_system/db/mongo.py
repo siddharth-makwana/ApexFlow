@@ -33,6 +33,9 @@ def connect(settings: Any) -> Optional[Any]:
 
         client = mongomock.MongoClient()
         db = client[getattr(settings, "mongo_db", "") or "rag_db"]
+        from rag_system.db.seed import seed_tool_data
+
+        seed_tool_data(db)  # an offline smoke database starts with the demo tool data
         logger.info("MongoDB: in-memory fake (memory://), db={}", db.name)
         return db
     import pymongo
