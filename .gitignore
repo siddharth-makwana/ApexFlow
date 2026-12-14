@@ -18,3 +18,5 @@ data/
 *.sqlite3
 deploy/prometheus/metrics_token
 build/
+
+.DS_Store
