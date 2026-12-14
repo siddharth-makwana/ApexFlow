@@ -349,7 +349,7 @@ def voice_server():
                     evidence="Tier 2 answers in 6 hours. Tier 3 answers in 2 hours.")
     chat.tracer = tracing.Tracer(enabled=False)
     settings = AppSettings(_env_file=None, voice_enabled=True, voice_end_silence_ms=300, voice_max_concurrent_calls=1,
-                           backend_enabled=False, enable_rate_limit=False)
+                           enable_rate_limit=False)
     app, _ = create_app(settings, chat_service=chat, voice_registry=FakeRegistry(),
                         voice_vad=lambda: (lambda f: 0.9 if f[:2] == b"\x01\x00" else 0.0))
     srv = make_server("127.0.0.1", 0, app, threaded=True)

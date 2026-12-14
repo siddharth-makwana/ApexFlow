@@ -12,7 +12,7 @@ except Exception:  # pragma: no cover - fallback for minimal test envs
 
     logger = logging.getLogger(__name__)
 
-from rag_system.clients import BackendApiClient
+from rag_system.clients import MongoToolClient
 from rag_system.profiling import stage
 
 
@@ -35,7 +35,7 @@ class ExecutedToolCall:
 class AgenticApiOrchestrator:
     """Determines and chains backend API calls to enrich RAG responses."""
 
-    def __init__(self, client: BackendApiClient, max_calls: int = 14):
+    def __init__(self, client: MongoToolClient, max_calls: int = 14):
         self._client = client
         self._max_calls = max_calls
 
@@ -123,7 +123,6 @@ class AgenticApiOrchestrator:
         persons = self._limit_unique(entities.get("persons", []), 3)
         companies = self._limit_unique(entities.get("companies", []), 3)
         sectors = self._limit_unique(entities.get("sectors", []), 3)
-        urls = self._limit_unique(entities.get("urls", []), 1)
 
         planned: List[PlannedToolCall] = []
 
@@ -142,9 +141,6 @@ class AgenticApiOrchestrator:
         wants_consultations = any(
             keyword in lowered
             for keyword in ["consult", "consultation", "advisor", "advised"]
-        )
-        wants_scrape = bool(urls) or any(
-            keyword in lowered for keyword in ["scrape", "website", "url"]
         )
 
         for person in persons:
@@ -201,16 +197,6 @@ class AgenticApiOrchestrator:
                         tool="sector_profile",
                         params={"sector": sector},
                         reason="sector entity/intention detected",
-                    )
-                )
-
-        if wants_scrape:
-            for url in urls:
-                planned.append(
-                    PlannedToolCall(
-                        tool="scrape_page",
-                        params={"url": url},
-                        reason="url present or scrape intent",
                     )
                 )
 

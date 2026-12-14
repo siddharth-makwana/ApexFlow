@@ -17,7 +17,6 @@ OPIK = os.environ.get("OPIK_URL", "http://localhost:5173/api")
 os.environ["OPIK_URL"] = OPIK
 PROJECT = os.environ.get("OPIK_PROJECT", "apexflow-live")
 os.environ["OPIK_PROJECT"] = PROJECT
-os.environ["BACKEND_ENABLED"] = "false"
 os.environ["PUBLIC_DEMO"] = "false"
 
 from rag_system.config import AppSettings  # noqa: E402
@@ -32,7 +31,7 @@ def api(path, **params):
 
 def main():
     marker = f"live-check-{int(time.time())}"
-    s = ChatService(AppSettings(_env_file=None, opik_enabled=True, opik_url=OPIK, opik_project=PROJECT, backend_enabled=False))
+    s = ChatService(AppSettings(_env_file=None, opik_enabled=True, opik_url=OPIK, opik_project=PROJECT))
     t_start = time.time()
     sid = "trace-check-session"
     qs = [("rest", "What is the SLA for Tier 2 support?"),

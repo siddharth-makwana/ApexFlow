@@ -55,6 +55,6 @@ def test_stub_provider_streams_words_and_usage():
 def test_backend_can_be_disabled(tmp_path):
     from rag_system.config import AppSettings
     from rag_system.services.chat_service import ChatService
-    svc = ChatService(AppSettings(_env_file=None, backend_enabled=False, log_dir=str(tmp_path)))
+    svc = ChatService(AppSettings(_env_file=None, log_dir=str(tmp_path)))
     assert svc._backend_client is None and svc.system_info()["backend_tools"] == []
     assert svc.health()["backend_api_available"] is False

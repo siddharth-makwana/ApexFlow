@@ -12,26 +12,26 @@ A local, agentic RAG (Retrieval-Augmented Generation) system that answers questi
 ## Stack
 
 - **`rag_system/`** — Python (Flask + Socket.IO) service handling ingestion, embeddings, hybrid retrieval, reranking, and the LLM/orchestration layer. Built with LangChain, ChromaDB, FAISS, and `rank-bm25`.
-- **`backend/`** — Node.js/Express + TypeScript API (MongoDB via Mongoose) serving supporting data endpoints that the RAG layer can call as tools.
+- **MongoDB (Atlas free tier)** — one database the Flask service talks to directly with `pymongo` (`MONGO_URI` in `.env`): sign-in accounts, chat sessions and rolling summaries, and the team/client/sector/consultation data the agentic tools read. The old Node/Express API is retired; `backend/documents/` still holds the knowledge-base text files. Chroma stays the search index, Redis the cache and rate limits.
 - **`frontend/`** — React + TypeScript (Vite, MUI) chat interface.
 
 ## Running locally
 
-Requires Python 3.10+, Node 18+, and [Ollama](https://ollama.ai) running locally.
+Requires Python 3.10+, Node 18+, [Ollama](https://ollama.ai) running locally, and a free MongoDB Atlas cluster (`MONGO_URI` in `.env`).
 
 ```bash
 # 1. RAG service
 pip install -r requirements.txt
 python run.py
 
-# 2. Backend API
-cd backend && npm install && npm run dev
+# 2. Demo data for the tools (fills only empty collections) and test accounts
+python scripts/seed_tool_data.py && python scripts/seed_users.py
 
 # 3. Frontend
 cd frontend && npm install && npm run dev
 ```
 
-Configure environment variables via `.env` (see `backend/.env.example` for the backend's required keys).
+Configure environment variables via `.env` (see `.env.example`; `MONGO_URI` holds your Atlas password, so keep `.env` out of git: it is already ignored).
 
 ## Voice and tracing (Step 5)
 `VOICE_ENABLED=true` adds a voice call button: the browser streams 16 kHz microphone audio over one WebSocket, the server
@@ -52,9 +52,9 @@ Two modes, chosen by environment variables, not by code:
 | Documents | Only admins add shared documents; per-user access tags are implemented and tested | Same |
 
 ```bash
-cp .env.example .env            # fill JWT_SECRET, SEED_USERS, GROQ_API_KEY, GEMINI_API_KEY (free tiers)
+cp .env.example .env            # fill MONGO_URI, JWT_SECRET, SEED_USERS, GROQ_API_KEY, GEMINI_API_KEY (free tiers)
 python scripts/seed_users.py    # makes test accounts, writes them to ~/.apexflow-demo-users.env (never printed)
-docker compose up --build       # app + Redis on http://localhost:7860
+docker compose up --build       # app + Redis on http://localhost:7860 (MongoDB is your Atlas cluster, no local container)
 docker compose --profile private up   # + Ollama for Private mode (PUBLIC_DEMO=false MODELS_CONFIG=rag_system/models.yaml)
 docker compose --profile monitoring up # + Prometheus + Grafana (needs deploy/prometheus/metrics_token)
 docker compose --profile https up      # + Caddy for HTTPS (set APEXFLOW_HOST, TRUSTED_PROXY_HOPS=1, COOKIE_SECURE=true)

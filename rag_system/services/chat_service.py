@@ -17,7 +17,7 @@ from rag_system import metrics
 from rag_system.cache import AnswerCache, MemoryKV, RedisKV
 from rag_system.guardrails import StreamGuard, collect_literals, guard_answer, redact
 from rag_system.limits import QuotaExceeded
-from rag_system.clients import BackendApiClient
+from rag_system.clients import MongoToolClient
 from rag_system.config import AppSettings
 from rag_system.engine import ERROR_ANSWER_TEXT, AdvancedRAGEngine, RAGConfig
 from rag_system import profiling, tracing
@@ -28,7 +28,7 @@ from rag_system.llm.langchain_adapter import (
     set_request_context,
 )
 from rag_system.models import RetrievalStrategy, STRATEGY_DESCRIPTIONS
-from rag_system.storage import InMemorySessionStore, ResponseCache
+from rag_system.storage import InMemorySessionStore, MongoSessionStore, ResponseCache
 
 
 class ChatService:
@@ -39,10 +39,12 @@ class ChatService:
     _kv = None
     _tracer_obj = None
 
-    def __init__(self, settings: AppSettings):
+    def __init__(self, settings: AppSettings, db=None):
         self._settings = settings
-        self._session_store = InMemorySessionStore(
-            max_messages=settings.max_session_messages
+        self._db = db  # MongoDB database, or None (then sessions and summaries live in process memory only)
+        self._session_store = (
+            MongoSessionStore(db, max_messages=settings.max_session_messages) if db is not None
+            else InMemorySessionStore(max_messages=settings.max_session_messages)
         )
         self._response_cache = ResponseCache(max_size=settings.response_cache_size)  # legacy, unused
         self._redis = None
@@ -54,7 +56,7 @@ class ChatService:
                                                socket_connect_timeout=settings.redis_timeout_seconds)
         self._kv = RedisKV(self._redis) if self._redis is not None else MemoryKV()
         self._answers: AnswerCache | None = None
-        self._backend_client = BackendApiClient(settings) if settings.backend_enabled else None
+        self._backend_client = MongoToolClient(db) if db is not None else None
         self._router = ModelRouter()
 
         self._engine_lock = threading.Lock()
@@ -134,6 +136,7 @@ class ChatService:
                     self._engine = AdvancedRAGEngine(
                         config=config,
                         backend_client=self._backend_client,
+                        db=self._db,
                         router=self._router,
                         embedding_kv=self._kv,
                     )
@@ -173,6 +176,8 @@ class ChatService:
             return False
         if self._engine is not None:
             self._engine.forget_session(session_id)
+        elif self._db is not None:  # engine not built yet (fresh restart): still drop the persisted summary
+            self._db["chat_memory"].delete_one({"_id": session_id})
         return self._session_store.delete_session(session_id, owner)
 
     def list_sessions(self, owner: str | None = None) -> Dict[str, Any]:

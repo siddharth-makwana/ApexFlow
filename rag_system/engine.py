@@ -23,7 +23,7 @@ from langchain_community.vectorstores import Chroma
 from langchain_huggingface import HuggingFaceEmbeddings
 from sentence_transformers import CrossEncoder
 
-from rag_system.clients import BackendApiClient
+from rag_system.clients import MongoToolClient
 from rag_system.config import AppSettings
 from rag_system.cache import CachedEmbeddings
 from rag_system.llm import ModelRouter
@@ -177,7 +177,7 @@ COMPANY_SUFFIXES = {"Labs", "Inc", "Corp", "LLC", "Ltd", "Technologies", "Capita
                     "Group", "Ventures", "Systems", "Holdings", "Co", "Company", "Software"}
 ENTITY_BLACKLIST = {"Peakspan Masterclasses", "Peakspan Masterclass", "User Query", "Document Context"}
 TOOL_INTENT = re.compile(
-    r"\b(team members?|profile|investment|investments|invested|portfolio|sector|industry|consult\w*|scrape|website)\b",
+    r"\b(team members?|profile|investment|investments|invested|portfolio|sector|industry|consult\w*)\b",
     re.I,
 )
 
@@ -189,8 +189,6 @@ ERROR_ANSWER_TEXT = "I apologize, but I encountered an error generating a respon
 class RAGConfig:
     """Configuration for the advanced RAG engine."""
 
-    api_base_url: str = "https://rag-langchain-ai-system.onrender.com"
-    api_token: str = "token"
 
     embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
     llm_model: str = "llama2"
@@ -230,8 +228,6 @@ class RAGConfig:
     @classmethod
     def from_settings(cls, settings: AppSettings) -> "RAGConfig":
         return cls(
-            api_base_url=settings.api_base_url,
-            api_token=settings.api_token,
             embedding_model=settings.embedding_model,
             llm_model=settings.llm_model,
             llm_temperature=settings.llm_temperature,
@@ -272,14 +268,16 @@ class AdvancedRAGEngine:
     def __init__(
         self,
         config: Optional[RAGConfig] = None,
-        backend_client: Optional[BackendApiClient] = None,
+        backend_client: Optional[MongoToolClient] = None,
         router: Optional[ModelRouter] = None,
         embedding_kv=None,
+        db=None,
     ):
         self.config = config or RAGConfig()
         self._embedding_kv = embedding_kv  # shared store for the embedding cache (Redis), None = in-process
         self.router = router or ModelRouter()
         self.backend_client = backend_client
+        self._db = db  # MongoDB: rolling chat summaries survive restarts
 
         logger.info("Initializing Advanced RAG Engine")
         self.embeddings = self._init_embeddings()
@@ -313,6 +311,7 @@ class AdvancedRAGEngine:
             max_sessions=MAX_SESSIONS_IN_MEMORY,
             complete=self.small_complete,
             facts=facts,
+            db=self._db,
         )
 
     def small_complete(self, prompt: str) -> str:
@@ -349,19 +348,8 @@ class AdvancedRAGEngine:
         return self.vector_store is not None
 
     def initialize_from_api(self) -> None:
-        """Initialize vector indexes from backend documents API.
-
-        Falls back to local documents when the API is unavailable.
-        """
-        documents = self.load_documents_from_api()
-        if not documents:
-            logger.warning(
-                "API document load failed; trying local documents at {}",
-                self.config.local_documents_dir,
-            )
-            documents = self.load_documents_from_directory(
-                self.config.local_documents_dir
-            )
+        """Initialize vector indexes from the documents folder (backend/documents)."""
+        documents = self.load_documents_from_directory(self.config.local_documents_dir)
 
         if not documents:
             logger.error("No documents available to initialize RAG engine")
@@ -376,18 +364,6 @@ class AdvancedRAGEngine:
         if self.config.enable_hybrid_search:
             self.build_bm25_retriever(chunks)
             self.build_ensemble_retriever()
-
-    def load_documents_from_api(self) -> List[Document]:
-        if not self.backend_client:
-            return []
-
-        try:
-            raw_zip = self.backend_client.download_documents_zip()
-        except Exception as exc:
-            logger.warning("Unable to download documents from API: {}", exc)
-            return []
-
-        return self._extract_documents_from_zip(raw_zip)
 
     def load_documents_from_directory(self, directory: str) -> List[Document]:
         root = Path(directory)

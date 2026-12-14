@@ -117,9 +117,10 @@ def main():
             sys.exit(f"could not start Redis: {out.stderr.strip()}")
         redis_started = True
         env = {**os.environ,
-               "AUTH_REQUIRED": "true", "JWT_SECRET": secrets.token_urlsafe(48), "AUTH_DB_PATH": str(tmp / "auth.sqlite3"),
+               "AUTH_REQUIRED": "true", "JWT_SECRET": secrets.token_urlsafe(48), "MONGO_URI": "memory://",  # in-process fake: the load test must not touch (or need) the real database
+               
                "SEED_USERS": ";".join(f"{e}:{p}:user" for e, p in accounts), "REDIS_URL": f"redis://127.0.0.1:{REDIS_PORT}/0",
-               "MODELS_CONFIG": str(ROOT / "rag_system/models.stub.yaml"), "BACKEND_ENABLED": "false",
+               "MODELS_CONFIG": str(ROOT / "rag_system/models.stub.yaml"),
                "PUBLIC_DEMO": "false", "METRICS_TOKEN": "loadtest-metrics-token", "LOG_LEVEL": "WARNING",
                "VECTOR_PERSIST_DIRECTORY": str(tmp / "chroma"), "LOG_DIR": str(tmp / "logs"), "UPLOAD_FOLDER": str(tmp / "up"),
                "LLM_TEMPERATURE": "0", "TOKENIZERS_PARALLELISM": "false", "PYTHONPATH": str(ROOT),
