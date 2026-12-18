@@ -86,6 +86,8 @@ class ChatService:
         return self._session_store.get_session(session_id)
 
     def delete_session(self, session_id: str) -> bool:
+        if self._engine is not None:
+            self._engine.clear_memory(session_id)
         return self._session_store.delete_session(session_id)
 
     def list_sessions(self) -> Dict[str, Any]:
@@ -113,6 +115,9 @@ class ChatService:
 
         retrieval_strategy = RetrievalStrategy.from_value(strategy)
         cache_key = self._cache_key(session_id, clean_query, retrieval_strategy)
+        # Answers inside a session depend on its conversation history, so only
+        # sessionless (stateless) queries are safe to serve from cache.
+        use_cache = use_cache and not session_id
 
         if use_cache:
             cached = self._response_cache.get(cache_key)
@@ -124,7 +129,9 @@ class ChatService:
                 }
 
         start = time.perf_counter()
-        result = self.get_engine().query(clean_query, strategy=retrieval_strategy)
+        result = self.get_engine().query(
+            clean_query, strategy=retrieval_strategy, session_id=session_id
+        )
         elapsed_ms = round((time.perf_counter() - start) * 1000, 2)
 
         result["metadata"] = {
@@ -135,7 +142,9 @@ class ChatService:
             "api_chain_calls": len(result.get("api_chain_trace", [])),
         }
 
-        self._response_cache.set(cache_key, result)
+        generation_failed = bool(result.get("generation_failed"))
+        if use_cache and not generation_failed:
+            self._response_cache.set(cache_key, result)
 
         if session_id:
             self._session_store.append_message(
@@ -255,6 +264,8 @@ class ChatService:
         file_storage.save(target_path)
 
         added_chunks = self.get_engine().ingest_uploaded_file(str(target_path))
+        # Cached answers predate the new document.
+        self._response_cache.clear()
 
         return {
             "filename": safe_name,

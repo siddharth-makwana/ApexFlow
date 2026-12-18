@@ -3,7 +3,9 @@ from __future__ import annotations
 import io
 import json
 import re
+import threading
 import zipfile
+from collections import OrderedDict
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -52,6 +54,7 @@ class RAGConfig:
 
     memory_key: str = "chat_history"
     max_memory_length: int = 10
+    max_memory_sessions: int = 500
 
     local_documents_dir: str = "backend/documents"
 
@@ -92,11 +95,11 @@ class AdvancedRAGEngine:
         self.llm = self._init_llm()
         self.reranker = self._init_reranker() if self.config.enable_reranking else None
 
-        self.memory = ConversationBufferWindowMemory(
-            memory_key=self.config.memory_key,
-            k=self.config.max_memory_length,
-            return_messages=False,
+        # One conversation memory per session; sessionless queries are stateless.
+        self._memories: "OrderedDict[str, ConversationBufferWindowMemory]" = (
+            OrderedDict()
         )
+        self._memory_lock = threading.Lock()
 
         self.vector_store: Optional[Chroma] = None
         self.bm25_retriever: Optional[BM25Retriever] = None
@@ -125,6 +128,29 @@ class AdvancedRAGEngine:
     @property
     def is_ready(self) -> bool:
         return self.vector_store is not None
+
+    def _get_memory(
+        self, session_id: Optional[str]
+    ) -> Optional[ConversationBufferWindowMemory]:
+        if not session_id:
+            return None
+        with self._memory_lock:
+            memory = self._memories.get(session_id)
+            if memory is None:
+                memory = ConversationBufferWindowMemory(
+                    memory_key=self.config.memory_key,
+                    k=self.config.max_memory_length,
+                    return_messages=False,
+                )
+                self._memories[session_id] = memory
+            self._memories.move_to_end(session_id)
+            while len(self._memories) > self.config.max_memory_sessions:
+                self._memories.popitem(last=False)
+            return memory
+
+    def clear_memory(self, session_id: str) -> None:
+        with self._memory_lock:
+            self._memories.pop(session_id, None)
 
     def initialize_from_api(self) -> None:
         """Initialize vector indexes from backend documents API.
@@ -225,6 +251,13 @@ class AdvancedRAGEngine:
 
     def build_vector_store(self, chunks: List[Document]) -> None:
         Path(self.config.persist_directory).mkdir(parents=True, exist_ok=True)
+        # The index is rebuilt from source documents on every start, so drop any
+        # persisted collection first; otherwise each start appends duplicates.
+        Chroma(
+            persist_directory=self.config.persist_directory,
+            collection_name=self.config.collection_name,
+            embedding_function=self.embeddings,
+        ).delete_collection()
         self.vector_store = Chroma.from_documents(
             documents=chunks,
             embedding=self.embeddings,
@@ -603,7 +636,21 @@ Return one sub-query per line."""
         retrieval_result: RetrievalResult,
         api_data: Dict[str, Any],
         api_trace: Optional[List[Dict[str, Any]]] = None,
+        session_id: Optional[str] = None,
     ) -> str:
+        return self._generate(
+            query, retrieval_result, api_data, api_trace, session_id
+        )[0]
+
+    def _generate(
+        self,
+        query: str,
+        retrieval_result: RetrievalResult,
+        api_data: Dict[str, Any],
+        api_trace: Optional[List[Dict[str, Any]]] = None,
+        session_id: Optional[str] = None,
+    ) -> Tuple[str, bool]:
+        """Return (response text, whether generation succeeded)."""
         context_parts = []
         for index, (doc, score) in enumerate(
             zip(retrieval_result.documents, retrieval_result.scores), start=1
@@ -615,7 +662,12 @@ Return one sub-query per line."""
             )
 
         context = "\n---\n".join(context_parts)
-        history = self.memory.load_memory_variables({}).get(self.config.memory_key, "")
+        memory = self._get_memory(session_id)
+        history = (
+            memory.load_memory_variables({}).get(self.config.memory_key, "")
+            if memory
+            else ""
+        )
 
         api_summary = ""
         if api_data:
@@ -674,11 +726,16 @@ Response:"""
                     "query": query,
                 },
             )
-            self.memory.save_context({"input": query}, {"output": response})
-            return response
+            if memory:
+                memory.save_context({"input": query}, {"output": response})
+            return response, True
         except Exception as exc:
             logger.error("Error generating LLM response: {}", exc)
-            return "I apologize, but I encountered an error generating a response. Please try again."
+            return (
+                "I apologize, but I encountered an error generating a response. "
+                "Please try again.",
+                False,
+            )
 
     @staticmethod
     def _chain_invoke_text(chain: LLMChain, payload: Dict[str, Any]) -> str:
@@ -700,6 +757,7 @@ Response:"""
         query: str,
         strategy: RetrievalStrategy = RetrievalStrategy.HYBRID,
         use_api_chain: bool = True,
+        session_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         retrieval_result = self.retrieve_documents(query, strategy)
 
@@ -716,13 +774,14 @@ Response:"""
                 retrieval_context=evidence,
             )
 
-        response = self.generate_response(
-            query, retrieval_result, api_data, api_trace=api_trace
+        response, generation_ok = self._generate(
+            query, retrieval_result, api_data, api_trace, session_id
         )
 
         return {
             "query": query,
             "response": response,
+            "generation_failed": not generation_ok,
             "strategy": strategy.value,
             "num_documents": len(retrieval_result.documents),
             "sources": [
