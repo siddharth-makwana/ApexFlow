@@ -1,11 +1,12 @@
 from __future__ import annotations
 
+import inspect
 from typing import Any, Dict, List
 
 import requests
 from tenacity import (
     retry,
-    retry_if_exception_type,
+    retry_if_exception,
     stop_after_attempt,
     wait_exponential,
 )
@@ -20,6 +21,13 @@ except Exception:  # pragma: no cover - fallback for minimal test envs
     logger = logging.getLogger(__name__)
 
 
+def _is_retryable(exc: BaseException) -> bool:
+    """Retry network failures and 5xx; a 4xx answer will not change on retry."""
+    if isinstance(exc, requests.HTTPError):
+        return exc.response is not None and exc.response.status_code >= 500
+    return isinstance(exc, (requests.ConnectionError, requests.Timeout))
+
+
 class BackendApiClient:
     """Client for backend routes used by the agentic RAG orchestrator."""
 
@@ -31,7 +39,7 @@ class BackendApiClient:
     @retry(
         stop=stop_after_attempt(3),
         wait=wait_exponential(multiplier=0.5, min=0.5, max=3),
-        retry=retry_if_exception_type(requests.RequestException),
+        retry=retry_if_exception(_is_retryable),
         reraise=True,
     )
     def _get(
@@ -70,7 +78,7 @@ class BackendApiClient:
     @retry(
         stop=stop_after_attempt(3),
         wait=wait_exponential(multiplier=0.5, min=0.5, max=3),
-        retry=retry_if_exception_type(requests.RequestException),
+        retry=retry_if_exception(_is_retryable),
         reraise=True,
     )
     def download_documents_zip(self) -> bytes:
@@ -154,6 +162,12 @@ class BackendApiClient:
             "sector_profile": self.sector_profile,
             "consultations": self.consultations,
             "scrape_page": self.scrape_page,
+        }
+
+    def tool_params(self) -> Dict[str, List[str]]:
+        return {
+            name: list(inspect.signature(handler).parameters)
+            for name, handler in self.available_tools().items()
         }
 
     def tool_names(self) -> List[str]:

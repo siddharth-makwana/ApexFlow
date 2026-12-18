@@ -30,6 +30,16 @@ from rag_system.models import RetrievalResult, RetrievalStrategy
 from rag_system.services.agentic_orchestrator import AgenticApiOrchestrator
 
 
+# Capitalised words that start questions or sentences but never name an entity.
+_ENTITY_STOPWORDS = frozenset(
+    """a about also an and are at but can compare could describe did do does
+    explain find for from get give hello her hi his how i if in is it its list
+    me my of on or our please show should summarize tell thanks that the their
+    these this those to us was were what when where which who why will with
+    would your""".split()
+)
+
+
 @dataclass
 class RAGConfig:
     """Configuration for the advanced RAG engine."""
@@ -478,24 +488,47 @@ Return one sub-query per line."""
             "urls": [],
         }
 
-        persons = re.findall(r"\b([A-Z][a-z]+(?:\s+[A-Z][a-z]+){1,2})\b", text)
+        def strip_leading_stopwords(phrase: str) -> str:
+            words = phrase.split()
+            while words and words[0].lower() in _ENTITY_STOPWORDS:
+                words.pop(0)
+            return " ".join(words)
+
+        def unique(items: List[str]) -> List[str]:
+            out: List[str] = []
+            seen = set()
+            for item in items:
+                key = item.lower()
+                if item and key not in seen:
+                    seen.add(key)
+                    out.append(item)
+            return out
+
+        # Phrases stay on one line and keep the order they appear in, so the
+        # entities the user named first are looked up first.
         person_blacklist = {
             "Peakspan Masterclasses",
             "Peakspan Masterclass",
             "User Query",
             "Document Context",
         }
-        entities["persons"] = [
-            person for person in sorted(set(persons)) if person not in person_blacklist
+        persons = [
+            strip_leading_stopwords(match)
+            for match in re.findall(
+                r"\b([A-Z][a-z]+(?:[ \t]+[A-Z][a-z]+){1,2})\b", text
+            )
         ]
-
-        companies = re.findall(
-            r"\b([A-Z][a-zA-Z0-9&]+(?:\s+[A-Z][a-zA-Z0-9&]+){0,2})\b", text
+        entities["persons"] = unique(
+            [
+                person
+                for person in persons
+                if len(person.split()) >= 2 and person not in person_blacklist
+            ]
         )
+
+        # A two-word capitalised name may be a person or a company, so it can
+        # appear in both lists; the orchestrator picks lookups by intent.
         company_blacklist = {
-            "What",
-            "Tell",
-            "How",
             "PeakSpan",
             "MasterClass",
             "MasterClasses",
@@ -504,9 +537,20 @@ Return one sub-query per line."""
             "Query",
             "Response",
         }
-        entities["companies"] = [
-            item for item in sorted(set(companies)) if item not in company_blacklist
+        companies = [
+            strip_leading_stopwords(match)
+            for match in re.findall(
+                r"\b([A-Z][a-zA-Z0-9&]+(?:[ \t]+[A-Z][a-zA-Z0-9&]+){0,2})\b", text
+            )
         ]
+        entities["companies"] = unique(
+            [
+                company
+                for company in companies
+                if len(company) >= 3
+                and company not in company_blacklist
+            ]
+        )
 
         entities["urls"] = re.findall(r"https?://[^\s]+", text)
 
@@ -557,23 +601,26 @@ Return one sub-query per line."""
         if not self.backend_client:
             return []
 
-        tools = self.backend_client.tool_names()
+        tools = [
+            f"{name}({', '.join(params)})"
+            for name, params in sorted(self.backend_client.tool_params().items())
+        ]
         if not tools:
             return []
 
         prompt = PromptTemplate(
             template=(
-                "You are a planning agent for tool calling.\\n"
-                "Available tools: {tools}\\n"
-                "Query: {query}\\n"
-                "Entities: {entities}\\n"
-                "Retrieved Context Snippet: {retrieval_context}\\n\\n"
-                "Return ONLY a JSON array of tool calls with this schema:\\n"
-                '[{{"tool": "team_profile", "params": {{"name": "..."}}, "reason": "..."}}]\\n'
-                "Rules:\\n"
-                "1) Use only available tools.\\n"
-                "2) At most 6 calls.\\n"
-                "3) Params must match tool signatures.\\n"
+                "You are a planning agent for tool calling.\n"
+                "Available tools: {tools}\n"
+                "Query: {query}\n"
+                "Entities: {entities}\n"
+                "Retrieved Context Snippet: {retrieval_context}\n\n"
+                "Return ONLY a JSON array of tool calls with this schema:\n"
+                '[{{"tool": "team_profile", "params": {{"name": "..."}}, "reason": "..."}}]\n'
+                "Rules:\n"
+                "1) Use only the available tools and their parameter names.\n"
+                "2) At most 6 calls.\n"
+                "3) Parameter values must be names copied from the query or context.\n"
                 "4) If no call needed, return []"
             ),
             input_variables=["tools", "query", "entities", "retrieval_context"],
@@ -767,7 +814,9 @@ Response:"""
             evidence = " ".join(
                 doc.page_content for doc in retrieval_result.documents[:2]
             )
-            entities = self.extract_entities(f"{query} {evidence}")
+            # Entities come from the question only; phrases lifted from the
+            # retrieved text are mostly headings, not things to look up.
+            entities = self.extract_entities(query)
             api_data, api_trace = self.call_api_chain(
                 query=query,
                 entities=entities,

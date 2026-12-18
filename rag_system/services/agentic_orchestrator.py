@@ -48,7 +48,9 @@ class AgenticApiOrchestrator:
             query=query, entities=entities, retrieval_context=retrieval_context
         )
         if seed_calls:
-            planned = self._merge_seed_calls(seed_calls, planned)
+            planned = self._merge_seed_calls(
+                seed_calls, planned, grounding_text=f"{query}\n{retrieval_context}"
+            )
 
         api_data: Dict[str, Any] = {}
         trace: List[Dict[str, Any]] = []
@@ -114,8 +116,9 @@ class AgenticApiOrchestrator:
         entities: Dict[str, List[str]],
         retrieval_context: str,
     ) -> List[PlannedToolCall]:
-        text = f"{query}\n{retrieval_context}".strip()
-        lowered = text.lower()
+        # Intent is read from the question alone; the retrieved text mentions
+        # teams, companies and markets whatever the user asked.
+        lowered = query.lower()
 
         persons = self._limit_unique(entities.get("persons", []), 3)
         companies = self._limit_unique(entities.get("companies", []), 3)
@@ -306,9 +309,13 @@ class AgenticApiOrchestrator:
         return out
 
     def _merge_seed_calls(
-        self, seed_calls: List[Dict[str, Any]], planned: List[PlannedToolCall]
+        self,
+        seed_calls: List[Dict[str, Any]],
+        planned: List[PlannedToolCall],
+        grounding_text: str = "",
     ) -> List[PlannedToolCall]:
-        tools = set(self._client.tool_names())
+        tools = self._client.tool_params()
+        grounding = grounding_text.lower()
         seeded: List[PlannedToolCall] = []
         for item in seed_calls:
             tool = str(item.get("tool", "")).strip()
@@ -318,6 +325,18 @@ class AgenticApiOrchestrator:
                 continue
             if not isinstance(params, dict):
                 continue
+            # Drop calls with wrong parameter names or with values the model
+            # made up instead of copying from the question or context.
+            if set(params) != set(tools[tool]):
+                continue
+            if not all(
+                isinstance(value, str)
+                and value.strip()
+                and value.strip().lower() in grounding
+                for value in params.values()
+            ):
+                continue
+            params = {key: value.strip() for key, value in params.items()}
             seeded.append(PlannedToolCall(tool=tool, params=params, reason=reason))
         return self._dedupe_calls(seeded + planned)
 
