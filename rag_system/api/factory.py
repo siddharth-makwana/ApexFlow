@@ -229,7 +229,8 @@ def create_app(settings: AppSettings | None = None, chat_service: ChatService | 
             return denied
         return jsonify({"success": True, "stats": metrics.snapshot(), "request_id": _get_request_id()})
 
-    static_dir = Path(settings.static_dir) if settings.static_dir else None
+    # resolve now: send_from_directory() treats a relative path as relative to this package, not the working directory
+    static_dir = Path(settings.static_dir).resolve() if settings.static_dir else None
     if static_dir is not None and (static_dir / "index.html").exists():
         @app.get("/", defaults={"path": ""})
         @app.get("/<path:path>")
