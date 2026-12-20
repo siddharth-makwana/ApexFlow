@@ -3,7 +3,7 @@ name: eval-smoke
 # Fails the build if eval/thresholds.json is violated. The nightly job runs every retrieval case.
 on:
   push:
-    branches: ["claude/**", temp-master, master]
+    branches: ["claude/**", main]
   pull_request:
   schedule:
     - cron: "17 3 * * *"
